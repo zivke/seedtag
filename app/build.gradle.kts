@@ -85,4 +85,5 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.viewmodel)
+    implementation(libs.coroutines.android)
 }

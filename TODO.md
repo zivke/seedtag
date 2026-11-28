@@ -403,6 +403,10 @@ report's tests N1–N12, A1–A3, H1).
     `keyboard-chars.tsv` checks `seedtag.py`'s copy. On `develop` (2026-11-28); tools row 5.26.
   - [ ] I13: `decrypt` says to close the terminal window (scrollback); the heir sheet too. Its other points were
     done with B9 (the tool's SHA-256 on the heir sheet, two copies). On `develop` (2026-11-28); tools row 5.27.
+  - [x] I9, the build part: no `gradlePluginPortal()` (the plugins and their markers resolve from Google and Maven
+    Central, also from an empty Gradle home), `kotlinx-coroutines-android` declared at the 1.9.0 the libraries
+    already bring; the same 92 modules resolve and the APK is byte-identical. Left with B46 (postponed): the UI
+    strings in `TagIo` and the view model, as typed reasons.
 - [ ] **Owner questions** (report, last section): 0.4.2 signed from a CI build with a matching hash? The
   container credential's scope; F-Droid; keystore backups and succession; Lock on unconfirmed chips; blocking
   "destroyed content" messages; a trademark check on the name.

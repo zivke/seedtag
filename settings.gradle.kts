@@ -3,8 +3,9 @@
 pluginManagement {
     repositories {
         google()
+        // No Gradle Plugin Portal: AGP is on Google's repository, and the Kotlin plugins and their markers are on
+        // Maven Central (board I9).
         mavenCentral()
-        gradlePluginPortal()
     }
 }
 dependencyResolutionManagement {
