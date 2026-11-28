@@ -516,3 +516,6 @@ left is around the blob, where nothing checks it:
   go back twice: you can now switch between Back up, Verify, Restore and Erase without the words on the Back up
   tab ever being cleared. Leaving Back up with words typed now asks (*Clear the words?*, `Dialog.ConfirmTab`
   with `backup`) and clears them; device row 7.37.
+- [ ] **Security levels** (owner, 2026-11-28: option B, four levels, Careful by default). Docs on `develop`:
+  `SAFETY-LEVELS.md` (what each level protects against, a tick-list per level, own passphrase with coins or dice),
+  README *How careful to be*; tools row 5.28. Then the picker in the app (Before you start).

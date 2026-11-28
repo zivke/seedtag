@@ -306,6 +306,23 @@ shorter list. Android lets the app see those settings without any permission, bu
 so those you have to check yourself. The accessibility banner also updates while SeedTag is open, not only when you
 come back to it.
 
+### How careful to be: four levels
+
+Not everyone needs everything below. [SAFETY-LEVELS.md](SAFETY-LEVELS.md) splits it into four levels, each with a
+printable tick-list, and each including everything from the levels below it:
+
+| Level | Protects against | Assumes |
+|---|---|---|
+| **1. Basic** | A lost or found tag, a forgotten password, a dead phone | Your phone and the SeedTag app are trustworthy |
+| **2. Careful** (the app's default) | Also: snooping apps on your phone, people around you, a tag someone rewrote | The app is genuine |
+| **3. Paranoid** | Also: a fake or tampered SeedTag build, data hidden on the tag, a stranger locking the tag | Your computer can be kept offline |
+| **4. Maximum** | Also: losing a whole place (fire, flood), the app or Android disappearing, mistakes noticed only years later | You'll rehearse the recovery |
+
+Two things change on the way up: from **Paranoid** on, you make your own passphrase with coins or dice instead of
+the generated one (a generated passphrase is only as trustworthy as the app that made it; the sheet says how), and
+you make the tag read-only instead of giving it a write password. The red warnings about live problems show at
+every level. The procedure below is roughly the Maximum level, step by step.
+
 ### Recommended procedure
 
 The safest way to use SeedTag, from start to finish:
@@ -320,7 +337,8 @@ The safest way to use SeedTag, from start to finish:
 3. **Practise with a throwaway seed and a spare tag**, for example a [Trezor test phrase](https://github.com/trezor/python-mnemonic/blob/master/vectors.json):
    back up, verify, restore and make the spare tag read-only, so you know every screen and what making a tag read-only does.
 4. **The real backup**, in a private room with no cameras: airplane mode on, Wi-Fi and Bluetooth off, NFC on.
-   - **Back up** with the generated passphrase. Write it down and label it "SeedTag password".
+   - **Back up** with the generated passphrase, or with your own from coins or dice ([SAFETY-LEVELS.md](SAFETY-LEVELS.md)),
+     which no app had a hand in. Write it down and label it "SeedTag password".
    - **Verify**, typing the password from your written copy: ✓, and note the fingerprint.
    - **Restore** once and compare every word with your paper copy of the seed. This catches a mistyped word that
      still passes the checksum, which Back up can't. Then leave the words screen.

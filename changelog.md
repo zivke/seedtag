@@ -7,6 +7,9 @@ All notable user-visible changes to SeedTag. The format follows
 ## [Unreleased]
 
 ### Added
+- **Four security levels** (Basic, Careful, Paranoid, Maximum): `SAFETY-LEVELS.md` says what each protects against
+  and what to do at it, with a printable tick-list per level and how to make your own passphrase with coins or dice;
+  README *How careful to be*.
 - `seedtag.py decrypt` reminds you to close the terminal window once the words are written down: they stay in its
   scrollback until then. The heir sheet says so too.
 - `seedtag.py encrypt` warns, and asks before going on, when the app couldn't type the password (a character its

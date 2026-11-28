@@ -1,0 +1,131 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 zivke -->
+
+# How careful to be: four levels
+
+*Pick a level, print this page, and tick off your level's list. SeedTag has the same levels: pick one at the top of
+**Before you start**, and its checklist, the password step and the **Next steps** after writing follow it.*
+
+Each level includes everything from the levels below it, except two things a higher level does differently: from
+**Paranoid** on, you make your own passphrase instead of the generated one, and you make the tag read-only instead of
+giving it a write password. The red warnings about live problems (not offline, debugging on, another app's overlay,
+other apps with accessibility access) show at every level: a level never hides those.
+
+| Level | Protects against | Assumes |
+|---|---|---|
+| **1. Basic** | A lost or found tag, a forgotten password, a dead phone | Your phone and the SeedTag app are trustworthy |
+| **2. Careful** (the app's default) | Also: snooping apps on your phone, people around you, a tag someone rewrote | The app is genuine |
+| **3. Paranoid** | Also: a fake or tampered SeedTag build, data hidden on the tag, a stranger locking the tag | Your computer can be kept offline |
+| **4. Maximum** | Also: losing a whole place (fire, flood), the app or Android disappearing, mistakes noticed only years later | You'll rehearse the recovery |
+
+## At a glance
+
+| | 1 | 2 | 3 | 4 |
+|---|:-:|:-:|:-:|:-:|
+| **Before you start** | | | | |
+| Install the official release | ✓ | ✓ | ✓ | ✓ |
+| Check the APK's signing certificate | | ✓ | ✓ | ✓ |
+| Build it yourself, or compare its SHA-256 with the release's CI build | | | ✓ | ✓ |
+| Airplane mode on, Wi-Fi and Bluetooth off | ✓ | ✓ | ✓ | ✓ |
+| A private place: nobody watching, no cameras | | ✓ | ✓ | ✓ |
+| Accessibility apps and screen overlays you don't need turned off | | ✓ | ✓ | ✓ |
+| A factory-reset spare phone with nothing else installed | | | ✓ | ✓ |
+| …which never goes online again | | | | ✓ |
+| Restart the phone afterwards | | ✓ | ✓ | ✓ |
+| **Password** | | | | |
+| The generated 7-word passphrase | ✓ | ✓ | | |
+| Your own 7-word passphrase, chosen with coins or dice | | | ✓ | ✓ |
+| Two written copies, never kept with a tag | ✓ | ✓ | ✓ | ✓ |
+| The two copies in different places | | | ✓ | ✓ |
+| **The tag** | | | | |
+| An NTAG213 or NTAG215 | ✓ | ✓ | ✓ | ✓ |
+| A genuine NXP chip, not a lookalike | | | ✓ | ✓ |
+| **Protect from writes** (a write password; can be undone) | | ✓ | | |
+| **Make tag read-only** (permanent) | | | ✓ | ✓ |
+| A second tag (**Write a copy to another tag**) | | ✓ | ✓ | ✓ |
+| Three tags, in three places | | | | ✓ |
+| **Checking** | | | | |
+| Verify on the phone, with the password from your written copy | ✓ | ✓ | ✓ | ✓ |
+| Restore once and compare the words with your written seed | | ✓ | ✓ | ✓ |
+| The check code on the tag's label; it and the fingerprint on the heir sheet | | ✓ | ✓ | ✓ |
+| `seedtag.py verify` on an offline computer | | | ✓ | ✓ |
+| A memory dump of the tag, checked with `seedtag.py check` | | | ✓ | ✓ |
+| **Storing** | | | | |
+| A copy of the seed on metal or paper, kept away from the tags | ✓ | ✓ | ✓ | ✓ |
+| Tags in a metal box or shielding sleeve, never carried around | | ✓ | ✓ | ✓ |
+| The heir sheet ([HEIR-SHEET.md](HEIR-SHEET.md)) filled in | | ✓ | ✓ | ✓ |
+| `seedtag.py` on two media, its SHA-256 on the heir sheet | | | ✓ | ✓ |
+| **Later** | | | | |
+| Verify every year | | | ✓ | ✓ |
+| A full recovery drill on an offline computer | | | | ✓ |
+
+## 1. Basic
+
+- [ ] SeedTag installed from its official release page, not from a link someone sent you.
+- [ ] Airplane mode on; Wi-Fi and Bluetooth off (they can be on even in airplane mode); NFC on.
+- [ ] Back up with the **generated 7-word passphrase**. Write it down twice, labelled "SeedTag password", and keep
+      both copies away from the tag.
+- [ ] An NTAG213 or NTAG215 tag.
+- [ ] **Verify**, typing the password from your written copy: ✓.
+- [ ] A copy of the seed itself on metal or paper, kept somewhere other than the tag.
+
+## 2. Careful
+
+Everything in **Basic**, plus:
+
+- [ ] The APK's signing certificate checked on a computer: `apksigner verify --print-certs seedtag.apk` shows the
+      SHA-256 in the README, *Signing a release*.
+- [ ] A private place: nobody, and no camera, can see the screen.
+- [ ] Accessibility apps, screen dimmers, blue-light filters and chat bubbles you don't need turned off.
+- [ ] **Restore** once, and every word compared with your written seed.
+- [ ] The check code written on the tag's label; the check code and the fingerprint on the heir sheet.
+- [ ] **Protect from writes** on the Verify tab, after Verify (it can be undone).
+- [ ] A second tag: **Write a copy to another tag**, kept somewhere else.
+- [ ] The tags in a metal box or shielding sleeve, not carried around.
+- [ ] The [heir sheet](HEIR-SHEET.md) filled in.
+- [ ] Afterwards: **Close SeedTag**, then restart the phone before it goes back online.
+
+## 3. Paranoid
+
+Everything in **Careful**, plus, and with two changes:
+
+- [ ] SeedTag built yourself from the release tag, or the APK's SHA-256 compared with the one from the release's CI
+      build (README, *Build integrity*).
+- [ ] A factory-reset spare phone, with nothing else installed, used only for this.
+- [ ] **Instead of the generated passphrase:** your own 7 words, chosen with coins or dice (below). A passphrase the
+      app generates is only as trustworthy as the app.
+- [ ] The two written copies of the password in two different places.
+- [ ] A genuine NXP chip: the Verify tab says *Chip: NTAG213* (or 215, 216), not *lookalike*.
+- [ ] `python3 -I -S seedtag.py verify` on an offline computer, with the tag's text: the same fingerprint, the text
+      exactly as SeedTag writes it, and salt and nonce *worked out from the seed and password*.
+- [ ] A full memory dump of the tag (NFC Tools: **OTHER › Read memory**, then **Export .nfc**; README, *Recovering
+      on a computer*), and `seedtag.py check` on it says nothing else is on the tag.
+- [ ] **Instead of Protect from writes:** **Make tag read-only** on the Verify tab, after all of the above. It's
+      permanent, and it freezes the tag's settings, so nobody can put a password on it later.
+- [ ] `seedtag.py` kept on two media (a printout, a USB stick), its SHA-256 on the heir sheet.
+- [ ] Verify again every year.
+
+## 4. Maximum
+
+Everything in **Paranoid**, plus:
+
+- [ ] The spare phone never goes online again: it stays in a drawer, offline, for the yearly Verify.
+- [ ] Three tags, in three different places.
+- [ ] A full recovery drill: on an offline computer, `python3 -I -S seedtag.py decrypt --builtin` with a tag's text
+      and your written password gives the words of your written seed. Then close the terminal window.
+
+## Making your own passphrase with coins or dice
+
+For each of the 7 words:
+
+1. Toss a coin 11 times (or roll a die 11 times: even counts as heads). Write down H or T each time.
+2. Add up the values of the heads: the 1st toss is worth 1024, then 512, 256, 128, 64, 32, 16, 8, 4, 2 and the 11th
+   is worth 1. You get a number from 0 to 2047.
+3. Add 1 and look up that line of the BIP39 English word list: the official one (`english.txt` in the bitcoin/bips
+   repository), or `core/src/main/resources/rs/zivke/seedtag/core/bip39-english.txt` in SeedTag's source. Any text
+   editor shows line numbers.
+
+If a word comes up twice, toss again for it. Write the 7 words in lower case, with one space between them: that's the
+password. It has about 77 bits, as much as the generated one, and no app had a hand in it. On the Paranoid and
+Maximum levels SeedTag rates a password of BIP39 words this way; at the lower levels it assumes you picked the words
+yourself, which is far weaker.
