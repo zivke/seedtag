@@ -401,6 +401,8 @@ report's tests N1–N12, A1–A3, H1).
   - [ ] I4: `seedtag.py encrypt` warns, and asks, when the app couldn't type the password (a character outside its
     keyboard, or over 128 characters); never names the characters. The rows moved to `core` (`KeyboardLayout`),
     `keyboard-chars.tsv` checks `seedtag.py`'s copy. On `develop` (2026-11-28); tools row 5.26.
+  - [ ] I13: `decrypt` says to close the terminal window (scrollback); the heir sheet too. Its other points were
+    done with B9 (the tool's SHA-256 on the heir sheet, two copies). On `develop` (2026-11-28); tools row 5.27.
 - [ ] **Owner questions** (report, last section): 0.4.2 signed from a CI build with a matching hash? The
   container credential's scope; F-Droid; keystore backups and succession; Lock on unconfirmed chips; blocking
   "destroyed content" messages; a trademark check on the name.

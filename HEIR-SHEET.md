@@ -67,7 +67,8 @@ Do this somewhere private, with no cameras, ideally on a device that's offline.
    a long string of letters and digits). Save it, unchanged, into a file `tag.txt` and move that to the computer.
 3. Check it, without showing the words: `python3 -I -S seedtag.py verify tag.txt` (on Windows `py` instead of
    `python3`). It prints the check code first, then asks for the password, then prints OK and the fingerprint.
-4. Show the words: `python3 -I -S seedtag.py decrypt tag.txt`.
+4. Show the words: `python3 -I -S seedtag.py decrypt tag.txt`. When you've written them down, close the terminal
+   window: until then anyone at the computer can scroll back to them.
 
 **Then:** type the words into the wallet named in section 4 (a fresh install), add the wallet passphrase if there
 is one, and move the funds to a wallet of your own. Write nothing of this into a website or a chat.

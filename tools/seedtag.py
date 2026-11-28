@@ -1379,6 +1379,9 @@ def main(argv):
                       "(a \"25th word\"), it isn't stored here, and without it the wallet opens empty. A wallet "
                       "can also look empty when the funds are under another account or address type: check "
                       "its settings before you assume anything is lost.", file=sys.stderr)
+                # The words stay in the terminal's scrollback, where anyone at this computer can scroll up (board I13).
+                print("When you've written them down, close this terminal window: the words stay in its scrollback "
+                      "until then (clear or cls doesn't always remove them).", file=sys.stderr)
             elif cmd == "tag-key":
                 k = tag_keys(tag_secret(key))
                 pages = " ".join(k["ulc_pages"][i:i + 4].hex() for i in range(0, 16, 4))

@@ -746,6 +746,9 @@ python3 seedtag.py encrypt            # create a tag string on the computer inst
 On Windows, type `py` instead of `python3`. `<BASE64>` is the tag's text, or a file that holds it (a text file
 saved from an NFC app, say); leave it out to be asked for it.
 
+`decrypt` prints the words and nothing else on standard output, then reminds you to close the terminal window: the
+words stay in its scrollback until then, and `clear` doesn't always remove them.
+
 Like the app, `decrypt` and `verify` retry a wrong password without extra spaces, then in lower case, and say so if
 that's what matched. `encrypt`, like Back up, refuses a password with leading, trailing or doubled spaces. It also
 warns, and asks before going on, if the app couldn't type the password: a character its keyboard doesn't have (Cyrillic

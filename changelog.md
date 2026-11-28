@@ -7,6 +7,8 @@ All notable user-visible changes to SeedTag. The format follows
 ## [Unreleased]
 
 ### Added
+- `seedtag.py decrypt` reminds you to close the terminal window once the words are written down: they stay in its
+  scrollback until then. The heir sheet says so too.
 - `seedtag.py encrypt` warns, and asks before going on, when the app couldn't type the password (a character its
   keyboard doesn't have, or more than 128 characters): such a backup would open only on a computer. It never
   shows which characters. `keyboard-chars.tsv` lists what the keyboard types, for both test suites.

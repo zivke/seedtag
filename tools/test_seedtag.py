@@ -432,6 +432,15 @@ class Robustness(unittest.TestCase):
         self.assertIn("python3 -I -S seedtag.py decrypt --builtin", stderr.getvalue())
         self.assertNotIn("secret", stderr.getvalue())
 
+    def test_decrypt_says_to_close_the_terminal(self):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with mock.patch.object(seedtag, "open_forgiving", return_value=(bytes(16), None)), \
+                mock.patch.object(seedtag.getpass, "getpass", return_value="pw"), \
+                contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            self.assertEqual(0, seedtag.main(["decrypt", "AAAA"]))
+        self.assertEqual("abandon " * 11 + "about\n", stdout.getvalue())  # the words alone, on stdout
+        self.assertIn("close this terminal window", stderr.getvalue())
+
     def test_builtin_flag_is_for_decrypt_and_verify(self):
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(2, seedtag.main(["encrypt", "--builtin"]))
