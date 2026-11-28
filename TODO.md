@@ -412,6 +412,9 @@ report's tests N1–N12, A1–A3, H1).
   - [ ] I8: after the NDEF read-back of a write (and of the next tap's check after formatting), the message is read
     raw from a Type 2 tag's memory and compared (`Type2Tlv.ndefMessage`, `TagIo.rawHolds`), twice before "faulty".
     On `develop` (2026-11-28); device row 7.100.
+  - [ ] I6, the launch mode: `singleTask` (with `taskAffinity=""`), checked by `check-apk.sh`; README *Other apps'
+    screens around SeedTag*. On `develop` (2026-11-28); device row 7.101. Its other points stay as the report says
+    (dialogs without `FLAG_ALT_FOCUSABLE_IM` are harmless with no editor; the haptics and ripple side channel).
 - [ ] **Owner questions** (report, last section): 0.4.2 signed from a CI build with a matching hash? The
   container credential's scope; F-Droid; keystore backups and succession; Lock on unconfirmed chips; blocking
   "destroyed content" messages; a trademark check on the name.

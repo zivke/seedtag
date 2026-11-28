@@ -42,12 +42,15 @@
             tools:node="remove" />
 
         <!-- taskAffinity "": no other app can put its activities into SeedTag's task
-             (task hijacking / StrandHogg, which Android 8 and 9 are open to). -->
+             (task hijacking / StrandHogg, which Android 8 and 9 are open to). singleTask: nor can
+             another app start SeedTag inside its own task, where Back would lead to whatever that
+             app put behind it, a lookalike screen for instance (board I6). With no affinity,
+             SeedTag is always the root of a task of its own. tools/check-apk.sh checks both. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:taskAffinity=""
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="stateAlwaysHidden"
             tools:ignore="DiscouragedApi,LockedOrientationActivity">

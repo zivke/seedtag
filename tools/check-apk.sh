@@ -160,6 +160,13 @@ uses-library androidx.window.sidecar"
 unknown="$(printf '%s\n' "$libraries" | sed '/^$/d' | grep -vxF "$allowed_libraries" || true)"
 if [ -n "$unknown" ]; then problems="$problems
 $(printf '%s\n' "$unknown" | sed 's/^/library it must not load: /')"; fi
+# The activity's task: no affinity and singleTask, so no app can put activities into SeedTag's task or
+# start SeedTag inside its own (task hijacking, and Back leading to another app's screen: board I6).
+activity_attrs="$(printf '%s\n' "$manifest" | awk '/^ *E: activity /{f=1; next} f && /^ *E: /{exit} f')"
+if ! printf '%s\n' "$activity_attrs" | grep -q ':taskAffinity(0x01010012)=""$'; then problems="$problems
+MainActivity's android:taskAffinity isn't \"\""; fi
+if ! printf '%s\n' "$activity_attrs" | grep -q ':launchMode(0x0101001d)=2$'; then problems="$problems
+MainActivity's android:launchMode isn't singleTask"; fi
 if ! printf '%s\n' "$components" | grep -qxF "activity rs.zivke.seedtag.MainActivity"; then problems="$problems
 no rs.zivke.seedtag.MainActivity (couldn't read the manifest?)"; fi
 # Native code: only androidx.graphics.path's small library (Compose's path drawing), for the four ABIs.
@@ -185,7 +192,7 @@ if [ "$UNSIGNED" = 1 ]; then state="unsigned"; else state="signed"; fi
 if [ "$DEBUG" = 1 ]; then state="$state debug build"; fi
 echo ">> $APK: $state, permissions OK (NFC, HIDE_OVERLAY_WINDOWS and VIBRATE only, no network)"
 echo ">> manifest OK: $(if [ "$DEBUG" = 1 ]; then echo "debuggable (debug build)"; else echo "not debuggable"; fi), not test-only, no backups, only MainActivity, no component factory, known libraries only"
-echo ">> also OK: no Application class, process or shared user, launcher intent filter only, no <queries>, no declared permission but androidx's, minSdk $min_sdk, targetSdk $target_sdk, no cleartext, known native libraries"
+echo ">> also OK: no Application class, process or shared user, launcher intent filter only, its own task (singleTask, no affinity), no <queries>, no declared permission but androidx's, minSdk $min_sdk, targetSdk $target_sdk, no cleartext, known native libraries"
 if command -v sha256sum >/dev/null 2>&1; then sum="$(sha256sum "$APK")"; else sum="$(shasum -a 256 "$APK")"; fi
 echo ">> SHA-256: ${sum%% *}"
 ls -l "$APK"

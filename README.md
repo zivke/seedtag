@@ -855,6 +855,10 @@ SeedTag can only protect you from what happens inside its own window, and only f
   a text-to-speech app, which may be another company's: while words are on screen (Back up's words and their
   check, Restore), SeedTag says so in a neutral notice. And an accessibility service's own overlay isn't hidden
   by overlay hiding, nor does it make SeedTag ignore taps.
+- **Other apps' screens around SeedTag.** SeedTag always runs in a task of its own: no app can put its screens into
+  SeedTag's task, or start SeedTag inside its own, where Back would lead to a lookalike screen the other app put
+  behind it. In *Recents*, SeedTag is always a card of its own; if Back from SeedTag ever leads to something asking
+  for your seed or password, it isn't SeedTag.
 - **Fake SeedTag apps.** Nothing inside SeedTag can protect you from a different app that looks like it. Install
   only an APK you built yourself or got from a source you trust, and check its signing certificate with
   `apksigner verify --print-certs seedtag.apk`.
@@ -873,7 +877,8 @@ The safest setup is a spare phone that was factory-reset, has nothing else insta
   airplane mode with a restart before and after: see [Using it safely](#using-it-safely).
 - **Password characters.** The app's keyboard has letters, digits, all ASCII symbols and common Latin accented letters
   (č, ć, đ, š, ž, é, ö, ß …). A password with any other character, such as Cyrillic or emoji, set with an earlier version
-  or with `seedtag.py`, can't be typed in the app: decrypt that tag with `seedtag.py`.
+  or with `seedtag.py`, can't be typed in the app: decrypt that tag with `seedtag.py`. `seedtag.py encrypt` warns
+  before it makes such a backup.
 - **What's wiped from memory.** Passwords are kept in one char array that's edited in place and zeroed after use, never
   as text. Entropy, password bytes and the derived key are zeroed too. Seed words, typed or restored, point at the app's
   built-in word list instead of being copied, and the letters of the word being typed on the keypad are kept in a

@@ -47,7 +47,7 @@ container. Everything goes through the `Makefile` (`make help` lists targets).
   gives access to anything). It also fails a release APK that is debuggable,
   test-only, allows backups, or declares a component outside its allowlist
   (`--debug` for debug builds), and any APK with an Application class, another
-  process, an intent filter but the launcher's, `<queries>`, a lower min/target
+  process, an intent filter but the launcher's, an activity that isn't `singleTask` with an empty `taskAffinity`, `<queries>`, a lower min/target
   SDK, cleartext traffic or an unknown native library. `make` checks the
   verification metadata's `<configuration>` block before every Gradle build
   (`check-deps.py --config`).

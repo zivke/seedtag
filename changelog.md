@@ -116,6 +116,8 @@ All notable user-visible changes to SeedTag. The format follows
   a clean NTAG213 looks like, page by page.
 
 ### Changed
+- SeedTag always starts in a task of its own (`singleTask`), so another app can't start it inside its own task,
+  where Back would lead to whatever that app put behind it, such as a lookalike screen. `check-apk.sh` checks it.
 - After writing a backup or a copy to an NTAG or another Type 2 tag, SeedTag also reads the message straight from
   the tag's memory and compares it: Android's own read-back takes the message's length from what it read before the
   write, so a length the tag got wrong went unseen. A mismatch, read twice, calls the tag faulty as before.
