@@ -26,4 +26,6 @@ tasks.test {
     val cross = providers.environmentVariable("SEEDTAG_CROSS_DIR").orElse("")
     inputs.property("seedtag.cross", cross)
     systemProperty("seedtag.cross", cross.get())
+    // SafetyLevelTest reads the sheet's table: a change to it reruns the tests.
+    inputs.file(rootProject.file("SAFETY-LEVELS.md")).withPathSensitivity(PathSensitivity.RELATIVE)
 }

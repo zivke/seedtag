@@ -323,6 +323,19 @@ the generated one (a generated passphrase is only as trustworthy as the app that
 you make the tag read-only instead of giving it a write password. The red warnings about live problems show at
 every level. The procedure below is roughly the Maximum level, step by step.
 
+**In the app**, pick the level at the top of *Before you start* (Back up, Verify and Restore share it; it starts at
+Careful and, like everything else, isn't kept when SeedTag closes):
+
+- **The checklist** gives that level's advice: from Careful on, a SeedTag whose certificate you checked, the spare
+  phone, privacy and the apps you don't need turned off for Back up as well; from Paranoid on, a spare phone, not just
+  the advice to use one. Red warnings about what's wrong right now don't depend on it.
+- **The password step**, from Paranoid on, recommends your own passphrase made with coins or dice (the steps are
+  under *Learn more*), and rates a password of BIP39 words as made that way, about 11 bits a word, since SeedTag
+  can't tell how the words were chosen. At Basic and Careful such words count as picked by hand.
+- **Next steps** on *Backup written* lists that level's steps, in order: a write password (Careful) or read-only
+  (Paranoid, Maximum), a second or third tag, `seedtag.py verify` and the memory-dump check, the heir sheet, the
+  yearly Verify and a recovery drill.
+
 ### Recommended procedure
 
 The safest way to use SeedTag, from start to finish:

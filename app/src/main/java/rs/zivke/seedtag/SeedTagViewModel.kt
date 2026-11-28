@@ -26,6 +26,7 @@ import rs.zivke.seedtag.core.Passphrase
 import rs.zivke.seedtag.core.PasswordFix
 import rs.zivke.seedtag.core.Pending
 import rs.zivke.seedtag.core.Rest
+import rs.zivke.seedtag.core.SafetyLevel
 import rs.zivke.seedtag.core.ScanPrompt
 import rs.zivke.seedtag.core.SecretChars
 import rs.zivke.seedtag.core.SeedBox
@@ -137,7 +138,8 @@ sealed interface Dialog {
      * always needs a confirmation. [bits] is the estimate, an upper bound; [sharesSeedWords] if it
      * reuses words of the seed.
      */
-    data class ConfirmWeakPassword(val bits: Int, val sharesSeedWords: Boolean) : Dialog {
+    /** [dice]: rated as a passphrase made with coins or dice, as the Paranoid and Maximum levels ask. */
+    data class ConfirmWeakPassword(val bits: Int, val sharesSeedWords: Boolean, val dice: Boolean = false) : Dialog {
         val weak: Boolean get() = bits < Passphrase.MIN_BITS || sharesSeedWords
     }
 }
@@ -208,6 +210,13 @@ class SeedTagViewModel : ViewModel() {
     }
     /** An open top-bar page, or null for the tabs. */
     var page by mutableStateOf<Page?>(null)
+
+    /**
+     * How careful the user wants to be (SAFETY-LEVELS.md), picked in Before you start: it chooses the advice, never
+     * a warning about a live problem. Not a secret and never stored, so it isn't wiped either; a new run starts at
+     * [SafetyLevel.DEFAULT].
+     */
+    var safetyLevel by mutableStateOf(SafetyLevel.DEFAULT)
 
     // ---- back up --------------------------------------------------------------
     val words = mutableStateListOf<String>()
@@ -597,8 +606,23 @@ class SeedTagViewModel : ViewModel() {
         generatedPassphrase = true
     }
 
+    /**
+     * From Paranoid on, a typed password of BIP39 words only is taken as chosen with coins or dice, as those levels
+     * ask (SAFETY-LEVELS.md), and rated at 11 bits a word: otherwise the passphrase the level asks for would be
+     * called weak. Below, words typed by hand count as picked by hand.
+     */
+    val passwordCountsAsDice: Boolean
+        get() {
+            passwordEdits
+            return !generatedPassphrase && safetyLevel >= SafetyLevel.Paranoid && password.use { c, n -> Passphrase.isWordPassphrase(c, n) }
+        }
+
     val passwordBits: Int
-        get() { passwordEdits; return password.use { c, n -> Passphrase.estimateBits(c, n, words.toSet(), random = generatedPassphrase) } }
+        get() {
+            passwordEdits
+            val random = generatedPassphrase || passwordCountsAsDice
+            return password.use { c, n -> Passphrase.estimateBits(c, n, words.toSet(), random = random) }
+        }
 
     /** Words of the seed in the password: whoever sees the password learns part of the seed. */
     val passwordSharesSeedWords: Boolean
@@ -614,7 +638,7 @@ class SeedTagViewModel : ViewModel() {
         // Only the generated passphrase is known to be random; anything typed is confirmed, however
         // long, since the estimate can't recognise a well-known phrase.
         if (!generatedPassphrase) {
-            dialog = Dialog.ConfirmWeakPassword(passwordBits, passwordSharesSeedWords)
+            dialog = Dialog.ConfirmWeakPassword(passwordBits, passwordSharesSeedWords, dice = passwordCountsAsDice)
             return
         }
         encrypt()

@@ -241,8 +241,15 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                         )
                     }
                     add(
-                        "A generated 7-word passphrase has about 77 bits. Words you choose yourself count only about 6 bits " +
-                            "each, because people pick common words and phrases.",
+                        if (d.dice) {
+                            // Paranoid and Maximum (SAFETY-LEVELS.md): BIP39 words only, rated as chosen with coins or dice.
+                            "At this level SeedTag counts a password of BIP39 words as chosen with coins or dice, 11 bits " +
+                                "a word, as the level asks. If you picked the words yourself, it's far weaker: about 6 bits " +
+                                "a word, because people pick common words and phrases."
+                        } else {
+                            "A generated 7-word passphrase has about 77 bits. Words you choose yourself count only about 6 " +
+                                "bits each, because people pick common words and phrases."
+                        },
                     )
                 }
                 Text(parts.joinToString("\n\n"))

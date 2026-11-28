@@ -16,6 +16,23 @@ class PassphraseTest {
     private fun bits(s: String, avoid: Set<String> = emptySet(), random: Boolean = false) =
         Passphrase.estimateBits(s.toCharArray(), avoid, random)
 
+    /** What the Paranoid and Maximum levels count as a coins-or-dice passphrase (SAFETY-LEVELS.md). */
+    @Test
+    fun wordPassphrases() {
+        fun word(s: String) = Passphrase.isWordPassphrase(s.toCharArray())
+        assertTrue(word("orbit copper lunar fiscal debate kitten mosquito"))
+        assertTrue(word("Orbit COPPER lunar fiscal"))
+        assertFalse(word("orbit copper lunar")) // three words: too few
+        assertFalse(word("orbit copper lunar fiscal1"))
+        assertFalse(word("orbit copper lunar fiscal!"))
+        assertFalse(word("orbit copper lunar fiscals")) // not a BIP39 word
+        assertFalse(word(""))
+        // Counted as random, 11 bits a distinct word; as words picked by hand, below the minimum the app asks for.
+        assertEquals(77, bits("orbit copper lunar fiscal debate kitten mosquito", random = true))
+        assertTrue(bits("orbit copper lunar fiscal debate kitten mosquito") < Passphrase.MIN_BITS)
+        assertEquals(66, bits("orbit copper lunar fiscal debate kitten orbit", random = true)) // a repeat counts once
+    }
+
     @Test
     fun generatedIsDistinctAndAvoidsTheSeed() {
         repeat(200) {

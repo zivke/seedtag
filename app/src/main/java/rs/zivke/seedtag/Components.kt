@@ -19,17 +19,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,14 +56,18 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import kotlinx.coroutines.launch
+import rs.zivke.seedtag.core.SafetyLevel
+import rs.zivke.seedtag.core.SafetyStep
 
 // ========================================================= components ===
 
@@ -440,11 +447,46 @@ internal fun Steps(steps: List<String>) {
 }
 
 /**
+ * The security level (SAFETY-LEVELS.md), as a row of chips: what the checklist below, the password step and
+ * Done's next steps follow. Shared by Back up, Verify and Restore; a new run starts at [SafetyLevel.DEFAULT].
+ */
+@Composable
+private fun SafetyLevelPicker(vm: SeedTagViewModel) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionLabel("How careful do you want to be?")
+        FlowRow(
+            Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            SafetyLevel.entries.forEach { level ->
+                val selected = vm.safetyLevel == level
+                FilterChip(
+                    selected = selected,
+                    onClick = { vm.safetyLevel = level },
+                    label = { Text(level.title) },
+                    modifier = Modifier.semantics { role = Role.RadioButton },
+                )
+            }
+        }
+        Text(
+            vm.safetyLevel.summary + " Each level includes the ones before it, and a warning about a problem right now " +
+                "shows at every level. SAFETY-LEVELS.md, with SeedTag's source, has each level's list to print.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/**
  * What to know before a procedure, as one checklist: going offline (live airplane-mode state),
- * having the tag ready, reading carefully, the procedure's own point, and the disclaimer.
+ * having the tag ready, reading carefully, the procedure's own point, and the disclaimer. The fixed
+ * advice follows the security level; the live warnings (offline, debugging) show at every level.
  */
 @Composable
 internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
+    val level = vm.safetyLevel
+    SafetyLevelPicker(vm)
     val restart = "tap Close SeedTag (✕, top right) and restart the phone before it goes back online. Some spyware " +
         "doesn't survive a restart and loses whatever it captured."
     val offline = if (LocalAirplaneMode.current) {
@@ -477,14 +519,50 @@ internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
                     "undone.",
             ),
         )
-        add(Item(Tone.Advice, SPARE_PHONE_TITLE, SPARE_PHONE_SUMMARY, SPARE_PHONE_DETAILS))
-        if (flow == Flow.Restore) {
+        // Which SeedTag: where it came from, and from Careful on, checked (board: security levels).
+        if (flow != Flow.Verify) add(
+            Item(
+                Tone.Advice,
+                if (level >= SafetyLevel.Careful) "Only a SeedTag you've checked" else "Only the official SeedTag",
+                when {
+                    level.has(SafetyStep.ReproduceBuild) ->
+                        "Build it yourself from the release tag, or compare the APK's SHA-256 with the one from the release's " +
+                            "CI build, and check its signing certificate."
+                    level.has(SafetyStep.CheckCertificate) ->
+                        "Install it only from its official release page, and check its signing certificate on a computer."
+                    else -> "Install it only from its official release page, never from a link someone sent you."
+                },
+                "A fake SeedTag can look exactly like this one and send your seed to someone, and nothing inside an app " +
+                    "can tell you which one you have. On a computer, apksigner verify --print-certs seedtag.apk must show " +
+                    "the certificate's SHA-256 given in the README (Signing a release); the README's Build integrity says how " +
+                    "to rebuild the APK or compare it with the CI build. If you didn't, do it before a real backup.",
+            ),
+        )
+        when {
+            level.has(SafetyStep.SparePhone) -> add(
+                Item(
+                    Tone.Advice,
+                    "Use a spare phone",
+                    "A factory-reset phone with nothing else installed, used only for this" +
+                        (if (level.has(SafetyStep.NeverOnline)) ", that never goes online again." else "."),
+                    SPARE_PHONE_DETAILS,
+                ),
+            )
+            level >= SafetyLevel.Careful -> add(Item(Tone.Advice, SPARE_PHONE_TITLE, SPARE_PHONE_SUMMARY, SPARE_PHONE_DETAILS))
+        }
+        // In private: always where the words are shown (Restore); from Careful on where they're typed too,
+        // with no app watching either.
+        if (flow == Flow.Restore || (flow == Flow.Backup && level.has(SafetyStep.Private))) {
             add(
                 Item(
                     Tone.Advice,
                     "Only do this in private",
-                    "The words will be shown on screen. Make sure no one – and no camera – can see it.",
-                    "They're hidden again as soon as you leave the app.",
+                    (if (flow == Flow.Restore) "The words will be shown on screen. " else "You'll type the seed's words. ") +
+                        "Make sure no one – and no camera – can see the screen" +
+                        (if (level.has(SafetyStep.FewerApps)) ", and turn off accessibility apps, screen dimmers, blue-light " +
+                            "filters and chat bubbles you don't need: they can see or cover SeedTag's screen." else "."),
+                    "They're hidden again as soon as you leave the app. SeedTag warns about other apps with accessibility " +
+                        "access and about an overlay over its screen at every level.",
                 ),
             )
         }

@@ -41,6 +41,16 @@ object Passphrase {
     /** Bits per word the user chose: people pick common words and natural phrases, far from random. */
     const val CHOSEN_WORD_BITS = 6
 
+    /**
+     * Four or more BIP39 words between spaces and nothing else, in any case: what [estimateBits] counts at
+     * [RANDOM_WORD_BITS] a word when it's `random`. On the Paranoid and Maximum levels (SAFETY-LEVELS.md) a
+     * password like this is taken as chosen with coins or dice, as those levels ask.
+     */
+    fun isWordPassphrase(password: CharArray, length: Int = password.size): Boolean {
+        val tokens = tokens(password, length)
+        return tokens.size >= 4 && tokens.all { (start, end, kind) -> kind == LETTERS && Bip39.indexOf(password, start, end, true) >= 0 }
+    }
+
     fun estimateBits(password: CharArray, avoid: Set<String> = emptySet(), random: Boolean = false): Int =
         estimateBits(password, password.size, avoid, random)
 
@@ -70,7 +80,7 @@ object Passphrase {
             val (start, end, kind) = tokens[t]
             if (kind == LETTERS) Bip39.indexOf(password, start, end, true) else -1
         }
-        if (random && tokens.size >= 4 && wordIndex.all { it >= 0 }) {
+        if (random && isWordPassphrase(password, length)) {
             return (wordIndex.toSet() - avoided).size * RANDOM_WORD_BITS
         }
         // The whole password repeating a shorter pattern (x7!qx7!q) counts the pattern once.

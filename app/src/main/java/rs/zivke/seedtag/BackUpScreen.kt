@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import rs.zivke.seedtag.core.Bip39
 import rs.zivke.seedtag.core.Rest
+import rs.zivke.seedtag.core.SafetyLevel
+import rs.zivke.seedtag.core.SafetyStep
 import rs.zivke.seedtag.core.SeedBox
 import rs.zivke.seedtag.core.TagCheck
 import rs.zivke.seedtag.core.TagContent
@@ -73,6 +75,15 @@ internal fun BackupScreen(vm: SeedTagViewModel) {
         BackupStep.Done -> DoneStep(vm)
     }
 }
+
+/** How to make a passphrase with coins or dice, as SAFETY-LEVELS.md has it: Paranoid's password step. */
+internal const val DICE_PASSPHRASE =
+    "For each of the 7 words: toss a coin 11 times (or roll a die: even counts as heads). Add up the heads' values: the " +
+        "first toss is worth 1024, then 512, 256, 128, 64, 32, 16, 8, 4, 2, and the last 1. Add 1 to the total and take " +
+        "that line of the BIP39 English word list (english.txt in the bitcoin/bips repository, or bip39-english.txt in " +
+        "SeedTag's source; a text editor shows line numbers). If a word comes up twice, toss again for it. Type the " +
+        "words in lower case with one space between them: the keyboard's suggestions complete each word. About 77 " +
+        "bits, as much as the generated passphrase.\n\nSAFETY-LEVELS.md, with SeedTag's source, has the same steps to print."
 
 /** The checklist item that comes right after "Read every screen carefully", and the About section. */
 internal const val SPARE_PHONE_TITLE = "Safest on a spare phone"
@@ -509,10 +520,23 @@ private fun PasswordStep(vm: SeedTagViewModel) {
             "This password is the only key",
             "Anyone who finds the tag can try passwords offline, without limit. And if you lose the password, nothing can " +
                 "decrypt the tag – not this app, not seedtag.py, not the developer, nobody.",
-            "A generated 7-word passphrase (≈77 bits) is strongly recommended. Write it down, label it \"SeedTag " +
-                "password\" and store it apart from the tag. There's no reset and no recovery, so keep the written copy " +
-                "safe and keep another backup of the seed itself.",
+            (if (vm.safetyLevel.has(SafetyStep.OwnPassphrase)) "A 7-word passphrase (≈77 bits) is strongly recommended: at " +
+                "this level, one you made yourself with coins or dice. " else "A generated 7-word passphrase (≈77 bits) is " +
+                "strongly recommended. ") +
+                "Write it down twice, label it \"SeedTag password\" and store the copies apart from the tag" +
+                (if (vm.safetyLevel.has(SafetyStep.CopiesApart)) ", in two different places" else "") +
+                ". There's no reset and no recovery, so keep the written copies safe and keep another backup of the seed itself.",
         )
+        // Paranoid and Maximum (SAFETY-LEVELS.md): a passphrase no app had a hand in.
+        if (vm.safetyLevel.has(SafetyStep.OwnPassphrase) && !vm.generatedPassphrase) {
+            Notice(
+                Tone.Advice,
+                "At this level: your own passphrase",
+                "A passphrase SeedTag generates is only as trustworthy as this build of SeedTag. Make 7 words with coins or " +
+                    "dice instead, and type them here; SeedTag rates a password of BIP39 words as made that way.",
+                DICE_PASSPHRASE,
+            )
+        }
         FilledTonalButton(
             onClick = vm::generatePassphrase,
             modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -571,7 +595,7 @@ private fun PasswordStep(vm: SeedTagViewModel) {
         ) {
             if (!vm.generatedPassphrase) vm.passwordField = PwField.Password
         }
-        if (vm.passwordLength(PwField.Password) > 0) StrengthMeter(vm.passwordBits, vm.generatedPassphrase)
+        if (vm.passwordLength(PwField.Password) > 0) StrengthMeter(vm.passwordBits, vm.generatedPassphrase, vm.passwordCountsAsDice)
         if (vm.passwordHasStraySpaces) {
             Text(STRAY_SPACES, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }
@@ -598,11 +622,18 @@ private fun PasswordStep(vm: SeedTagViewModel) {
  * password the estimate is an upper bound, since it can't recognise a well-known phrase.
  */
 @Composable
-private fun StrengthMeter(bits: Int, generated: Boolean) {
+private fun StrengthMeter(bits: Int, generated: Boolean, dice: Boolean) {
     val x = LocalExtra.current
     val (level, msg, color) = when {
         generated -> Triple(3, "Strong · ≈$bits bits · generated at random", x.success)
         bits < 50 -> Triple(1, "Weak · ≈$bits bits · can be cracked offline. Use a passphrase.", MaterialTheme.colorScheme.error)
+        // Paranoid and Maximum: BIP39 words only, rated as chosen with coins or dice (SAFETY-LEVELS.md).
+        dice -> Triple(
+            2,
+            "≈$bits bits if you chose the words with coins or dice, as this level asks. SeedTag can't check how they were " +
+                "chosen: words you picked yourself are far weaker.",
+            x.fair,
+        )
         else -> Triple(
             2,
             "≈$bits bits at most · SeedTag can't rate a password you chose: well-known phrases, quotes, names " +
@@ -677,20 +708,67 @@ private fun DoneStep(vm: SeedTagViewModel) {
             "Verify the tag with the password from your written copy before you rely on it or make it read-only. Keep another " +
                 "copy of the seed somewhere else, too – NFC chips can fail.",
         )
-        SectionLabel("Next steps")
-        Steps(
-            listOf(
-                "Go to Verify and decrypt the tag by typing the password from your written copy.",
-                "Once, on the Restore tab, show the words and compare them with your written seed again: that checks " +
-                    "the whole round trip, tag included.",
-                "Optionally, recover it on an offline computer with seedtag.py.",
-                "Keep a copy of seedtag.py (printed, or on a USB stick) with your written password: with Python, " +
-                    "it's all anyone needs to recover the tag, even if SeedTag and its website are gone.",
-                "Only then make the tag read-only (on the Verify tab – it's permanent) and keep another backup of the seed somewhere else.",
-                "For a second tag kept somewhere else, tap $COPY_BUTTON: the same backup, the same password.",
-            ),
-        )
+        SectionLabel("Next steps · ${vm.safetyLevel.title}")
+        Steps(nextSteps(vm.safetyLevel))
         CloseSection(vm)
+    }
+}
+
+/** Done's next steps for [level], in the order to do them (SAFETY-LEVELS.md has the same, to tick off). */
+private fun nextSteps(level: SafetyLevel): List<String> = buildList {
+    fun has(step: SafetyStep) = level.has(step)
+    add("Go to Verify and decrypt the tag by typing the password from your written copy.")
+    if (has(SafetyStep.RestoreAndCompare)) {
+        add(
+            "Once, on the Restore tab, show the words and compare them with your written seed again: that checks the whole " +
+                "round trip, tag included.",
+        )
+    }
+    if (has(SafetyStep.GenuineNxp)) {
+        add("On the Verify result, check that Chip says NTAG213, 215 or 216, not lookalike: this level asks for a genuine NXP chip.")
+    }
+    if (has(SafetyStep.SeedtagPyVerify)) {
+        add(
+            "On an offline computer, run python3 -I -S seedtag.py verify with the tag's text: the same fingerprint, the " +
+                "text exactly as SeedTag writes it, and salt and nonce worked out from the seed and password.",
+        )
+    }
+    if (has(SafetyStep.DumpCheck)) {
+        add("Dump the tag's whole memory (NFC Tools: OTHER, Read memory, Export .nfc) and run seedtag.py check on it: nothing else may be on the tag.")
+    }
+    if (has(SafetyStep.NoteCodes)) {
+        add("Write the check code on the tag's label, and the check code and the fingerprint on the heir sheet (HEIR-SHEET.md).")
+    }
+    when {
+        has(SafetyStep.MakeReadOnly) ->
+            add("Only after all that, make the tag read-only on the Verify tab. It's permanent, and nobody can put a password on the tag later.")
+        has(SafetyStep.ProtectFromWrites) ->
+            add("Then, on the Verify tab, Protect from writes: nobody can rewrite or erase the tag without the password. It can be undone.")
+    }
+    when {
+        has(SafetyStep.ThreeTags) -> add("Make two more tags with $COPY_BUTTON, and keep the three in three different places.")
+        has(SafetyStep.SecondTag) -> add("For a second tag kept somewhere else, tap $COPY_BUTTON: the same backup, the same password.")
+    }
+    add(
+        "Keep the two written copies of the password away from the tags" +
+            (if (has(SafetyStep.CopiesApart)) ", in two different places," else ",") +
+            " and a copy of the seed itself on metal or paper somewhere else again: NFC chips can fail.",
+    )
+    if (has(SafetyStep.Shielded)) add("Keep the tags in a metal box or shielding sleeve, and don't carry them around.")
+    if (has(SafetyStep.HeirSheet)) add("Fill in the heir sheet, so whoever has to recover this knows what it is and where the pieces are.")
+    if (has(SafetyStep.ToolOnTwoMedia)) {
+        add(
+            "Keep seedtag.py on two media (printed, and on a USB stick), with its SHA-256 on the heir sheet: with Python, it's " +
+                "all anyone needs to recover the tag, even if SeedTag and its website are gone.",
+        )
+    }
+    if (has(SafetyStep.YearlyVerify)) add("Verify every tag again once a year.")
+    if (has(SafetyStep.NeverOnline)) add("Keep this phone offline in a drawer, with SeedTag on it, for the yearly Verify.")
+    if (has(SafetyStep.RecoveryDrill)) {
+        add(
+            "Rehearse the recovery once: on an offline computer, python3 -I -S seedtag.py decrypt --builtin with a tag's " +
+                "text and your written password must give the words of your written seed. Then close the terminal window.",
+        )
     }
 }
 
