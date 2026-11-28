@@ -96,6 +96,7 @@ object TagIo {
     private const val WRITE_BLANK_STEPS = 2
     private const val WRITE_STEPS = 4
     private const val CLEARING = "Clearing old data after the backup"
+    private const val FAULTY = "What was read back, twice, doesn't match what was written. The tag may be faulty – don't use it."
     private const val LOCK_STEPS = 2
     private const val ERASE_STEPS = 6
 
@@ -176,8 +177,9 @@ object TagIo {
             if (first == null || !first.contentEquals(wanted)) {
                 val second = readBack(it, fresh = true)
                     ?: return TagResult.WrittenUnchecked(req.text) // couldn't read: check on the next tap
-                if (!second.contentEquals(wanted)) return TagResult.Failed("What was read back, twice, doesn't match what was written. The tag may be faulty – don't use it.", changedTag = true)
+                if (!second.contentEquals(wanted)) return TagResult.Failed(FAULTY, changedTag = true)
             }
+            if (!rawHoldsTwice(tag, it, wanted)) return TagResult.Failed(FAULTY, changedTag = true)
             report(TagStep(CLEARING, 4, WRITE_STEPS, writes = true))
             return TagResult.Written(req.text, clearRest(tag, it))
         }
@@ -436,9 +438,38 @@ object TagIo {
             if (!msg.toByteArray().contentEquals(wanted) && readBack(it, fresh = true)?.contentEquals(wanted) != true) {
                 return TagResult.Failed("This tag doesn't hold what was just written. Hold the same tag to the phone again. If this keeps happening, the tag may be faulty.")
             }
+            if (!rawHoldsTwice(tag, it, wanted)) return TagResult.Failed(FAULTY, changedTag = true)
             return TagResult.Written(expected, clearRest(tag, it))
         }
     }
+
+    /**
+     * Whether a Type 2 tag's memory, read raw, holds [wanted] as its NDEF message ([Type2Tlv.ndefMessage]):
+     * Android's read-back after a write re-reads the data pages but keeps the TLV length it read when the tag
+     * was found, so a wrong length on the tag goes unseen there (board I8). False only if the memory was read
+     * and holds something else; null if it can't be checked (not Type 2, no capability container, a read that
+     * fails). [ndef] is closed for the raw I/O. Never throws: what's checked is already written.
+     */
+    private fun rawHolds(tag: Tag, ndef: Ndef, wanted: ByteArray): Boolean? {
+        val raw = Type2Raw.of(tag) ?: return null
+        ndef.close()
+        return try {
+            raw.use {
+                it.connect()
+                val cc = it.read(3)
+                if ((cc[0].toInt() and 0xFF) != 0xE1) return null
+                Type2Tlv.ndefMessage(readDataArea(it, (cc[2].toInt() and 0xFF) * 8))?.contentEquals(wanted)
+            }
+        } catch (e: IOException) {
+            null
+        } catch (e: SecurityException) {
+            null
+        }
+    }
+
+    /** [rawHolds], read once more before a mismatch calls the tag faulty (as the NDEF read-back is, board B32). */
+    private fun rawHoldsTwice(tag: Tag, ndef: Ndef, wanted: ByteArray): Boolean =
+        rawHolds(tag, ndef, wanted) != false || rawHolds(tag, ndef, wanted) != false
 
     private fun clearRestOf(tag: Tag, expected: String): TagResult {
         val ndef = Ndef.get(tag) ?: return TagResult.Failed(NOT_READ)

@@ -43,6 +43,36 @@ object Type2Tlv {
     }
 
     /**
+     * The NDEF message in [data] (the bytes from page 4 on), straight from the memory: the bytes of the first
+     * NDEF TLV, found as [ndefLength] finds it. Empty if the TLVs end before an NDEF TLV. Null if [data] ends
+     * first or the message runs past it: the caller can't tell.
+     *
+     * After a write, Android's own read-back re-reads the data pages but uses the TLV length it read when
+     * the tag was found (board I8), so a wrong length on the tag would go unseen; this reads it from the tag.
+     */
+    fun ndefMessage(data: ByteArray): ByteArray? {
+        var i = 0
+        while (i < data.size) {
+            val type = data[i].toInt() and 0xFF
+            if (type == NULL) { i++; continue }
+            if (type == TERMINATOR) return ByteArray(0)
+            if (i + 1 >= data.size) return null
+            var length = data[i + 1].toInt() and 0xFF
+            var header = 2
+            if (length == 0xFF) {
+                if (i + 3 >= data.size) return null
+                length = (data[i + 2].toInt() and 0xFF shl 8) or (data[i + 3].toInt() and 0xFF)
+                header = 4
+            }
+            if (type == NDEF) {
+                return if (i + header + length <= data.size) data.copyOfRange(i + header, i + header + length) else null
+            }
+            i += header + length
+        }
+        return null
+    }
+
+    /**
      * Where the free bytes start in [data] (the whole data area from page 4, as long as the capability
      * container says): just after the TLVs' terminator, or [data]'s size if the NDEF message runs to
      * the end. Android's write leaves whatever was there before, and Back up clears it. Null if

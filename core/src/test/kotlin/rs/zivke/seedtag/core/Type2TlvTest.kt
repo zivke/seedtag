@@ -3,6 +3,7 @@
 
 package rs.zivke.seedtag.core
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -42,6 +43,28 @@ class Type2TlvTest {
         assertNull(Type2Tlv.ndefLength(bytes("03 ff 01")))
         assertNull(Type2Tlv.ndefLength(bytes("01 20 00 00 00 00"))) // a length that runs past the data
     }
+    /** The message straight from memory (board I8): what the raw check after a write compares. */
+    @Test
+    fun theMessageAsTheTagHoldsIt() {
+        val msg = bytes("d1 01 07 54 02 65 6e 41 51 49 44")
+        assertArrayEquals(msg, Type2Tlv.ndefMessage(bytes("03 0b") + msg + bytes("fe 00 00 00")))
+        assertArrayEquals(msg, Type2Tlv.ndefMessage(bytes("01 03 a0 0c 34 03 0b") + msg + bytes("fe")))
+        assertArrayEquals(msg, Type2Tlv.ndefMessage(bytes("00 02 03 f0 02 03 03 0b") + msg))
+        // The length on the tag decides, not the one Android read before: one byte short is another message.
+        assertArrayEquals(msg.copyOf(10), Type2Tlv.ndefMessage(bytes("03 0a") + msg + bytes("fe")))
+        // A three-byte length.
+        val long = ByteArray(300) { it.toByte() }
+        assertArrayEquals(long, Type2Tlv.ndefMessage(bytes("03 ff 01 2c") + long))
+        // No message: the TLVs end first.
+        assertArrayEquals(ByteArray(0), Type2Tlv.ndefMessage(bytes("03 00 fe")))
+        assertArrayEquals(ByteArray(0), Type2Tlv.ndefMessage(bytes("01 03 a0 0c 34 fe 03 0b")))
+        // Can't tell: the data ends first, or the message runs past it.
+        assertNull(Type2Tlv.ndefMessage(ByteArray(0)))
+        assertNull(Type2Tlv.ndefMessage(bytes("00 00 00")))
+        assertNull(Type2Tlv.ndefMessage(bytes("03 ff 01")))
+        assertNull(Type2Tlv.ndefMessage(bytes("03 0c") + msg))
+    }
+
     /** A 144-byte data area (NTAG213, Ultralight C): [head], then [tail] repeated to the end. */
     private fun area(head: String, tail: Int = 0x41) =
         bytes(head).let { h -> h + ByteArray(144 - h.size) { tail.toByte() } }

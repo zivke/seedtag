@@ -409,6 +409,9 @@ report's tests N1–N12, A1–A3, H1).
     strings in `TagIo` and the view model, as typed reasons.
   - [ ] I10: row 1.38's tab-switch step couldn't be done (*Ready to scan* covers the tabs; since B46 so does the
     password check); taken out with a note, its result kept, and what can be tested is row 7.99.
+  - [ ] I8: after the NDEF read-back of a write (and of the next tap's check after formatting), the message is read
+    raw from a Type 2 tag's memory and compared (`Type2Tlv.ndefMessage`, `TagIo.rawHolds`), twice before "faulty".
+    On `develop` (2026-11-28); device row 7.100.
 - [ ] **Owner questions** (report, last section): 0.4.2 signed from a CI build with a matching hash? The
   container credential's scope; F-Droid; keystore backups and succession; Lock on unconfirmed chips; blocking
   "destroyed content" messages; a trademark check on the name.

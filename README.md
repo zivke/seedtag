@@ -420,6 +420,9 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
    If the tag already has data, the app asks before overwriting it (on NFC Forum Type 2 tags, such as NTAG and MIFARE
    Ultralight, a tag that reads as empty is double-checked in its raw data first, so a bad read isn't taken for an
    empty tag).
+   The backup is read back after writing, through Android and, on Type 2 tags, once more straight from the memory:
+   Android's own read-back takes the message's length from what it read before the write, so only the raw read
+   would show a length the tag got wrong.
    Android writes only the backup and leaves the rest of the tag's memory as it was: the end of a longer, older
    backup, or anything another app wrote there before, such as a seed in plain text. So after writing, on Type 2
    tags (NTAG, MIFARE Ultralight, and compatible chips from other makers, which Android doesn't always offer as

@@ -116,6 +116,9 @@ All notable user-visible changes to SeedTag. The format follows
   a clean NTAG213 looks like, page by page.
 
 ### Changed
+- After writing a backup or a copy to an NTAG or another Type 2 tag, SeedTag also reads the message straight from
+  the tag's memory and compares it: Android's own read-back takes the message's length from what it read before the
+  write, so a length the tag got wrong went unseen. A mismatch, read twice, calls the tag faulty as before.
 - New backups' salt and nonce are worked out from the seed and the password (FORMAT.md section 2) instead of
   drawn at random, in the app and in `seedtag.py encrypt`, so that no poisoned build can hide anything in those 28
   bytes unseen. Every older version still opens these tags, and older tags open as before (same format, version
