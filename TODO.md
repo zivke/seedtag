@@ -407,6 +407,8 @@ report's tests N1–N12, A1–A3, H1).
     Central, also from an empty Gradle home), `kotlinx-coroutines-android` declared at the 1.9.0 the libraries
     already bring; the same 92 modules resolve and the APK is byte-identical. Left with B46 (postponed): the UI
     strings in `TagIo` and the view model, as typed reasons.
+  - [ ] I10: row 1.38's tab-switch step couldn't be done (*Ready to scan* covers the tabs; since B46 so does the
+    password check); taken out with a note, its result kept, and what can be tested is row 7.99.
 - [ ] **Owner questions** (report, last section): 0.4.2 signed from a CI build with a matching hash? The
   container credential's scope; F-Droid; keystore backups and succession; Lock on unconfirmed chips; blocking
   "destroyed content" messages; a trademark check on the name.
