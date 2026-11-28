@@ -5,28 +5,29 @@ package rs.zivke.seedtag.core
 
 /**
  * How careful the user wants to be (SAFETY-LEVELS.md). Chosen at the top of Before you start; it decides which
- * advice the checklist, the password step and Done's next steps give. Never stored: like everything else, it's
+ * advice the checklist, the password step and Done's next steps give, and nothing else: SeedTag works the same at
+ * every level and blocks nothing (the one other effect: from Paranoid on, BIP39 words are rated as made with dice). Never stored: like everything else, it's
  * gone when SeedTag closes, and the next run starts at [DEFAULT]. It never hides a warning about a live problem.
  */
 enum class SafetyLevel(val title: String, val summary: String) {
     Basic(
         "Basic",
-        "Protects against a lost or found tag, a forgotten password and a dead phone. Assumes this phone and SeedTag " +
+        "Its advice guards against a lost or found tag, a forgotten password and a dead phone. Assumes this phone and SeedTag " +
             "are trustworthy.",
     ),
     Careful(
         "Careful",
-        "Also protects against snooping apps on this phone, people around you and a tag someone rewrote. Assumes " +
+        "Its advice also guards against snooping apps on this phone, people around you and a tag someone rewrote. Assumes " +
             "SeedTag is genuine.",
     ),
     Paranoid(
         "Paranoid",
-        "Also protects against a fake or tampered SeedTag build, data hidden on the tag and a stranger locking it. " +
+        "Its advice also guards against a fake or tampered SeedTag build, data hidden on the tag and a stranger locking it. " +
             "Assumes your computer can be kept offline.",
     ),
     Maximum(
         "Maximum",
-        "Also protects against losing a whole place (fire, flood), SeedTag or Android disappearing, and mistakes " +
+        "Its advice also guards against losing a whole place (fire, flood), SeedTag or Android disappearing, and mistakes " +
             "noticed only years later. Assumes you'll rehearse the recovery.",
     );
 

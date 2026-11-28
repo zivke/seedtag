@@ -6,12 +6,16 @@
 *Pick a level, print this page, and tick off your level's list. SeedTag has the same levels: pick one at the top of
 **Before you start**, and its checklist, the password step and the **Next steps** after writing follow it.*
 
+**The levels are advice, nothing more.** SeedTag encrypts, writes and checks the backup exactly the same way at every
+level, and it never blocks anything: what keeps your seed safe is what you do from the list. In the app the levels
+run from orange (Basic) to green (Maximum), and a red **No advice** turns the advice off altogether.
+
 Each level includes everything from the levels below it, except two things a higher level does differently: from
 **Paranoid** on, you make your own passphrase instead of the generated one, and you make the tag read-only instead of
 giving it a write password. The red warnings about live problems (not offline, debugging on, another app's overlay,
 other apps with accessibility access) show at every level: a level never hides those.
 
-| Level | Protects against | Assumes |
+| Level | Following it guards against | Assumes |
 |---|---|---|
 | **1. Basic** | A lost or found tag, a forgotten password, a dead phone | Your phone and the SeedTag app are trustworthy |
 | **2. Careful** (the app's default) | Also: snooping apps on your phone, people around you, a tag someone rewrote | The app is genuine |

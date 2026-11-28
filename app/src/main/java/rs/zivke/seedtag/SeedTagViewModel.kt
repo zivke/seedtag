@@ -218,6 +218,16 @@ class SeedTagViewModel : ViewModel() {
      */
     var safetyLevel by mutableStateOf(SafetyLevel.DEFAULT)
 
+    /**
+     * No advice (the red chip in Before you start): the checklist keeps only the warnings about a problem right
+     * now and what the steps are, the password step shows no level advice, and Backup written lists no next steps.
+     * Nothing else changes. Not stored either.
+     */
+    var adviceOff by mutableStateOf(false)
+
+    /** The level whose advice shows, or null when it's off. */
+    val adviceLevel: SafetyLevel? get() = if (adviceOff) null else safetyLevel
+
     // ---- back up --------------------------------------------------------------
     val words = mutableStateListOf<String>()
     /**
@@ -607,14 +617,15 @@ class SeedTagViewModel : ViewModel() {
     }
 
     /**
-     * From Paranoid on, a typed password of BIP39 words only is taken as chosen with coins or dice, as those levels
+     * From Paranoid on (not with the advice off), a typed password of BIP39 words only is taken as chosen with coins or dice, as those levels
      * ask (SAFETY-LEVELS.md), and rated at 11 bits a word: otherwise the passphrase the level asks for would be
      * called weak. Below, words typed by hand count as picked by hand.
      */
     val passwordCountsAsDice: Boolean
         get() {
             passwordEdits
-            return !generatedPassphrase && safetyLevel >= SafetyLevel.Paranoid && password.use { c, n -> Passphrase.isWordPassphrase(c, n) }
+            val level = adviceLevel ?: return false
+            return !generatedPassphrase && level >= SafetyLevel.Paranoid && password.use { c, n -> Passphrase.isWordPassphrase(c, n) }
         }
 
     val passwordBits: Int

@@ -520,15 +520,15 @@ private fun PasswordStep(vm: SeedTagViewModel) {
             "This password is the only key",
             "Anyone who finds the tag can try passwords offline, without limit. And if you lose the password, nothing can " +
                 "decrypt the tag – not this app, not seedtag.py, not the developer, nobody.",
-            (if (vm.safetyLevel.has(SafetyStep.OwnPassphrase)) "A 7-word passphrase (≈77 bits) is strongly recommended: at " +
+            (if (vm.adviceLevel?.has(SafetyStep.OwnPassphrase) == true) "A 7-word passphrase (≈77 bits) is strongly recommended: at " +
                 "this level, one you made yourself with coins or dice. " else "A generated 7-word passphrase (≈77 bits) is " +
                 "strongly recommended. ") +
                 "Write it down twice, label it \"SeedTag password\" and store the copies apart from the tag" +
-                (if (vm.safetyLevel.has(SafetyStep.CopiesApart)) ", in two different places" else "") +
+                (if (vm.adviceLevel?.has(SafetyStep.CopiesApart) == true) ", in two different places" else "") +
                 ". There's no reset and no recovery, so keep the written copies safe and keep another backup of the seed itself.",
         )
         // Paranoid and Maximum (SAFETY-LEVELS.md): a passphrase no app had a hand in.
-        if (vm.safetyLevel.has(SafetyStep.OwnPassphrase) && !vm.generatedPassphrase) {
+        if (vm.adviceLevel?.has(SafetyStep.OwnPassphrase) == true && !vm.generatedPassphrase) {
             Notice(
                 Tone.Advice,
                 "At this level: your own passphrase",
@@ -708,8 +708,11 @@ private fun DoneStep(vm: SeedTagViewModel) {
             "Verify the tag with the password from your written copy before you rely on it or make it read-only. Keep another " +
                 "copy of the seed somewhere else, too – NFC chips can fail.",
         )
-        SectionLabel("Next steps · ${vm.safetyLevel.title}")
-        Steps(nextSteps(vm.safetyLevel))
+        // No advice: no next steps (the notice above still says to Verify).
+        vm.adviceLevel?.let { level ->
+            SectionLabel("Next steps · ${level.title}")
+            Steps(nextSteps(level))
+        }
         CloseSection(vm)
     }
 }

@@ -33,6 +33,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -447,31 +448,62 @@ internal fun Steps(steps: List<String>) {
 }
 
 /**
- * The security level (SAFETY-LEVELS.md), as a row of chips: what the checklist below, the password step and
- * Done's next steps follow. Shared by Back up, Verify and Restore; a new run starts at [SafetyLevel.DEFAULT].
+ * How much advice to show (SAFETY-LEVELS.md), as a row of chips from no advice (red) to Maximum (green): what the
+ * checklist below, the password step and Done's next steps follow. Advice only: SeedTag works the same at every
+ * level and blocks nothing. Shared by Back up, Verify and Restore; a new run starts at [SafetyLevel.DEFAULT].
  */
 @Composable
 private fun SafetyLevelPicker(vm: SeedTagViewModel) {
+    val x = LocalExtra.current
+    @Composable
+    fun Choice(title: String, selected: Boolean, color: Color, onClick: () -> Unit) {
+        FilterChip(
+            selected = selected,
+            onClick = onClick,
+            label = { Text(title) },
+            modifier = Modifier.semantics { role = Role.RadioButton },
+            colors = FilterChipDefaults.filterChipColors(
+                labelColor = color,
+                selectedContainerColor = color,
+                selectedLabelColor = x.onLevel,
+            ),
+            border = FilterChipDefaults.filterChipBorder(
+                enabled = true,
+                selected = selected,
+                borderColor = color,
+                selectedBorderColor = color,
+            ),
+        )
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel("How careful do you want to be?")
+        SectionLabel("Advice: how careful do you want to be?")
         FlowRow(
             Modifier.selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            Choice("No advice", vm.adviceOff, x.levels[0]) { vm.adviceOff = true }
             SafetyLevel.entries.forEach { level ->
-                val selected = vm.safetyLevel == level
-                FilterChip(
-                    selected = selected,
-                    onClick = { vm.safetyLevel = level },
-                    label = { Text(level.title) },
-                    modifier = Modifier.semantics { role = Role.RadioButton },
-                )
+                Choice(level.title, !vm.adviceOff && vm.safetyLevel == level, x.levels[level.ordinal + 1]) {
+                    vm.adviceOff = false
+                    vm.safetyLevel = level
+                }
             }
         }
+        val level = vm.adviceLevel
         Text(
-            vm.safetyLevel.summary + " Each level includes the ones before it, and a warning about a problem right now " +
-                "shows at every level. SAFETY-LEVELS.md, with SeedTag's source, has each level's list to print.",
+            if (level == null) {
+                "No advice: this list keeps only what the steps are and the warnings about a problem right now, and " +
+                    "there are no next steps after writing. "
+            } else {
+                level.summary + " Each level includes the advice of the ones before it. "
+            } +
+                "This only changes the advice SeedTag shows: it encrypts, writes and checks the backup the same way at " +
+                "every level and never blocks anything" +
+                (if (level != null && level >= SafetyLevel.Paranoid) ", though it rates a password of BIP39 words as made " +
+                    "with coins or dice, as this level asks" else "") +
+                ". Warnings about a problem right now always show. SAFETY-LEVELS.md, with SeedTag's source, has each " +
+                "level's list to print.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -481,11 +513,12 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
 /**
  * What to know before a procedure, as one checklist: going offline (live airplane-mode state),
  * having the tag ready, reading carefully, the procedure's own point, and the disclaimer. The fixed
- * advice follows the security level; the live warnings (offline, debugging) show at every level.
+ * advice follows the advice level, and goes with No advice; the live warnings (offline, debugging), what the steps
+ * are and the disclaimer always show.
  */
 @Composable
 internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
-    val level = vm.safetyLevel
+    val level = vm.adviceLevel
     SafetyLevelPicker(vm)
     val restart = "tap Close SeedTag (✕, top right) and restart the phone before it goes back online. Some spyware " +
         "doesn't survive a restart and loses whatever it captured."
@@ -510,7 +543,7 @@ internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
     }
     val items = buildList {
         // Verify shows no words and asks before anything that can't be undone: a shorter list (board B31).
-        if (flow != Flow.Verify) add(
+        if (flow != Flow.Verify && level != null) add(
             Item(
                 Tone.Advice,
                 "Read every screen carefully",
@@ -520,7 +553,7 @@ internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
             ),
         )
         // Which SeedTag: where it came from, and from Careful on, checked (board: security levels).
-        if (flow != Flow.Verify) add(
+        if (flow != Flow.Verify && level != null) add(
             Item(
                 Tone.Advice,
                 if (level >= SafetyLevel.Careful) "Only a SeedTag you've checked" else "Only the official SeedTag",
@@ -539,6 +572,7 @@ internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
             ),
         )
         when {
+            level == null -> {}
             level.has(SafetyStep.SparePhone) -> add(
                 Item(
                     Tone.Advice,
@@ -552,7 +586,7 @@ internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
         }
         // In private: always where the words are shown (Restore); from Careful on where they're typed too,
         // with no app watching either.
-        if (flow == Flow.Restore || (flow == Flow.Backup && level.has(SafetyStep.Private))) {
+        if (level != null && (flow == Flow.Restore || (flow == Flow.Backup && level.has(SafetyStep.Private)))) {
             add(
                 Item(
                     Tone.Advice,

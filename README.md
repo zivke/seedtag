@@ -309,9 +309,11 @@ come back to it.
 ### How careful to be: four levels
 
 Not everyone needs everything below. [SAFETY-LEVELS.md](SAFETY-LEVELS.md) splits it into four levels, each with a
-printable tick-list, and each including everything from the levels below it:
+printable tick-list, and each including everything from the levels below it. They're advice only: SeedTag encrypts,
+writes and checks the backup the same way at every level and blocks nothing, so what protects you is doing what the
+list says.
 
-| Level | Protects against | Assumes |
+| Level | Following it guards against | Assumes |
 |---|---|---|
 | **1. Basic** | A lost or found tag, a forgotten password, a dead phone | Your phone and the SeedTag app are trustworthy |
 | **2. Careful** (the app's default) | Also: snooping apps on your phone, people around you, a tag someone rewrote | The app is genuine |
@@ -324,7 +326,10 @@ you make the tag read-only instead of giving it a write password. The red warnin
 every level. The procedure below is roughly the Maximum level, step by step.
 
 **In the app**, pick the level at the top of *Before you start* (Back up, Verify and Restore share it; it starts at
-Careful and, like everything else, isn't kept when SeedTag closes):
+Careful and, like everything else, isn't kept when SeedTag closes). The levels run from orange (Basic) to green
+(Maximum); the red **No advice** turns the advice off, and the checklist then keeps only what the steps are and the
+warnings about a problem right now, the password step gives no level advice, and *Backup written* lists no next
+steps. The level changes only what SeedTag advises, and how it rates a password of BIP39 words (below):
 
 - **The checklist** gives that level's advice: from Careful on, a SeedTag whose certificate you checked, the spare
   phone, privacy and the apps you don't need turned off for Back up as well; from Paranoid on, a spare phone, not just
