@@ -617,6 +617,36 @@ def has_stray_spaces(password: str) -> bool:
     return _collapse_spaces(password) != password
 
 
+# The app's password keyboard, row by row (KeyboardLayout.kt in the app): a password that needs anything
+# else can't be typed there. Checked against keyboard-chars.tsv in both test suites (board I4).
+KEYBOARD_LETTER_ROWS = ("qwertyuiop", "asdfghjkl", "zxcvbnm,.")
+KEYBOARD_SYMBOL_ROWS = ("1234567890", "@#$%&-+()/", "*\"':;!?,.")
+KEYBOARD_MORE_ROWS = ("1234567890", "[]{}<>^_=~", "`|\\€£¥§°")
+KEYBOARD_ACCENT_ROWS = ("áàâäãåąæçč", "ćđéèêëěęíî", "ïłñńňóôöõø", "œřśšßťúùûü", "ìòůýÿźżž")
+APP_MAX_PASSWORD = 128  # characters the app's password buffer holds
+
+
+def _app_keyboard() -> "frozenset[str]":
+    rows = KEYBOARD_LETTER_ROWS + KEYBOARD_SYMBOL_ROWS + KEYBOARD_MORE_ROWS + KEYBOARD_ACCENT_ROWS
+    chars = set("".join(rows)) | {" "}
+    # Shift: the one-character upper case of the letters on the letter and accent layers (ß has none).
+    for c in "".join(KEYBOARD_LETTER_ROWS + KEYBOARD_ACCENT_ROWS):
+        if c.isalpha() and len(c.upper()) == 1:
+            chars.add(c.upper())
+    return frozenset(chars)
+
+
+APP_KEYBOARD = _app_keyboard()
+
+
+def app_cant_type(password: str) -> "tuple[int, int]":
+    """How many of the password's characters the app's keyboard doesn't have, and its length as typed
+    there. Both use the password as the app would get it: NFKD, as the key is made from, then
+    composed again, so "é" typed as e + accent counts as the app's é key, and "ﬁ" as f and i."""
+    typed = unicodedata.normalize("NFC", unicodedata.normalize("NFKD", password))
+    return sum(1 for c in typed if c not in APP_KEYBOARD), len(typed)
+
+
 def open_forgiving(blob: bytes, password: str) -> "tuple[bytes, str | None]":
     """Like open_blob, but a wrong password is also tried without extra spaces, then lower-cased.
     Returns (entropy, fix), fix being None or a key of FIXES."""
@@ -1302,6 +1332,24 @@ def main(argv):
                 print("The password starts or ends with a space, or has two spaces (or a tab) in a row. "
                       "Use single spaces between words only.", file=sys.stderr)
                 return 1
+            missing, length = app_cant_type(pw)
+            if missing or length > APP_MAX_PASSWORD:
+                # Never the characters themselves: they're part of the password.
+                why = []
+                if missing:
+                    why.append(f"{missing} of its characters aren't on the app's keyboard (it has a-z, A-Z, digits, "
+                               "the common symbols, and accented letters such as é, ü, ç, ß, č and ł, but not every one)")
+                if length > APP_MAX_PASSWORD:
+                    why.append(f"it's {length} characters long, and the app takes {APP_MAX_PASSWORD} at most")
+                print("warning: the SeedTag app can't type this password: " + "; ".join(why) + ". A backup made with "
+                      "it opens only with seedtag.py on a computer, never on a phone.", file=sys.stderr)
+                try:
+                    answer = input("Encrypt anyway? Type yes to go on: ")
+                except EOFError:
+                    answer = ""
+                if answer.strip().lower() != "yes":
+                    print("Nothing was encrypted.", file=sys.stderr)
+                    return 1
             blob = seal(entropy, pw)
             if open_blob(blob, pw) != entropy:  # not assert: survives python -O
                 print("Self-check failed: the blob doesn't decrypt.", file=sys.stderr)

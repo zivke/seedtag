@@ -437,6 +437,60 @@ class Robustness(unittest.TestCase):
             self.assertEqual(2, seedtag.main(["encrypt", "--builtin"]))
 
 
+class AppKeyboard(unittest.TestCase):
+    """encrypt warns about a password the app can't type (board I4): such a backup opens only on a computer."""
+
+    MNEMONIC = "abandon " * 11 + "about"  # Trezor's first vector
+
+    def test_keyboard_matches_the_app(self):
+        table = rows("keyboard-chars.tsv")
+        for hex_, c in table:
+            self.assertEqual(int(hex_, 16), ord(c))
+        self.assertEqual({c for _, c in table}, set(seedtag.APP_KEYBOARD))
+        self.assertEqual(len(table), len(seedtag.APP_KEYBOARD))
+
+    def test_what_the_app_cant_type(self):
+        self.assertEqual((0, 28), seedtag.app_cant_type("correct horse battery staple"))
+        self.assertEqual((0, 10), seedtag.app_cant_type("Pässwörd €5"[:10]))
+        self.assertEqual((0, 1), seedtag.app_cant_type("e\u0301"))  # e + combining acute: the é key
+        self.assertEqual((0, 2), seedtag.app_cant_type("\ufb01"))  # the "fi" ligature: f, then i
+        self.assertEqual((0, 1), seedtag.app_cant_type("ß"))
+        self.assertEqual((6, 6), seedtag.app_cant_type("пароль"))
+        self.assertEqual((1, 3), seedtag.app_cant_type("a\tb"))
+        self.assertEqual((1, 1), seedtag.app_cant_type("ő"))  # Hungarian: not on the accent layer
+        self.assertEqual((2, 3), seedtag.app_cant_type("q\u0301😀"))  # no q with an acute; no emoji
+        self.assertEqual((0, 129), seedtag.app_cant_type("x" * 129))
+
+    def _encrypt(self, password, answer):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with mock.patch.object(seedtag.getpass, "getpass", side_effect=[self.MNEMONIC, password, password]), \
+                mock.patch("builtins.input", side_effect=answer) as asked, \
+                mock.patch.object(seedtag, "seal", return_value=b"\x01blob"), \
+                mock.patch.object(seedtag, "open_blob", return_value=bytes(16)), \
+                contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = seedtag.main(["encrypt"])
+        return code, stdout.getvalue(), stderr.getvalue(), asked.call_count
+
+    def test_encrypt_asks_before_a_password_the_app_cant_type(self):
+        code, out, err, asked = self._encrypt("пароль horse", ["no"])
+        self.assertEqual((1, "", 1), (code, out, asked))
+        self.assertIn("6 of its characters aren't on the app's keyboard", err)
+        self.assertIn("opens only with seedtag.py", err)
+        self.assertIn("Nothing was encrypted.", err)
+        self.assertNotIn("пароль", err)  # never the password, not even part of it
+        code, out, err, asked = self._encrypt("пароль horse", ["yes"])
+        self.assertEqual((0, 1), (code, asked))
+        self.assertIn(base64.b64encode(b"\x01blob").decode(), out)
+        code, out, err, asked = self._encrypt("x" * 129, EOFError())
+        self.assertEqual((1, "", 1), (code, out, asked))
+        self.assertIn("129 characters long, and the app takes 128 at most", err)
+
+    def test_encrypt_doesnt_ask_for_a_typeable_password(self):
+        code, out, err, asked = self._encrypt("Pässwörd mit Ümlaut ß €", [])
+        self.assertEqual((0, 0), (code, asked))
+        self.assertNotIn("warning", err)
+
+
 class BlobText(unittest.TestCase):
     """Same file BlobTextTest.kt reads: the tool and the app accept the same tag text."""
 

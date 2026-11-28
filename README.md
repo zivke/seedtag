@@ -747,7 +747,9 @@ On Windows, type `py` instead of `python3`. `<BASE64>` is the tag's text, or a f
 saved from an NFC app, say); leave it out to be asked for it.
 
 Like the app, `decrypt` and `verify` retry a wrong password without extra spaces, then in lower case, and say so if
-that's what matched. `encrypt`, like Back up, refuses a password with leading, trailing or doubled spaces.
+that's what matched. `encrypt`, like Back up, refuses a password with leading, trailing or doubled spaces. It also
+warns, and asks before going on, if the app couldn't type the password: a character its keyboard doesn't have (Cyrillic
+or an emoji, say) or more than 128 characters. Such a backup opens only with `seedtag.py`, never on a phone.
 
 To get the Base64 string off the tag without this app, read it with any NFC reader app (e.g. NFC Tools).
 It's ciphertext, so that's safe. Spaces and line breaks in it, missing `=` at the end, `-` and `_` for `+` and `/`,

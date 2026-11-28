@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import rs.zivke.seedtag.core.KeyboardLayout
 
 // ========================================================== keyboards ===
 
@@ -210,10 +211,11 @@ internal fun PasswordKeyboard(vm: SeedTagViewModel, field: PwField) {
 private enum class KeyLayer { Letters, Symbols, More, Accents }
 private enum class Shift { Off, Once, Locked }
 
-private val LETTER_ROWS = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm,.")
-private val SYMBOL_ROWS = listOf("1234567890", "@#$%&-+()/", "*\"':;!?,.")
-private val MORE_ROWS = listOf("1234567890", "[]{}<>^_=~", "`|\\€£¥§°")
-private val ACCENT_ROWS = listOf("áàâäãåąæçč", "ćđéèêëěęíî", "ïłñńňóôöõø", "œřśšßťúùûü", "ìòůýÿźżž")
+// The rows are in core (KeyboardLayout), where seedtag.py's copy is checked against them.
+private val LETTER_ROWS = KeyboardLayout.LETTER_ROWS
+private val SYMBOL_ROWS = KeyboardLayout.SYMBOL_ROWS
+private val MORE_ROWS = KeyboardLayout.MORE_ROWS
+private val ACCENT_ROWS = KeyboardLayout.ACCENT_ROWS
 
 /**
  * Widens a full-width element into the screen's side gutters, leaving [KeyboardEdge] on each side: ten

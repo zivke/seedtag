@@ -107,6 +107,8 @@ Two Gradle modules plus the Python tool:
     page, CC 0Fh, static lock bytes, in that order), from READs; lock bits only add up, so a cut-short lock
     is finished by writing what's missing.
   - `Passphrase.kt`: 7-word generator from the BIP39 list, rough strength estimate.
+  - `KeyboardLayout.kt`: the password keyboard's rows and every character it types; `seedtag.py encrypt` has
+    the same rows and warns about a password the app can't type, both checked against `keyboard-chars.tsv`.
   - `SecretChars.kt`: zeroable, in-place password buffer.
   - `NdefText.kt`: Text-record payload decode (encode is `NdefRecord.createTextRecord`), and how a
     payload differs from SeedTag's own (`differences`, shown by Verify and Restore).

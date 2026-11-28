@@ -7,6 +7,9 @@ All notable user-visible changes to SeedTag. The format follows
 ## [Unreleased]
 
 ### Added
+- `seedtag.py encrypt` warns, and asks before going on, when the app couldn't type the password (a character its
+  keyboard doesn't have, or more than 128 characters): such a backup would open only on a computer. It never
+  shows which characters. `keyboard-chars.tsv` lists what the keyboard types, for both test suites.
 - Screen-reader support (TalkBack): every keypad key is a named button (*Delete*, *Shift* with its state, *Digits
   and symbols*, …), a result (*Verified*, *Backup written*) and the word count are announced, and the idle
   timeout restarts while you explore the screen by touch. A hidden password is read only as its length and a

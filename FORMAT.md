@@ -149,6 +149,10 @@ them.
   row per word count, non-ASCII and non-BMP passwords included.
 - **`tag-key-vectors.tsv`**: password (hex), the tag's text, then the write password derived from them
   (section 6): the Ultralight C 3DES key, the same as stored in its pages 2Ch-2Fh, the NTAG PWD and PACK, all hex.
+- **`keyboard-chars.tsv`**: every character SeedTag's password keyboard can type, one per line: its code point
+  (hex), then the character. Not part of the format: a password may hold any character, but one with a character
+  outside this list, or longer than 128 characters, can't be typed in the app, so its backup opens only with
+  `seedtag.py`, whose `encrypt` warns about it.
 - `bip39-vectors.tsv` (entropy, words) is Trezor's BIP39 reference set, from python-mnemonic (MIT), not part of
   this license.
 
@@ -198,5 +202,6 @@ DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING F
 WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE
 USE OR PERFORMANCE OF THIS SOFTWARE.
 
-This covers this file and `seedtag-v1-vectors.tsv`, `blob-text.tsv`, `password-variants.tsv` and
-`tag-key-vectors.tsv`; each of those has a `.license` file next to it saying so.
+This covers this file and `seedtag-v1-vectors.tsv`, `blob-text.tsv`, `password-variants.tsv`, `check-codes.tsv`,
+`derived-vectors.tsv`, `tag-key-vectors.tsv` and `keyboard-chars.tsv`; each of those has a `.license` file next to it
+saying so.
