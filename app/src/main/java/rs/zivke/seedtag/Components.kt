@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,7 +32,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +50,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -453,6 +458,7 @@ internal fun Steps(steps: List<String>) {
  * works the same at every level and blocks nothing. Shared by Back up, Verify and Restore; a new run starts at
  * [SafetyLevel.DEFAULT]. The link opens SAFETY-LEVELS.md on GitHub, asking first if that would clear anything.
  */
+@OptIn(ExperimentalMaterial3Api::class) // the Slider with its own thumb and track
 @Composable
 private fun SafetyLevelPicker(vm: SeedTagViewModel) {
     val x = LocalExtra.current
@@ -463,6 +469,7 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionLabel("Safety advice level")
         Text(name, style = MaterialTheme.typography.titleMedium, color = color)
+        val ring = MaterialTheme.colorScheme.surface
         Slider(
             value = position.toFloat(),
             onValueChange = { v ->
@@ -472,22 +479,40 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
             },
             valueRange = 0f..SafetyLevel.entries.size.toFloat(),
             steps = SafetyLevel.entries.size - 1,
-            colors = SliderDefaults.colors(
-                thumbColor = color,
-                activeTrackColor = color,
-                inactiveTrackColor = color.copy(alpha = 0.24f),
-                activeTickColor = x.onLevel,
-                inactiveTickColor = color,
-            ),
             modifier = Modifier.semantics {
                 contentDescription = "Safety advice level"
                 stateDescription = name
             },
+            // A round knob in the level's colour, ringed so it stands out on the track.
+            thumb = {
+                Box(
+                    Modifier
+                        .size(26.dp)
+                        .shadow(3.dp, CircleShape)
+                        .background(ring, CircleShape)
+                        .padding(4.dp)
+                        .background(color, CircleShape),
+                )
+            },
+            // The whole range, red to green, with a dot at each stop.
+            track = {
+                Canvas(Modifier.fillMaxWidth().height(8.dp)) {
+                    // The knob's centre runs from one end of this track to the other, so the stops are at the
+                    // ends too; the bar reaches its half-height past them, so the end dots sit inside it.
+                    val r = size.height / 2
+                    drawRoundRect(
+                        Brush.horizontalGradient(x.levels, startX = -r, endX = size.width + r),
+                        topLeft = Offset(-r, 0f),
+                        size = Size(size.width + 2 * r, size.height),
+                        cornerRadius = CornerRadius(r, r),
+                    )
+                    val stops = SafetyLevel.entries.size
+                    for (i in 0..stops) {
+                        drawCircle(ring.copy(alpha = 0.7f), radius = r * 0.45f, center = Offset(size.width * i / stops, r))
+                    }
+                }
+            },
         )
-        Row(Modifier.fillMaxWidth()) {
-            Text("No advice", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Maximum", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
         Text(
             if (level == null) {
                 "No advice: this list keeps only what the steps are and the warnings about a problem right now, and " +
