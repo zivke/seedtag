@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -370,6 +371,27 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             },
             dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text("Stay") } },
         )
+        is Dialog.ConfirmLink -> {
+            val uri = LocalUriHandler.current
+            AlertDialog(
+                onDismissRequest = { vm.dialog = null },
+                icon = { WarningIcon() },
+                title = { Text("Leave SeedTag?") },
+                text = {
+                    GuardDialogWindow()
+                    Text(
+                        "The page opens in your browser, a separate app, so opening it leaves SeedTag, and leaving clears " +
+                            "everything you entered or restored: none of it is kept anywhere. The page needs the internet: on " +
+                            "a phone you keep offline, open ${d.url.removePrefix("https://")} on another device instead.",
+                    )
+                },
+                confirmButton = {
+                    // No browser installed: nothing happens.
+                    TextButton(onClick = { vm.dialog = null; runCatching { uri.openUri(d.url) } }) { DangerText("Clear and open the page") }
+                },
+                dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text("Stay") } },
+            )
+        }
         is Dialog.ConfirmSettings -> AlertDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { WarningIcon() },

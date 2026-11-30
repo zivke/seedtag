@@ -177,7 +177,10 @@ private fun Detector(found: Boolean) {
 // =============================================================== about ===
 
 /** Where the source code lives, and where to donate. Opened in the browser, only when tapped. */
-private const val REPO_URL = "https://github.com/zivke/seedtag"
+internal const val REPO_URL = "https://github.com/zivke/seedtag"
+
+/** SAFETY-LEVELS.md on GitHub: each safety advice level in detail, linked from Before you start. */
+internal const val SAFETY_LEVELS_URL = "$REPO_URL/blob/main/SAFETY-LEVELS.md"
 private const val DONATE_URL = "https://github.com/zivke/.github/blob/main/DONATE.md"
 
 @Composable

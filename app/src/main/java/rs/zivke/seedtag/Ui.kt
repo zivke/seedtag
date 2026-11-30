@@ -156,7 +156,8 @@ fun SeedTagApp(
     val pausedVeil = paused && vm.holdsSecrets
     val veiled = pausedVeil || vm.busy != null || vm.scanPrompt != null ||
         vm.dialog.let {
-            it == Dialog.StillThere || it is Dialog.ConfirmBack || it is Dialog.ConfirmSettings || it is Dialog.ConfirmTab ||
+            it == Dialog.StillThere || it is Dialog.ConfirmBack || it is Dialog.ConfirmSettings || it is Dialog.ConfirmLink ||
+                it is Dialog.ConfirmTab ||
                 it is Dialog.ConfirmClearWords
         }
     val blurs = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S

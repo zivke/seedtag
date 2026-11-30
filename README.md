@@ -325,11 +325,14 @@ the generated one (a generated passphrase is only as trustworthy as the app that
 you make the tag read-only instead of giving it a write password. The red warnings about live problems show at
 every level. The procedure below is roughly the Maximum level, step by step.
 
-**In the app**, pick the level at the top of *Before you start* (Back up, Verify and Restore share it; it starts at
-Careful and, like everything else, isn't kept when SeedTag closes). The levels run from orange (Basic) to green
-(Maximum); the red **No advice** turns the advice off, and the checklist then keeps only what the steps are and the
-warnings about a problem right now, the password step gives no level advice, and *Backup written* lists no next
-steps. The level changes only what SeedTag advises, and how it rates a password of BIP39 words (below):
+**In the app**, set the **Safety advice level** slider at the top of *Before you start* (Back up, Verify and Restore
+share it; it starts at Careful and, like everything else, isn't kept when SeedTag closes). It runs from a red **No
+advice** through orange (Basic) to green (Maximum). No advice turns the advice off: the checklist then keeps only what
+the steps are and the warnings about a problem right now, the password step gives no level advice, and *Backup
+written* lists no next steps. Under the slider, *Each level in detail, on GitHub* opens this repository's
+SAFETY-LEVELS.md in the browser (asking first if a password or words would be cleared by leaving SeedTag; on a
+phone kept offline, read it on another device). The level changes only what SeedTag advises, and how it rates a
+password of BIP39 words (below):
 
 - **The checklist** gives that level's advice: from Careful on, a SeedTag whose certificate you checked, the spare
   phone, privacy and the apps you don't need turned off for Back up as well; from Paranoid on, a spare phone, not just

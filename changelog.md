@@ -9,8 +9,9 @@ All notable user-visible changes to SeedTag. The format follows
 ### Added
 - **Four security levels** (Basic, Careful, Paranoid, Maximum): `SAFETY-LEVELS.md` says what each protects against
   and what to do at it, with a printable tick-list per level and how to make your own passphrase with coins or dice;
-  README *How careful to be*. In the app, pick the level at the top of *Before you start* (Careful at first, not
-  kept; orange to green, and a red *No advice* that turns the advice off). The levels are advice only: SeedTag
+  README *How careful to be*. In the app, set the *Safety advice level* slider at the top of *Before you start*
+  (Careful at first, not kept), from a red *No advice* that turns the advice off through orange to green, with a link
+  to each level in detail on GitHub. The levels are advice only: SeedTag
   works the same at every level and blocks nothing. The checklist gives that level's advice, the password step from Paranoid on recommends a passphrase made
   with coins or dice and rates BIP39 words that way, and *Backup written* lists the level's next steps. Warnings
   about what's wrong right now show at every level.

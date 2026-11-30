@@ -124,6 +124,8 @@ sealed interface Dialog {
     data object ConfirmClose : Dialog
     /** Opening Settings at [page] would leave the app, which drops what was entered or restored. */
     data class ConfirmSettings(val page: SettingsPage) : Dialog
+    /** Opening [url] in the browser would leave the app too: the same question. */
+    data class ConfirmLink(val url: String) : Dialog
     /** The Words step's Clear would drop the [count] words entered so far. */
     data class ConfirmClearWords(val count: Int) : Dialog
     /**
@@ -219,7 +221,7 @@ class SeedTagViewModel : ViewModel() {
     var safetyLevel by mutableStateOf(SafetyLevel.DEFAULT)
 
     /**
-     * No advice (the red chip in Before you start): the checklist keeps only the warnings about a problem right
+     * No advice (the safety advice level slider's red end, in Before you start): the checklist keeps only the warnings about a problem right
      * now and what the steps are, the password step shows no level advice, and Backup written lists no next steps.
      * Nothing else changes. Not stored either.
      */
@@ -1150,7 +1152,7 @@ class SeedTagViewModel : ViewModel() {
         idle = false
         val d = below
         if (d is Dialog.ConfirmOverwrite || d is Dialog.ConfirmWeakPassword || d is Dialog.ConfirmNewPassphrase || d == Dialog.ConfirmOwnPassword ||
-            d is Dialog.ConfirmBack || d is Dialog.ConfirmSettings || d is Dialog.ConfirmTab ||
+            d is Dialog.ConfirmBack || d is Dialog.ConfirmSettings || d is Dialog.ConfirmLink || d is Dialog.ConfirmTab ||
             d is Dialog.ConfirmClearWords || d is Dialog.ConfirmErase || d is Dialog.ConfirmLock || d is Dialog.ConfirmProtect ||
             d == Dialog.ConfirmClose
         ) below = null

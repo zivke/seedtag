@@ -3,12 +3,13 @@
 
 # How careful to be: four levels
 
-*Pick a level, print this page, and tick off your level's list. SeedTag has the same levels: pick one at the top of
-**Before you start**, and its checklist, the password step and the **Next steps** after writing follow it.*
+*Pick a level, print this page, and tick off your level's list. SeedTag has the same levels: set its **Safety advice
+level** slider at the top of **Before you start**, and its checklist, the password step and the **Next steps** after
+writing follow it.*
 
 **The levels are advice, nothing more.** SeedTag encrypts, writes and checks the backup exactly the same way at every
-level, and it never blocks anything: what keeps your seed safe is what you do from the list. In the app the levels
-run from orange (Basic) to green (Maximum), and a red **No advice** turns the advice off altogether.
+level, and it never blocks anything: what keeps your seed safe is what you do from the list. In the app the slider
+runs from a red **No advice**, which turns the advice off altogether, through orange (Basic) to green (Maximum).
 
 Each level includes everything from the levels below it, except two things a higher level does differently: from
 **Paranoid** on, you make your own passphrase instead of the generated one, and you make the tag read-only instead of

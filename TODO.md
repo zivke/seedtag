@@ -519,5 +519,6 @@ left is around the blob, where nothing checks it:
 - [ ] **Security levels** (owner, 2026-11-28: option B, four levels, Careful by default). Docs on `develop`:
   `SAFETY-LEVELS.md` (what each level protects against, a tick-list per level, own passphrase with coins or dice),
   README *How careful to be*; tools row 5.28. The app: `SafetyLevel`/`SafetyStep` in `core` (tested against the
-  sheet's table), the picker atop Before you start, the level's checklist items, the password step's dice advice and
+  sheet's table), the *Safety advice level* slider atop Before you start (No advice to Maximum, red to green, the
+  GitHub link asking first like Settings: `Dialog.ConfirmLink`), the level's checklist items, the password step's dice advice and
   rating (`Passphrase.isWordPassphrase`, `passwordCountsAsDice`), Done's next steps; device rows 7.102-7.104.

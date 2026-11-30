@@ -83,7 +83,7 @@ internal const val DICE_PASSPHRASE =
         "that line of the BIP39 English word list (english.txt in the bitcoin/bips repository, or bip39-english.txt in " +
         "SeedTag's source; a text editor shows line numbers). If a word comes up twice, toss again for it. Type the " +
         "words in lower case with one space between them: the keyboard's suggestions complete each word. About 77 " +
-        "bits, as much as the generated passphrase.\n\nSAFETY-LEVELS.md, with SeedTag's source, has the same steps to print."
+        "bits, as much as the generated passphrase."
 
 /** The checklist item that comes right after "Read every screen carefully", and the About section. */
 internal const val SPARE_PHONE_TITLE = "Safest on a spare phone"

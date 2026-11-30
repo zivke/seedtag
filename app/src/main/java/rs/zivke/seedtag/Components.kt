@@ -19,21 +19,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -55,17 +53,19 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import rs.zivke.seedtag.core.SafetyLevel
 import rs.zivke.seedtag.core.SafetyStep
@@ -448,49 +448,46 @@ internal fun Steps(steps: List<String>) {
 }
 
 /**
- * How much advice to show (SAFETY-LEVELS.md), as a row of chips from no advice (red) to Maximum (green): what the
- * checklist below, the password step and Done's next steps follow. Advice only: SeedTag works the same at every
- * level and blocks nothing. Shared by Back up, Verify and Restore; a new run starts at [SafetyLevel.DEFAULT].
+ * The safety advice level (SAFETY-LEVELS.md), as a slider from no advice (red) through Basic, Careful and Paranoid to
+ * Maximum (green): what the checklist below, the password step and Done's next steps follow. Advice only: SeedTag
+ * works the same at every level and blocks nothing. Shared by Back up, Verify and Restore; a new run starts at
+ * [SafetyLevel.DEFAULT]. The link opens SAFETY-LEVELS.md on GitHub, asking first if that would clear anything.
  */
 @Composable
 private fun SafetyLevelPicker(vm: SeedTagViewModel) {
     val x = LocalExtra.current
-    @Composable
-    fun Choice(title: String, selected: Boolean, color: Color, onClick: () -> Unit) {
-        FilterChip(
-            selected = selected,
-            onClick = onClick,
-            label = { Text(title) },
-            modifier = Modifier.semantics { role = Role.RadioButton },
-            colors = FilterChipDefaults.filterChipColors(
-                labelColor = color,
-                selectedContainerColor = color,
-                selectedLabelColor = x.onLevel,
+    val level = vm.adviceLevel
+    val position = level?.let { it.ordinal + 1 } ?: 0
+    val color = x.levels[position]
+    val name = level?.title ?: "No advice"
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SectionLabel("Safety advice level")
+        Text(name, style = MaterialTheme.typography.titleMedium, color = color)
+        Slider(
+            value = position.toFloat(),
+            onValueChange = { v ->
+                val p = v.roundToInt().coerceIn(0, SafetyLevel.entries.size)
+                vm.adviceOff = p == 0
+                if (p > 0) vm.safetyLevel = SafetyLevel.entries[p - 1]
+            },
+            valueRange = 0f..SafetyLevel.entries.size.toFloat(),
+            steps = SafetyLevel.entries.size - 1,
+            colors = SliderDefaults.colors(
+                thumbColor = color,
+                activeTrackColor = color,
+                inactiveTrackColor = color.copy(alpha = 0.24f),
+                activeTickColor = x.onLevel,
+                inactiveTickColor = color,
             ),
-            border = FilterChipDefaults.filterChipBorder(
-                enabled = true,
-                selected = selected,
-                borderColor = color,
-                selectedBorderColor = color,
-            ),
+            modifier = Modifier.semantics {
+                contentDescription = "Safety advice level"
+                stateDescription = name
+            },
         )
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel("Advice: how careful do you want to be?")
-        FlowRow(
-            Modifier.selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Choice("No advice", vm.adviceOff, x.levels[0]) { vm.adviceOff = true }
-            SafetyLevel.entries.forEach { level ->
-                Choice(level.title, !vm.adviceOff && vm.safetyLevel == level, x.levels[level.ordinal + 1]) {
-                    vm.adviceOff = false
-                    vm.safetyLevel = level
-                }
-            }
+        Row(Modifier.fillMaxWidth()) {
+            Text("No advice", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Maximum", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        val level = vm.adviceLevel
         Text(
             if (level == null) {
                 "No advice: this list keeps only what the steps are and the warnings about a problem right now, and " +
@@ -502,11 +499,15 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
                 "every level and never blocks anything" +
                 (if (level != null && level >= SafetyLevel.Paranoid) ", though it rates a password of BIP39 words as made " +
                     "with coins or dice, as this level asks" else "") +
-                ". Warnings about a problem right now always show. SAFETY-LEVELS.md, with SeedTag's source, has each " +
-                "level's list to print.",
+                ". Warnings about a problem right now always show.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        val uri = LocalUriHandler.current
+        Link("Each level in detail, on GitHub ↗") {
+            // The browser is another app: going there stops SeedTag, which wipes what was entered. Ask first.
+            if (vm.holdsSecrets) vm.dialog = Dialog.ConfirmLink(SAFETY_LEVELS_URL) else runCatching { uri.openUri(SAFETY_LEVELS_URL) }
+        }
     }
 }
 

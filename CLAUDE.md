@@ -107,7 +107,7 @@ Two Gradle modules plus the Python tool:
     page, CC 0Fh, static lock bytes, in that order), from READs; lock bits only add up, so a cut-short lock
     is finished by writing what's missing.
   - `Passphrase.kt`: 7-word generator from the BIP39 list, rough strength estimate.
-  - `SafetyLevel.kt`: the four security levels (`SafetyLevel`, Careful by default, never stored) and their steps
+  - `SafetyLevel.kt`: the four safety advice levels (`SafetyLevel`, Careful by default, never stored) and their steps
     (`SafetyStep`), in the order of `SAFETY-LEVELS.md`'s table, which `SafetyLevelTest` reads: change both together.
   - `KeyboardLayout.kt`: the password keyboard's rows and every character it types; `seedtag.py encrypt` has
     the same rows and warns about a password the app can't type, both checked against `keyboard-chars.tsv`.
@@ -175,7 +175,7 @@ Two Gradle modules plus the Python tool:
     word keypad, `SecretField`, the password keyboard), `InfoPages.kt` (the NFC-spot page,
     About) and `Dialogs.kt` (every dialog, *Ready to scan*). `IdleWatch` keeps the screen on while `holdsSecrets` and shows *Still
     there?* (`Dialog.StillThere`); behind it, both Back questions
-    (`Dialog.ConfirmBack`), the Settings question (`Dialog.ConfirmSettings`), the progress dialog (`busy`) and *Ready to scan*
+    (`Dialog.ConfirmBack`), the Settings and link questions (`Dialog.ConfirmSettings`, `Dialog.ConfirmLink`), the progress dialog (`busy`) and *Ready to scan*
     (`scanPrompt`) the screen is blurred on Android 12+ and covered below; `ScrollHints` adds the bottom/top fades and the ↓ button to a
     `StepScreen` whose content goes on below what's visible.
 - **`tools/seedtag.py`**: single file, wordlist embedded, `encrypt` /
