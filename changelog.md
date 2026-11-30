@@ -301,6 +301,9 @@ All notable user-visible changes to SeedTag. The format follows
   the pager and runs from any folder of the clone.
 
 ### Fixed
+- `seedtag.py check`: a lock cut short right after the settings were frozen no longer says "Lock bits are set" when
+  none is; it says the settings are locked but no lock bit is set yet, and what's missing. The lock bytes it read are
+  shown in capitals, like the ones it expects.
 - Erase: when the tag moved away during the zero fill, tapping it again said "This isn't the tag you scanned" on
   the very tag, since it no longer held anything. On a Type 2 tag with a fixed UID, a tap of the same tag that
   holds no message now finishes the erase.

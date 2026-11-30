@@ -1105,13 +1105,20 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
            "the settings are locked, so nobody can rewrite the tag or put a password on it.")
     else:
         missing = [name for name, done in parts.items() if not done]
-        warn(f"Lock bits are set (page 2: {static_lock.hex(' ')}, page {cfg - 1}: {dyn_lock.hex(' ')}, "
-             f"capability container {p3[3]:02X}), but not as SeedTag's Make tag read-only leaves them" +
-             (f": missing {', '.join(missing)}" if missing else "") +
+        seen = (f"page 2: {static_lock.hex(' ').upper()}, page {cfg - 1}: {dyn_lock.hex(' ').upper()}, "
+                f"capability container {p3[3]:02X}")
+        if locked:
+            head = f"Lock bits are set ({seen}), but not as SeedTag's Make tag read-only leaves them"
+            tail = "something else set them, and lock bits can carry a few bits of data."
+        else:
+            # Only CFGLCK: Make tag read-only's first step, with no lock bit set yet.
+            head = (f"The settings are locked for good (CFGLCK), but no lock bit is set ({seen}): SeedTag's Make "
+                    "tag read-only isn't finished")
+            tail = "something else locked the settings."
+        warn(head + (f": missing {', '.join(missing)}" if missing else "") +
              (", and bits the datasheet reserves are set" if reserved else "") +
              ". A lock cut short, or one Android or another app made: pages may still be writable. SeedTag "
-             "finishes it (Verify the tag, then Make tag read-only). If nobody made this tag read-only, "
-             "something else set them, and lock bits can carry a few bits of data.")
+             "finishes it (Verify the tag, then Make tag read-only). If nobody made this tag read-only, " + tail)
     if dyn[3] != 0xBD:
         fail(f"Page {cfg - 1}, byte 3 is {dyn[3]:02X}, not the chip's fixed BD.")
     # The bytes besides AUTH0 and ACCESS as at the factory: NXP's values, or on a lookalike 00 (unused).

@@ -761,9 +761,16 @@ class TagDump(unittest.TestCase):
         # A reserved bit set in the dynamic lock bytes: a warning, even with everything else locked.
         levels, _, _ = self.levels(make_dump(self.message, lock="FF FF", dyn="FF FF 3F", cc3=0x0F, cfg1="40 05 00 00"))
         self.assertIn("WARN", levels)
-        # Only the settings frozen: the first step of a lock cut short, a warning.
+        # Only the settings frozen: the first step of a lock cut short, a warning that doesn't claim a lock bit.
         levels, lines, _ = self.levels(make_dump(self.message, cfg1="40 05 00 00"))
         self.assertEqual(["OK", "WARN"], sorted(set(levels) - {"NOTE"}))
+        warned = " ".join(m for level, m in lines if level == "WARN")
+        self.assertIn("no lock bit is set (page 2: 00 00, page 40: 00 00 00, capability container 00)", warned)
+        self.assertNotIn("Lock bits are set", warned)
+        # The bytes read are shown as the expected ones are, in capitals.
+        levels, lines, _ = self.levels(make_dump(self.message, dyn="FF 0F 3F", cfg1="40 05 00 00"))
+        warned = " ".join(m for level, m in lines if level == "WARN")
+        self.assertIn("Lock bits are set (page 2: 00 00, page 40: FF 0F 3F, capability container 00)", warned)
         # CFGLCK with a password behind it isn't SeedTag's.
         levels, _, _ = self.levels(make_dump(self.message, cfg0="04 00 00 10", cfg1="40 05 00 00"))
         self.assertIn("FAIL", levels)
