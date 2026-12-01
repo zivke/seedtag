@@ -14,23 +14,23 @@
   - Publish each release APK's SHA-256.
 - [ ] **#11 (Medium): a "read-only" tag can still be locked against reading by a stranger.** Options are
   in [the tag write-protection report](reports/2026-11-07-tag-write-protection.md). In order:
-  - [ ] After locking, read the lock and settings bytes back, and warn if the settings are still open. On
+  - [ ] After **Make tag read-only**, read the lock bits and settings back, and warn if the settings are still open. On
     `develop` (`864c78d`, 2026-11-26; the `lock-readback` branch is merged and gone): on NTAG21x layouts SeedTag
-    writes the lock itself and reads it back (`NtagLock`). Device rows 7.59-7.62 passed on 2026-11-26 on an NTAG215
+    makes the tag read-only itself and reads it back (`NtagLock`). Device rows 7.59-7.62 passed on 2026-11-26 on an NTAG215
     lookalike; 7.63, a genuine NXP NTAG213, 215 and 216, is still open (no spare tags yet).
   - [x] Correct the README's claim that locking protects the tag. Recommend a metal box or shielding
     sleeve, and not carrying the tag around.
-  - [ ] Proper lock (settings frozen too) or a write password, on a separate branch, tested with spare
-    tags. The write password is B17's Protect from writes; the proper lock (CFGLCK with AUTH0 FF, the owner's
+  - [ ] A proper read-only (settings frozen too) or a write password, on a separate branch, tested with spare
+    tags. The write password is B17's Protect from writes; the proper read-only (CFGLCK with AUTH0 FF, the owner's
     choice on 2026-11-26) is in the same commit, `864c78d`, with the same rows.
   - [ ] Rescue for Ultralight C tags already locked with `FF 0F` (none known: the tested tag turned out to be an
     NTAG213).
 
 ## Project review (open items from [the 2026-11-10 project review](reports/2026-11-10-project-review.md))
 
-- [ ] **#1 (Medium): the Lock text promises more than the lock does.** Same issue as #11 above.
+- [ ] **#1 (Medium): the Make tag read-only text promises more than it does.** Same issue as #11 above.
   - [x] Corrected wording in the app and README.
-  - [ ] Lock read-back (#11's first step): done with it, in `864c78d` on `develop`; only row 7.63 (NXP chips) is
+  - [ ] The read-back after Make tag read-only (#11's first step): done with it, in `864c78d` on `develop`; only row 7.63 (NXP chips) is
     still open.
 - [x] **#2 (Medium): check that the signed APK was built from this source.** Build again in an
   independent environment (CI or the signing machine), compare, and make `sign-release.sh` refuse an
@@ -116,10 +116,10 @@
   are shown, with the app's own idle timeout; map Back to the step's Back button.
 - [x] **#8 (Low): an old app meeting a newer format.** "Written by a newer version" message, and treat any
   plausible SeedTag blob version as a backup in the overwrite warning, in the app and `seedtag.py`.
-- [ ] **#9 (Low): Lock says "now permanently read-only" for a tag that was already not writable.**
+- [ ] **#9 (Low): Make tag read-only says "now permanently read-only" for a tag that was already not writable.**
   - [x] Separate result and message; the "can't be made read-only" message and the README say that Android
     usually only locks Type 1 and 2 tags.
-  - [ ] Test Lock on a Type 4 and a Type 5 tag, and note the result in the README table.
+  - [ ] Test Make tag read-only on a Type 4 and a Type 5 tag, and note the result in the README table.
 - [x] **#10 (Low): no warning about adb.** Preflight item for USB / wireless debugging; listen for
   accessibility changes while in the foreground.
 - [x] **#11 (Low): a BIP39 passphrase ("25th word") isn't stored.** Say so on the Words step and in the
@@ -173,14 +173,14 @@ report's tests N1–N12, A1–A3, H1).
 
 ### Medium
 
-- [ ] **B2: Lock probably leaves NTAG215/216 data pages writable** *(device: N1)*. Read the lock bytes back after
-  every Lock and say "data locked" or "only marked read-only"; stop recommending 215/216 in the too-small hint and
+- [ ] **B2: Make tag read-only probably leaves NTAG215/216 data pages writable** *(device: N1)*. Read the lock bytes back after
+  every Make tag read-only and say "data read-only" or "only marked read-only"; stop recommending 215/216 in the too-small hint and
   correct README:434-436 until then. Write the real dynamic lock bytes on 215/216 on a branch, with spare tags. Done
   in `864c78d` (on `develop`): each chip's own dynamic lock bytes (`NtagChip.dynamicLock`), read back, so the hint
   can keep naming the 215 and 216; README *Choosing a tag* says it was tried on a lookalike only. Passed on an
   NTAG215 lookalike (rows 7.59-7.60); a genuine NXP 215 and 216: row 7.63.
-- [ ] **B3: an interrupted Lock leaves the tag half-locked and both messages are false** *(device: N3)*. Same
-  read-back; finish the lock with raw WRITEs; reword "unchanged" and "SeedTag didn't change it". Do the read-back
+- [ ] **B3: an interrupted Make tag read-only leaves the tag half read-only and both messages are false** *(device: N3)*. Same
+  read-back; finish it with raw WRITEs; reword "unchanged" and "SeedTag didn't change it". Do the read-back
   now, not after `tag-write-password` (it needs only READs). Done in `864c78d` (on `develop`): `NtagLock.missing`
   says what's left and the next tap writes only that; the messages were reworded. Interrupted and then finished on
   an NTAG215 lookalike (rows 7.59-7.60 passed); NXP chips: row 7.63.
@@ -418,7 +418,7 @@ report's tests N1–N12, A1–A3, H1).
     screens around SeedTag*. On `develop` (2026-11-28); device row 7.101. Its other points stay as the report says
     (dialogs without `FLAG_ALT_FOCUSABLE_IM` are harmless with no editor; the haptics and ripple side channel).
 - [ ] **Owner questions** (report, last section): 0.4.2 signed from a CI build with a matching hash? The
-  container credential's scope; F-Droid; keystore backups and succession; Lock on unconfirmed chips; blocking
+  container credential's scope; F-Droid; keystore backups and succession; Make tag read-only on unconfirmed chips; blocking
   "destroyed content" messages; a trademark check on the name.
 
 ## Hidden data outside the blob (outside remarks, 2026-11-20)

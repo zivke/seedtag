@@ -814,7 +814,7 @@ object TagIo {
                 val after = read()
                 if (after.complete) return TagResult.Locked(checked = true)
                 return TagResult.Failed(
-                    "Part of the lock didn't stay on the tag (" + after.missing.joinToString { LOCK_PARTS.getValue(it) } +
+                    "Not all of it stayed read-only (" + after.missing.joinToString { LOCK_PARTS.getValue(it) } +
                         "). What's done stays done: hold the same tag still to finish it.",
                     changedTag = true,
                 )
@@ -878,7 +878,7 @@ object TagIo {
                 val chip = state.identity.chip
                 val config = state.config
                 if (config.settingsLocked) {
-                    return TagResult.Failed("This tag's settings are locked for good, so it can't be given a write password. Nothing was changed.")
+                    return TagResult.Failed("This tag's settings are frozen for good, so it can't be given a write password. Nothing was changed.")
                 }
                 return when (req.stage) {
                     ProtectStage.Store -> store(r, state, req, pwd, pack, report)
@@ -1034,7 +1034,7 @@ object TagIo {
                     return TagResult.Unprotected
                 }
                 if (config.settingsLocked) {
-                    return TagResult.Failed("This tag's settings are locked for good, so its write password can't be removed.")
+                    return TagResult.Failed("This tag's settings are frozen for good, so its write password can't be removed.")
                 }
                 val answer = r.pwdAuth(pwd)
                 if (answer == null || !answer.contentEquals(pack)) {

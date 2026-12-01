@@ -136,8 +136,8 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                     "Once you're sure, you can make the tag read-only. That's permanent: its data can never be rewritten or " +
                         "erased. " +
                         if (info?.identity != null) {
-                            "On this tag SeedTag also locks its settings, so nobody can put a password on it either, and " +
-                                "it reads the whole lock back. Keep other backups."
+                            "On this tag SeedTag also freezes its settings, so nobody can put a password on it either, and " +
+                                "it reads all of it back. Keep other backups."
                         } else {
                             "It doesn't stop someone who gets hold of the tag from locking it against reading with a " +
                                 "password of their own, so keep it where strangers can't reach it, and keep other backups."
@@ -179,8 +179,8 @@ private fun chipFacts(info: TagInfo): List<Fact> {
         )
         if (info.settingsLocked) {
             add(
-                if (info.protection == Protection.Off) Fact("Settings", "Locked for good: nobody can put a password on it")
-                else Fact("Settings", "Locked for good: its write password can't be changed", Tone.Caution),
+                if (info.protection == Protection.Off) Fact("Settings", "Frozen for good: nobody can put a password on it")
+                else Fact("Settings", "Frozen for good: its write password can't be changed", Tone.Caution),
             )
         }
     }
@@ -204,7 +204,7 @@ private fun WritePasswordSection(vm: SeedTagViewModel, info: TagInfo) {
             }
             Protection.Write -> {
                 Text(
-                    "Writing to the tag needs its write password. To rewrite, erase or lock the tag, remove it first. " +
+                    "Writing to the tag needs its write password. To rewrite or erase the tag, or make it read-only, remove it first. " +
                         "Only this backup's password can remove it.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

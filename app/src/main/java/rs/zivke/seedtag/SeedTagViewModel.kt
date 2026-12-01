@@ -940,14 +940,14 @@ class SeedTagViewModel : ViewModel() {
         is TagNotice.Locked -> if (n.checked) {
             Dialog.Info(
                 "Tag is now read-only",
-                "SeedTag locked the tag's data and its settings, and read them back: nobody can ever rewrite or erase " +
+                "SeedTag made the tag's data read-only and froze its settings, and read them back: nobody can ever rewrite or erase " +
                     "it, or put a password on it. Reading stays open to any phone. Keep your other backups: a chip can " +
                     "still fail.",
             )
         } else {
             Dialog.Info(
                 "Tag is now read-only",
-                "Android locked its data, so it can't be rewritten or erased. SeedTag can't check this chip's lock bits " +
+                "Android made its data read-only, so it can't be rewritten or erased. SeedTag can't check this chip's lock bits " +
                     "itself. Keep the tag where strangers can't reach it: on many chips, someone holding it could still " +
                     "lock it against reading.",
             )
@@ -956,7 +956,7 @@ class SeedTagViewModel : ViewModel() {
             Dialog.Info(
                 "Already read-only",
                 "This tag was already read-only for good: SeedTag read its lock bits and settings, and nothing was left " +
-                    "to lock. It didn't change anything.",
+                    "to do. It didn't change anything.",
             )
         } else {
             Dialog.Info(

@@ -158,8 +158,8 @@ them.
 
 ## 6. The tag's write password
 
-SeedTag can give a tag a write password of its own, so a stranger can't change, erase or lock it: reading stays
-open. The password isn't stored anywhere and isn't part of the blob, which it leaves unchanged: it comes from the
+SeedTag can give a tag a write password of its own, so a stranger can't change or erase it, make it read-only or
+put a password of their own on it: reading stays open. The password isn't stored anywhere and isn't part of the blob, which it leaves unchanged: it comes from the
 blob's AES key (section 2), so the backup's password is all anyone needs to remove it again, and knowing it reveals
 nothing about that key, the password or the seed.
 
@@ -178,7 +178,7 @@ Tags protected in the field depend on this: a change is a new label, with the ol
 section 8.5), SeedTag switches it on in three steps, each in its own session:
 
 1. Write PWD and PACK, and CFG1 with PROT 0 (writes only: reading stays open), CFGLCK 0 and AUTHLIM 0 (wrong tries
-   never lock the tag), the NFC counter bits as they were.
+   are never counted), the NFC counter bits as they were.
 2. `PWD_AUTH` with PWD must return PACK. Then CFG0 with AUTH0 = `03`, the mirror off (MIRROR_CONF and
    MIRROR_BYTE 0, MIRROR_PAGE `00`), its other bits as they were.
 3. Without the password, a write to the last free data page and a write of CFG0 with AUTH0 `FF` must both be

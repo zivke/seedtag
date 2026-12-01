@@ -14,7 +14,8 @@ BIP39 seed phrase on an NFC tag and reads it back:
   every write is read back and compared.
 - **Verify**: decrypt and show only ✓ plus a fingerprint, never the words.
 - **Restore**: decrypt and show the words.
-- **Lock**: make the tag permanently read-only, behind a confirmation.
+- **Make tag read-only**: permanently, behind a confirmation. ("Lock" in the UI and docs means only a password
+  lock someone else could set; the datasheet's lock bits and bytes keep their names.)
 
 `tools/seedtag.py` is the desktop counterpart: it must stay able to encrypt and
 decrypt exactly what the app writes, so a backup survives the app.
@@ -104,8 +105,8 @@ Two Gradle modules plus the Python tool:
     reply); lookalikes aren't officially supported and the UI never names their maker or model.
     `NtagConfig`: CFG0/CFG1 as read, protection state, the values SeedTag writes. `NtagLock`: how far
     Make tag read-only got (settings frozen with CFGLCK, the datasheet's dynamic lock bytes on the chip's own
-    page, CC 0Fh, static lock bytes, in that order), from READs; lock bits only add up, so a cut-short lock
-    is finished by writing what's missing.
+    page, CC 0Fh, static lock bytes, in that order), from READs; lock bits only add up, so a cut-short Make tag
+    read-only is finished by writing what's missing.
   - `Passphrase.kt`: 7-word generator from the BIP39 list, rough strength estimate.
   - `SafetyLevel.kt`: the four safety advice levels (`SafetyLevel`, Careful by default, never stored) and their steps
     (`SafetyStep`), in the order of `SAFETY-LEVELS.md`'s table, which `SafetyLevelTest` reads: change both together.
@@ -152,12 +153,12 @@ Two Gradle modules plus the Python tool:
     `ACTION_DOWN` in `MainActivity`) restarts the idle timer, and
     `idleTimeout()` wipes after `IDLE_WARN_MS` + `IDLE_GRACE_MS`; *Still there?*
     sits on top of the open dialog (`dialog` is that pair), and `wipeAll()` closes
-    every question, Erase and Lock included. `back()` and
+    every question, Erase and Make tag read-only included. `back()` and
     `backStaysInApp` decide what system Back does (`BackAction`) (`Dialog.ConfirmBack` before
     anything is lost). A successful write resets Verify and Restore
     (`readAnother()`).
   - `TagIo.kt`: blocking NFC I/O (check, write + read-back, then zeroing the old data
-    Android leaves after the backup on Type 2 tags, read, lock, erase, then the same
+    Android leaves after the backup on Type 2 tags, read, make read-only, erase, then the same
     zeroing and a raw check), returns a `TagResult`, never throws. Raw Type 2 access
     goes through `NfcA` (`Type2Raw`, any chip with SAK 00h), not `MifareUltralight`,
     which Android offers only for NXP UIDs. Never write past the data area: the lock

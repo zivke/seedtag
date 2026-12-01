@@ -239,7 +239,7 @@ private fun writePasswordFact(c: TagCheck): Fact {
         chip == null -> Fact("Write password", "Not known: the chip couldn't be checked. Verify shows it once the backup is written.")
         id == null -> Fact("Write password", NOT_PROTECTABLE)
         c.protected -> Fact("Write password", "On (see above)", Tone.Caution)
-        chip.settingsLocked -> Fact("Write password", "Not possible: this tag's settings are locked for good", Tone.Caution)
+        chip.settingsLocked -> Fact("Write password", "Not possible: this tag's settings are frozen for good", Tone.Caution)
         !id.genuine -> Fact(
             "Write password",
             "Possible, at your own risk: it's an NTAG21x lookalike, which SeedTag doesn't officially support, and " +

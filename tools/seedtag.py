@@ -1101,8 +1101,8 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
     if not locked and not frozen:
         ok("Not read-only: no lock bit is set.")
     elif all(parts.values()) and not reserved:
-        ok("Read-only for good, as SeedTag's Make tag read-only leaves it: the data, the capability container and "
-           "the settings are locked, so nobody can rewrite the tag or put a password on it.")
+        ok("Read-only for good, as SeedTag's Make tag read-only leaves it: the data and the capability container "
+           "are read-only and the settings frozen, so nobody can rewrite the tag or put a password on it.")
     else:
         missing = [name for name, done in parts.items() if not done]
         seen = (f"page 2: {static_lock.hex(' ').upper()}, page {cfg - 1}: {dyn_lock.hex(' ').upper()}, "
@@ -1112,13 +1112,14 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
             tail = "something else set them, and lock bits can carry a few bits of data."
         else:
             # Only CFGLCK: Make tag read-only's first step, with no lock bit set yet.
-            head = (f"The settings are locked for good (CFGLCK), but no lock bit is set ({seen}): SeedTag's Make "
+            head = (f"The settings are frozen for good (CFGLCK), but no lock bit is set ({seen}): SeedTag's Make "
                     "tag read-only isn't finished")
-            tail = "something else locked the settings."
+            tail = "something else froze the settings."
         warn(head + (f": missing {', '.join(missing)}" if missing else "") +
              (", and bits the datasheet reserves are set" if reserved else "") +
-             ". A lock cut short, or one Android or another app made: pages may still be writable. SeedTag "
-             "finishes it (Verify the tag, then Make tag read-only). If nobody made this tag read-only, " + tail)
+             ". Make tag read-only cut short, or Android or another app made the tag read-only: pages may still be "
+             "writable. SeedTag finishes it (Verify the tag, then Make tag read-only). If nobody made this tag "
+             "read-only, " + tail)
     if dyn[3] != 0xBD:
         fail(f"Page {cfg - 1}, byte 3 is {dyn[3]:02X}, not the chip's fixed BD.")
     # The bytes besides AUTH0 and ACCESS as at the factory: NXP's values, or on a lookalike 00 (unused).
@@ -1126,14 +1127,14 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
         (cfg1[1:] == _NXP_CFG1[1:] or (lookalike and not any(cfg1[1:])))
     write_password = rest_ok and cfg0[3] == 0x03 and cfg1[0] == 0x00
     if rest_ok and frozen:
-        ok("Settings locked for good (CFGLCK), with no page behind a password (AUTH0 FF), as Make tag "
+        ok("Settings frozen for good (CFGLCK), with no page behind a password (AUTH0 FF), as Make tag "
            "read-only leaves them: nobody can ever set one.")
     elif rest_ok and cfg0[3] == 0xFF and cfg1[0] == 0x00:
         ok("Settings at the factory defaults: no page is behind a password (AUTH0 FF), and the settings "
-           "aren't locked.")
+           "aren't frozen.")
     elif write_password:
         ok("A write password is on, as SeedTag's Protect from writes sets it: from page 3 on, writing needs "
-           "it (AUTH0 03), reading doesn't (PROT 0), and wrong tries never lock the tag (AUTHLIM 0). So "
+           "it (AUTH0 03), reading doesn't (PROT 0), and wrong tries are never counted (AUTHLIM 0). So "
            "this dump shows all of the tag.")
     else:
         if cfg0[3] != 0xFF and cfg1[0] & 0x80:

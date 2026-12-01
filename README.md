@@ -497,8 +497,8 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
    its settings before you assume anything is lost. The app and `seedtag.py decrypt` say this next to the words.
 4. Optionally recover once with `seedtag.py` on an offline computer.
 5. Only then protect the tag, on the Verify tab, on the tag you last wrote or verified. Two ways:
-   - **Protect from writes** (NTAG213, 215 and 216): gives the tag a write password, so no phone can rewrite,
-     erase or lock it without it. Reading stays open to any phone, as before. It can be undone: **Remove write
+   - **Protect from writes** (NTAG213, 215 and 216): gives the tag a write password, so no phone can rewrite
+     or erase it, or make it read-only, without it. Reading stays open to any phone, as before. It can be undone: **Remove write
      password**. The password isn't stored anywhere: it's made from your backup's password, so whoever can decrypt
      the tag can remove it, with SeedTag or with `seedtag.py tag-key` and any NFC app. It takes three taps:
      storing the password, switching it on, then checking that the tag really refuses writes without it (if it
@@ -508,10 +508,11 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
      whether a write password is on. Chips from other makers that work like an NTAG21x (*NTAG21x lookalike*)
      get it too, after a warning: SeedTag doesn't officially support them, and setting one may destroy the tag.
    - **Make tag read-only**: permanent. It stops the backup from being overwritten or erased. On an NTAG213, 215
-     or 216 (and lookalikes, after a warning), SeedTag writes the lock itself: the data pages, the read-only mark
-     and the chip's settings, so nobody can put a password on the tag either. Then it reads every part back and
-     says whether it's locked for good. If the tag moves away halfway, what's done stays done: hold it again and
-     SeedTag finishes the rest. On other chips Android locks it, and SeedTag can't check the lock bits: those can
+     or 216 (and lookalikes, after a warning), SeedTag makes it read-only itself: it sets the lock bits of the data pages
+     and the read-only mark, and freezes the chip's settings, so nobody can put a password on the tag either. Then
+     it reads every part back and says whether it's read-only for good. If the tag moves away halfway, what's done
+     stays done: hold it again and SeedTag finishes the rest. On other chips Android makes it read-only, and SeedTag
+     can't check the lock bits: those can
      still be locked against reading by someone who gets hold of the tag (see [Choosing a tag](#choosing-a-tag)).
      A tag with a write password has to have it removed first.
    - **Write a copy to another tag** (also on Back up's last screen): the same backup on a second tag, to keep
@@ -678,8 +679,9 @@ around, and keep other copies of the seed. Only NXP NTAG21x tags (NTAG213 and NT
 any other tag with your phone (write, verify, restore) before relying on it. **Make tag read-only** uses Android's
 own read-only function on every chip but NTAG21x, which phones usually only offer for Type 1 and 2 tags (NTAG, MIFARE Ultralight): on the Type 4 and 5 tags
 above (NTAG 424 DNA, DESFire, ICODE, ST25TV) expect it to be refused (untested). If a tag is already read-only, the
-app says so; on an NTAG21x it checks whether that's for good (and finishes a lock cut short), on other chips it
-can't tell whether that's permanent. SeedTag's own lock has been tried on an NTAG215 lookalike only, not yet on an NXP
+app says so; on an NTAG21x it checks whether that's for good (and finishes a **Make tag read-only** cut short), on
+other chips it can't tell whether that's permanent. SeedTag's own **Make tag read-only** has been tried on an
+NTAG215 lookalike only, not yet on an NXP
 chip, an NTAG213 or an NTAG216. A tag mounted on metal needs
 an on-metal version.
 
@@ -709,7 +711,7 @@ NTAG216 NFC ring
 - Only buy a listing that names the chip, e.g. "Chip: NTAG216". "13.56 MHz IC card", "NFC compatible" or
   "S50" without a chip name is usually MIFARE Classic 1K.
 - Skip "UID changeable", "Gen1a", "CUID" or "magic card" (they exist for NTAG and Ultralight too, not only
-  Classic: their extra commands may mean that a lock isn't permanent), and "NTAG21x compatible" (unknown clones
+  Classic: their extra commands may mean that read-only isn't permanent), and "NTAG21x compatible" (unknown clones
   whose memory and retention aren't documented).
 - For durability prefer PVC cards, epoxy tags or coin tags over paper stickers.
 - A cheap listing can carry a chip from another maker, sold as the real one. Check every NTAG before it holds a
@@ -835,9 +837,9 @@ the chip's version and serial number (an NXP serial number starts with `04`), th
 behind a password but SeedTag's own write password, nothing else changed from the factory), that the message is
 exactly a SeedTag backup and nothing else, and that every byte after it is zero. Chips from other makers with the
 same layout (an NTAG21x lookalike, possibly with one page more) are checked the same way, with a warning.
-It prints a line for each, and *Clean* or *NOT CLEAN* (exit code 1). A tag locked as SeedTag's **Make tag
-read-only** leaves it is *OK*; other lock bits, such as a lock cut short or Android's, are a warning that says
-what's missing. What no dump can show: the chip's own password and its reply always read as zero (6 bytes), and a
+It prints a line for each, and *Clean* or *NOT CLEAN* (exit code 1). A tag made read-only as SeedTag's **Make
+tag read-only** leaves it is *OK*; other lock bits, such as a **Make tag read-only** cut short or Android's, are a
+warning that says what's missing. What no dump can show: the chip's own password and its reply always read as zero (6 bytes), and a
 genuine chip's signature isn't checked (NFC Tools shows it). Other chips aren't supported yet. `decrypt` and
 `verify` take the same dump file in place of the text.
 
@@ -859,7 +861,7 @@ Bytes are hex; `..` is a byte that differs from tag to tag.
 | 7 on | `en`, then the Base64 text | `65 6E 41 ..`, then the text's characters |
 | after the text | End marker, then zeros | `FE`, then `00` up to the end of page 39 |
 | 40 | More lock bits, then a fixed byte | `00 00 00 BD` (`FF 0F 3F BD` once read-only) |
-| 41–42 | Settings | `04 00 00 FF` and `00 05 00 00` (the last `FF`: no page needs a password; `03` with **Protect from writes** on; `40 05 00 00` once read-only: settings locked) |
+| 41–42 | Settings | `04 00 00 FF` and `00 05 00 00` (the last `FF`: no page needs a password; `03` with **Protect from writes** on; `40 05 00 00` once read-only: settings frozen) |
 | 43–44 | The chip's password and its reply | always read as `00`: a dump can't show them |
 
 `LL` is the message length and `PP` the text record's: `5B`/`57` for 12 words, `5F`/`5B` for 15, `63`/`5F` for
