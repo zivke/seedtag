@@ -356,7 +356,8 @@ report's tests N1–N12, A1–A3, H1).
   2026-11-26: each as an allowlist; checked against the release and debug APKs and the two workflows, and
   against an injected manifest (fake `aapt2`), a bad workflow and a `<trust group>` added to the metadata.
 - [ ] **B37: no CI on branch pushes** (tests-only workflow). On `develop` (2026-11-26): `.github/workflows/test.yml`
-  (no new actions); tools row 5.21: the first push shows whether it runs.
+  (no new actions); tools row 5.21: the first push shows whether it runs. 2026-12-01: not for pushes of only
+  Markdown or `reports/` (but `SAFETY-LEVELS.md`), and the image's `curl` retries a dropped connection; row 5.29.
 - [ ] **B38: reproducible only in this image; nothing durable recorded per release** (`keepDebugSymbols`,
   `.gitattributes`, unsigned hash and `seedtag.py` in the release, README verification section).
   - [ ] On `develop` (2026-11-26): `keepDebugSymbols += "**/*.so"`, `.gitattributes` (`eol=lf`, `.bat` CRLF),

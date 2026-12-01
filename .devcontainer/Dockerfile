@@ -50,12 +50,13 @@ ENV BUILD_TOOLS=${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}
 ENV PATH=${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}:${PATH}
 
 # `sdkmanager --licenses` accepts the Android SDK license agreements for you.
-# The zip is checked against its published SHA-256; sdkmanager then checks every
+# curl retries a dropped connection (a CI run failed on one, curl exit 92); whatever it gets
+# is still checked against the zip's published SHA-256; sdkmanager then checks every
 # package it installs against the checksums in Google's repository index.
 # The SDK is owned by vscode, but AGP can't fetch anything extra: gradle.properties has
 # android.builder.sdkDownload=false, so a missing package fails the build instead (board B33).
 RUN mkdir -p ${ANDROID_HOME}/cmdline-tools \
-    && curl -fsSL -o /tmp/cmdline-tools.zip \
+    && curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o /tmp/cmdline-tools.zip \
          https://dl.google.com/android/repository/commandlinetools-linux-${CMDLINE_TOOLS_BUILD}_latest.zip \
     && echo "${CMDLINE_TOOLS_SHA256}  /tmp/cmdline-tools.zip" | sha256sum -c - \
     && unzip -q /tmp/cmdline-tools.zip -d ${ANDROID_HOME}/cmdline-tools \

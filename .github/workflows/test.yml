@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 zivke
 #
-# Tests only, on every branch push (board B37), so a Kotlin/Python parity break shows up when it's pushed, not at
-# release time. Nothing is built for release and nothing is uploaded; release tags are build.yml's.
+# Tests only, on every branch push that changes more than docs (board B37), so a Kotlin/Python parity break shows
+# up when it's pushed, not at release time. A push of only Markdown files or reports/ can't change a result
+# (SAFETY-LEVELS.md excepted: SafetyLevelTest reads its table), so it doesn't run; "Run workflow" still does. Nothing is built for release and nothing is uploaded; release tags are build.yml's.
 # The core and seedtag.py run in the dev container's own image (make test, make test-cross), and seedtag.py again
 # with the cryptography package (hash-pinned), on the runner's python3 and on the newest Python it has.
 name: test
@@ -10,6 +11,12 @@ name: test
 on:
   push:
     branches: ['**']
+    # Later patterns override earlier ones: everything, but no Markdown or reports/, but SAFETY-LEVELS.md.
+    paths:
+      - '**'
+      - '!**.md'
+      - '!reports/**'
+      - 'SAFETY-LEVELS.md'
   workflow_dispatch:
 
 permissions:
