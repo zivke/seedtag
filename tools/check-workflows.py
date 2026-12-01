@@ -21,7 +21,8 @@ import yaml
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 PINNED = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
-TRIGGERS = {"push", "workflow_dispatch", "pull_request"}
+# schedule runs only the default branch's own code, with the workflow's own (read-only) permissions.
+TRIGGERS = {"push", "workflow_dispatch", "pull_request", "schedule"}
 RUNNER = re.compile(r"^ubuntu-[0-9.]+$")
 
 

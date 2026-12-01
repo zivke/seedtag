@@ -3,7 +3,9 @@
 #
 # Tests only, on every branch push that changes more than docs (board B37), so a Kotlin/Python parity break shows
 # up when it's pushed, not at release time. A push of only Markdown files or reports/ can't change a result
-# (SAFETY-LEVELS.md excepted: SafetyLevelTest reads its table), so it doesn't run; "Run workflow" still does. Nothing is built for release and nothing is uploaded; release tags are build.yml's.
+# (SAFETY-LEVELS.md excepted: SafetyLevelTest reads its table), so it doesn't run; "Run workflow" still does.
+# Also once a week on the default branch, so a pinned download that stops matching (the base image, an SDK file)
+# shows up in a quiet week too, not first at a release. Nothing is built for release and nothing is uploaded; release tags are build.yml's.
 # The core and seedtag.py run in the dev container's own image (make test, make test-cross), and seedtag.py again
 # with the cryptography package (hash-pinned), on the runner's python3 and on the newest Python it has.
 name: test
@@ -17,6 +19,9 @@ on:
       - '!**.md'
       - '!reports/**'
       - 'SAFETY-LEVELS.md'
+  # Mondays 04:17 UTC (off the hour, when GitHub's scheduler is busiest). Runs on the default branch only.
+  schedule:
+    - cron: '17 4 * * 1'
   workflow_dispatch:
 
 permissions:
