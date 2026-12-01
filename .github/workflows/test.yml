@@ -59,6 +59,7 @@ jobs:
           PYTHONPATH="$RUNNER_TEMP/py-new" SEEDTAG_REQUIRE_BACKENDS=cryptography "$py/bin/python3" -W error tools/test_seedtag.py
 
       - name: Build the dev container image
+        id: image
         run: docker build -t seedtag-dev .devcontainer
 
       - name: make test and make test-cross
@@ -66,3 +67,13 @@ jobs:
           # The image's user (vscode, uid 1000) runs it; the checkout belongs to the runner's user.
           chmod -R a+rwX .
           docker run --rm -v "$PWD:/src" -w /src seedtag-dev make test test-cross
+
+      # Gradle says only "could not resolve" when a download fails. On a failure, run the tests again with --info
+      # and show just the lines that say why (an HTTP status, a timeout). Only with the image built here: never
+      # pulled from anywhere.
+      - name: If it failed, why a download failed
+        if: failure() && steps.image.outcome == 'success'
+        run: |
+          docker run --rm --pull=never -v "$PWD:/src" -w /src seedtag-dev make test GRADLE="./gradlew --console=plain --info" 2>&1 \
+            | grep -iE "could not (get|head|resolve)|received status code|timed out|connection reset|refused|unknownhost" \
+            | head -n 60 || true
