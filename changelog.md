@@ -308,6 +308,8 @@ All notable user-visible changes to SeedTag. The format follows
   the pager and runs from any folder of the clone.
 
 ### Fixed
+- With the largest font size, the tabs no longer wrap their labels ("Restor-e") into buttons of different heights:
+  when a label doesn't fit on one line, the tabs go in two rows of two.
 - `seedtag.py check`: a **Make tag read-only** cut short right after the settings were frozen no longer says "Lock
   bits are set" when none is; it says the settings are frozen but no lock bit is set yet, and what's missing. The lock
   bytes it read are shown in capitals, like the ones it expects.

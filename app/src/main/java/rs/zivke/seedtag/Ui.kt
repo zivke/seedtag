@@ -16,9 +16,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,12 +59,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -313,15 +319,38 @@ private fun AppIcon() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The four tabs. In one row while every label fits on one line; with a large font (or a narrow screen) in two rows of
+ * two, so a label never wraps or breaks in the middle of a word, and the text keeps the size the user chose.
+ */
 @Composable
 private fun ModeSwitch(vm: SeedTagViewModel) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 4.dp)) {
-        Screen.entries.forEachIndexed { i, t ->
+    val style = MaterialTheme.typography.labelLarge
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 4.dp)) {
+        // Tried in one row first; a label that doesn't fit on one line there switches to two (once per width and
+        // font size, so turning the phone or changing the font size tries one row again).
+        var twoRows by remember(maxWidth, LocalDensity.current.fontScale) { mutableStateOf(false) }
+        if (twoRows) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (row in Screen.entries.chunked(2)) TabRow(vm, row, style, onOverflow = null)
+            }
+        } else {
+            TabRow(vm, Screen.entries, style, onOverflow = { twoRows = true })
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TabRow(vm: SeedTagViewModel, tabs: List<Screen>, style: TextStyle, onOverflow: (() -> Unit)?) {
+    // Same height for all, should a label still wrap on a very narrow screen.
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        tabs.forEachIndexed { i, t ->
             SegmentedButton(
                 selected = vm.tab == t,
                 onClick = { vm.selectTab(t) },
-                shape = SegmentedButtonDefaults.itemShape(i, Screen.entries.size),
+                shape = SegmentedButtonDefaults.itemShape(i, tabs.size),
+                modifier = Modifier.fillMaxHeight(),
                 icon = {},
                 colors = SegmentedButtonDefaults.colors(
                     activeContainerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -331,7 +360,13 @@ private fun ModeSwitch(vm: SeedTagViewModel) {
                     activeBorderColor = MaterialTheme.colorScheme.outline,
                     inactiveBorderColor = MaterialTheme.colorScheme.outline,
                 ),
-            ) { Text(t.title, style = MaterialTheme.typography.labelLarge) }
+            ) {
+                if (onOverflow != null) {
+                    Text(t.title, style = style, maxLines = 1, softWrap = false, onTextLayout = { if (it.hasVisualOverflow) onOverflow() })
+                } else {
+                    Text(t.title, style = style, textAlign = TextAlign.Center)
+                }
+            }
         }
     }
 }
