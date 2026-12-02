@@ -12,7 +12,7 @@ BIP39 seed phrase on an NFC tag and reads it back:
   (wordlist + checksum), turned into raw entropy, encrypted and written to the
   tag as one NDEF Text record. The blob is decrypted once before writing, and
   every write is read back and compared.
-- **Verify**: decrypt and show only ✓ plus a fingerprint, never the words.
+- **Verify**: decrypt and show only ✓ plus the seed ID, never the words.
 - **Restore**: decrypt and show the words.
 - **Make tag read-only**: permanently, behind a confirmation. ("Lock" in the UI and docs means only a password
   lock someone else could set; the datasheet's lock bits and bytes keep their names.)

@@ -36,7 +36,7 @@ Run it on an offline machine.
     python3 seedtag.py encrypt          # words + password -> Base64 blob
     python3 seedtag.py decrypt [BLOB]   # Base64 blob + password -> words
     python3 seedtag.py verify  [BLOB]   # like decrypt, but only prints OK / FAIL
-                                        # plus a short fingerprint, not the words, and
+                                        # plus the seed ID, not the words, and
                                         # whether salt and nonce are the derived ones
     python3 seedtag.py check   DUMP     # is anything on the tag besides the backup?
     python3 seedtag.py tag-key [BLOB]   # the tag's write password, for other NFC
@@ -692,7 +692,7 @@ def tag_keys(secret: bytes) -> "dict[str, bytes]":
 
 
 def check_code(blob: bytes) -> str:
-    """The tag's check code (FORMAT.md section 5): of the blob, so the same however its text is written, and
+    """The tag check code (FORMAT.md section 5): of the blob, so the same however its text is written, and
     different after one mistyped character. Not secret. Printed before the password is asked for: if it isn't the
     code SeedTag shows for the tag (or that was written down with it), the text was typed wrong, and no password
     will open it. Same as SeedBox.checkCode in the app."""
@@ -701,7 +701,7 @@ def check_code(blob: bytes) -> str:
 
 
 def fingerprint(entropy: bytes) -> str:
-    """Short, non-secret-revealing check value (first 4 bytes of SHA-256)."""
+    """The seed ID (FORMAT.md section 5): the same seed gives the same one, whatever the password. Not secret."""
     return hashlib.sha256(b"seedtag-fp" + entropy).hexdigest()[:8]
 
 
@@ -1308,7 +1308,7 @@ def _check(argv) -> int:
         return 1
     print("\nClean: every page holds only what SeedTag writes, or the chip's defaults.")
     if backup:
-        print(f"Its check code: {check_code(blob_from_text(backup))} (SeedTag shows the same for this tag).")
+        print(f"Its tag check code: {check_code(blob_from_text(backup))} (SeedTag shows the same for this tag).")
         print(f"Now check the backup itself: python3 -I -S seedtag.py verify {argv[0]}")
     return 0
 
@@ -1363,15 +1363,15 @@ def main(argv):
                 print("Self-check failed: the blob doesn't decrypt.", file=sys.stderr)
                 return 1
             print(base64.b64encode(blob).decode())
-            print(f"fingerprint: {fingerprint(entropy)}", file=sys.stderr)
-            print(f"check code: {check_code(blob)}", file=sys.stderr)
+            print(f"seed ID: {fingerprint(entropy)}", file=sys.stderr)
+            print(f"tag check code: {check_code(blob)}", file=sys.stderr)
         else:
             text = _read_text(rest)
             blob = blob_from_text(text)
             if blob[:1] == bytes([VERSION]) and len(blob) - _OVERHEAD in (16, 20, 24, 28, 32):
                 _say_if_exact(text)  # before the password: it's about the text only
                 # Before the password too (board B8): a code other than the tag's means a typo in the text.
-                print(f"check code: {check_code(blob)} (SeedTag shows the same for this tag; if it doesn't match, "
+                print(f"tag check code: {check_code(blob)} (SeedTag shows the same for this tag; if it doesn't match, "
                       "the text has a typo and no password will open it)", file=sys.stderr)
             password = getpass.getpass("Password: ")
             if cmd in ("tag-key", "verify"):
@@ -1408,8 +1408,8 @@ def main(argv):
                           "someone with a key to it. Don't trust this tag or the build that wrote it: make a new backup "
                           "with a SeedTag you've checked, and move the funds to a new seed if you can.", file=sys.stderr)
                     return 1
-                print(f"OK  {len(entropy) * 3 // 4} words  fingerprint: {fingerprint(entropy)}")
-                print("(SeedTag's own fingerprint, not the one a wallet shows)", file=sys.stderr)
+                print(f"OK  {len(entropy) * 3 // 4} words  seed ID: {fingerprint(entropy)}")
+                print("(SeedTag's own seed ID, not the fingerprint a wallet shows)", file=sys.stderr)
                 if how == "derived":
                     print("salt and nonce: worked out from the seed and password, as SeedTag writes them, so "
                           "nothing can be hidden in them", file=sys.stderr)

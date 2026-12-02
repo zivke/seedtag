@@ -61,9 +61,9 @@ entropy = the BIP39 entropy, 16/20/24/28/32 bytes for 12/15/18/21/24 words
   matches and the salt doesn't, which no honest writer makes.
 - Sizes: the blob is 61 to 77 bytes; the text 84 to 104 characters; the NDEF message 91 to 111 bytes.
 
-The **fingerprint** shown by Verify and `seedtag.py verify` is the first 4 bytes of
+The **seed ID** shown by Verify and `seedtag.py verify` is the first 4 bytes of
 `SHA-256("seedtag-fp" ‖ entropy)`, as 8 lower-case hex digits. It's computed from the entropy alone, so the same
-seed always has the same fingerprint, whatever the password or tag.
+seed always has the same seed ID, whatever the password or tag.
 
 ## 3. Reading: what decoders accept
 
@@ -88,8 +88,8 @@ variants, in this order, and say which one worked:
 A variant equal to an earlier one isn't tried. `password-variants.tsv` holds the exact results. Only the typed
 password changes, never the format: the key is always derived as in section 2.
 
-**Check code.** So that a mistyped text can be told from a wrong password before decrypting, SeedTag and
-`seedtag.py` show a check code of the blob (not of the text, so every accepted way of writing it gives the same
+**Tag check code.** So that a mistyped text can be told from a wrong password before decrypting, SeedTag and
+`seedtag.py` show a tag check code of the blob (not of the text, so every accepted way of writing it gives the same
 code): the first 4 bytes of SHA-256(ASCII `seedtag-check` || blob), as 8 lower-case hex digits with a `-` after the
 fourth, for example `a2f6-c3c6`. It isn't secret and isn't stored on the tag. `check-codes.tsv` holds the code of
 each v1 vector's text.
@@ -143,7 +143,7 @@ them.
   for whether the text is exactly what SeedTag writes (`-` for errors).
 - **`password-variants.tsv`**: the typed password (hex), then the variants tried, in order, as pairs of the
   variant's name and the password (hex). A row with only a password has no variants.
-- **`check-codes.tsv`**: the tag's text, its check code (section 3).
+- **`check-codes.tsv`**: the tag's text, its tag check code (section 3).
 - **`derived-vectors.tsv`**: password (hex), entropy (hex), the tag's text, with the salt and nonce worked out
   (section 2): sealing the entropy with that password, and no fixed salt or nonce, gives exactly the text. One
   row per word count, non-ASCII and non-BMP passwords included.

@@ -145,9 +145,9 @@ private fun EraseCheckResult(c: EraseCheck, verified: VerifyResult?) {
                         },
                     )
                     // No password needed: a quick check that the tag still reads, unchanged (board B8, I13).
-                    if (c.content == TagContent.Backup) c.text?.let(SeedBox::checkCodeOf)?.let { add(Fact("Check code", it, mono = true)) }
+                    if (c.content == TagContent.Backup) c.text?.let(SeedBox::checkCodeOf)?.let { add(Fact("Tag check code", it, mono = true)) }
                     verified?.let { v ->
-                        add(Fact("Fingerprint", v.fingerprint, mono = true))
+                        add(Fact("Seed ID", v.fingerprint, mono = true))
                         when (v.matchesBackup) {
                             true -> add(Fact("Backup from this session", "Same seed", Tone.Caution))
                             false -> add(Fact("Backup from this session", "A different seed", null))

@@ -519,6 +519,9 @@ left is around the blob, where nothing checks it:
   go back twice: you can now switch between Back up, Verify, Restore and Erase without the words on the Back up
   tab ever being cleared. Leaving Back up with words typed now asks (*Clear the words?*, `Dialog.ConfirmTab`
   with `backup`) and clears them; device row 7.37.
+- [ ] **Clearer names** (owner, 2026-12-02): *Fingerprint* is now **Seed ID** (wallets show a different
+  "fingerprint", and phones have a fingerprint sensor), *Check code* is **Tag check code**: app, `seedtag.py`, docs.
+  Code names unchanged. Device row 7.107, tools 5.30.
 - [ ] **Security levels** (owner, 2026-11-28: option B, four levels, Careful by default). Docs on `develop`:
   `SAFETY-LEVELS.md` (what each level protects against, a tick-list per level, own passphrase with coins or dice),
   README *How careful to be*; tools row 5.28. The app: `SafetyLevel`/`SafetyStep` in `core` (tested against the

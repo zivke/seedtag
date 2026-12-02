@@ -69,8 +69,8 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
         )
         Facts(
             buildList {
-                add(Fact("Fingerprint", result.fingerprint, mono = true))
-                result.tagText?.let(SeedBox::checkCodeOf)?.let { add(Fact("Check code", it, mono = true)) }
+                add(Fact("Seed ID", result.fingerprint, mono = true))
+                result.tagText?.let(SeedBox::checkCodeOf)?.let { add(Fact("Tag check code", it, mono = true)) }
                 add(
                     if (result.tagDifferences.isEmpty()) Fact("The tag's message", "Exactly as SeedTag writes it", Tone.Success)
                     else Fact("The tag's message", "Not as SeedTag writes it: see below", Tone.Caution),
@@ -79,7 +79,7 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 when (result.matchesBackup) {
                     true -> add(Fact("Backup from this session", "Same seed", Tone.Success))
                     false -> add(
-                        Fact("Backup from this session", "A different seed (${result.backupFingerprint}). Check that you scanned the right tag.", Tone.Caution),
+                        Fact("Backup from this session", "A different seed (seed ID ${result.backupFingerprint}). Check that you scanned the right tag.", Tone.Caution),
                     )
                     null -> Unit
                 }
@@ -112,10 +112,9 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 Tone.Info,
                 "What this means",
                 "The tag reads correctly, and your password decrypts it to a valid ${result.wordCount}-word seed.",
-                "The fingerprint is the same for the same seed on any tag, with any password and in seedtag.py. It " +
+                "The seed ID is the same for the same seed on any tag, with any password and in seedtag.py. It " +
                     "isn't secret and doesn't reveal the words. Compare it with the one shown after the backup – if they " +
-                    "match, this tag holds that seed. It's SeedTag's own: a wallet may show a fingerprint too, but that's " +
-                    "a different number.",
+                    "match, this tag holds that seed. It's SeedTag's own, not the fingerprint a wallet shows.",
             )
             val info = result.tagInfo
             val protection = info?.identity?.let { info.protection }

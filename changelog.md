@@ -124,6 +124,9 @@ All notable user-visible changes to SeedTag. The format follows
   a clean NTAG213 looks like, page by page.
 
 ### Changed
+- The *fingerprint* is now the **seed ID**, and the *check code* the **tag check code**: in the app (Done, Verify,
+  Restore, Erase and their texts), `seedtag.py`'s output, the heir sheet and the docs. The values are the same; wallets
+  call a different number "fingerprint", and a phone has a fingerprint sensor.
 - "Lock" now means only a password lock someone else could put on a tag, everywhere: **Make tag read-only**'s
   texts in the app (its question, Verify's section and *Settings* line, the results), `seedtag.py check`, the README
   and FORMAT.md say *read-only*, and the chip's settings are *frozen* (CFGLCK). The datasheet's lock bits and lock

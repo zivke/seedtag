@@ -33,11 +33,11 @@ app on any NFC Android phone, or with `seedtag.py`, a small program for any comp
 | | |
 |---|---|
 | Number of words in the seed | ☐ 12 ☐ 15 ☐ 18 ☐ 21 ☐ 24 |
-| Fingerprint (shown after decrypting) | ____________ |
-| Check code of tag 1 / tag 2 (shown without the password) | ____-____ / ____-____ |
+| Seed ID (shown after decrypting) | ____________ |
+| Tag check code of tag 1 / tag 2 (shown without the password) | ____-____ / ____-____ |
 | SHA-256 of the `seedtag.py` kept with this | ________________________________________________________________ |
 
-If the fingerprint shown after decrypting is the one above, it's the right seed. If a check code differs, the tag's
+If the seed ID shown after decrypting is the one above, it's the right seed. If a tag check code differs, the tag's
 text was copied with a mistake.
 
 ## 4. The wallet
@@ -66,7 +66,7 @@ Do this somewhere private, with no cameras, ideally on a device that's offline.
 2. Read the tag's text with any NFC reader app on a phone (for example NFC Tools: *Read*, then the record's text,
    a long string of letters and digits). Save it, unchanged, into a file `tag.txt` and move that to the computer.
 3. Check it, without showing the words: `python3 -I -S seedtag.py verify tag.txt` (on Windows `py` instead of
-   `python3`). It prints the check code first, then asks for the password, then prints OK and the fingerprint.
+   `python3`). It prints the tag check code first, then asks for the password, then prints OK and the seed ID.
 4. Show the words: `python3 -I -S seedtag.py decrypt tag.txt`. When you've written them down, close the terminal
    window: until then anyone at the computer can scroll back to them.
 

@@ -687,14 +687,14 @@ private fun DoneStep(vm: SeedTagViewModel) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Facts(
                     listOfNotNull(
-                        Fact("Fingerprint", it, mono = true),
-                        vm.writtenText?.let(SeedBox::checkCodeOf)?.let { code -> Fact("Check code", code, mono = true) },
+                        Fact("Seed ID", it, mono = true),
+                        vm.writtenText?.let(SeedBox::checkCodeOf)?.let { code -> Fact("Tag check code", code, mono = true) },
                     ),
                 )
                 Text(
-                    "Neither is secret. If the backup is intact, Verify (here or in seedtag.py) shows the same fingerprint. " +
-                        "It's SeedTag's own: a wallet may show a fingerprint too, but that's a different number. The check " +
-                        "code is the tag's text's: write it on the tag's label or with your written password. If someone " +
+                    "Neither is secret. If the backup is intact, Verify (here or in seedtag.py) shows the same seed ID. " +
+                        "It's SeedTag's own, not the fingerprint a wallet shows. The tag check code is the tag's text's: " +
+                        "write it on the tag's label or with your written password. If someone " +
                         "ever types the text into seedtag.py, it prints the code before asking for the password, and a " +
                         "different one means a typo, not a wrong password.",
                     style = MaterialTheme.typography.bodySmall,
@@ -732,7 +732,7 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
     }
     if (has(SafetyStep.SeedtagPyVerify)) {
         add(
-            "On an offline computer, run python3 -I -S seedtag.py verify with the tag's text: the same fingerprint, the " +
+            "On an offline computer, run python3 -I -S seedtag.py verify with the tag's text: the same seed ID, the " +
                 "text exactly as SeedTag writes it, and salt and nonce worked out from the seed and password.",
         )
     }
@@ -740,7 +740,7 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
         add("Dump the tag's whole memory (NFC Tools: OTHER, Read memory, Export .nfc) and run seedtag.py check on it: nothing else may be on the tag.")
     }
     if (has(SafetyStep.NoteCodes)) {
-        add("Write the check code on the tag's label, and the check code and the fingerprint on the heir sheet (HEIR-SHEET.md).")
+        add("Write the tag check code on the tag's label, and the tag check code and the seed ID on the heir sheet (HEIR-SHEET.md).")
     }
     when {
         has(SafetyStep.MakeReadOnly) ->

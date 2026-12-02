@@ -342,7 +342,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 GuardDialogWindow()
                 val lost = buildList {
                     vm.backupFingerprint?.let {
-                        add("the fingerprint of the backup you just wrote ($it: note it first if you need it), and Verify " +
+                        add("the seed ID of the backup you just wrote ($it: note it first if you need it), and Verify " +
                             "won't be able to say whether a tag holds that backup")
                     }
                     vm.verifyResult?.let { add(if (it.restored) "the Restore result" else "the Verify result") }
@@ -485,7 +485,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 GuardDialogWindow()
                 Text(
                     when {
-                        d.checked -> "This destroys the backup you just checked (fingerprint ${d.fingerprint}) for good. " +
+                        d.checked -> "This destroys the backup you just checked (seed ID ${d.fingerprint}) for good. " +
                             "Make sure you have the seed saved somewhere else. If someone copied the backup from the tag earlier, " +
                             "their copy isn't touched."
                         d.content == TagContent.Backup || d.content == TagContent.NewerBackup ->

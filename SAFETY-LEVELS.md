@@ -52,7 +52,7 @@ other apps with accessibility access) show at every level: a level never hides t
 | **Checking** | | | | |
 | Verify on the phone, with the password from your written copy | ✓ | ✓ | ✓ | ✓ |
 | Restore once and compare the words with your written seed | | ✓ | ✓ | ✓ |
-| The check code on the tag's label; it and the fingerprint on the heir sheet | | ✓ | ✓ | ✓ |
+| The tag check code on the tag's label; it and the seed ID on the heir sheet | | ✓ | ✓ | ✓ |
 | `seedtag.py verify` on an offline computer | | | ✓ | ✓ |
 | A memory dump of the tag, checked with `seedtag.py check` | | | ✓ | ✓ |
 | **Storing** | | | | |
@@ -83,7 +83,7 @@ Everything in **Basic**, plus:
 - [ ] A private place: nobody, and no camera, can see the screen.
 - [ ] Accessibility apps, screen dimmers, blue-light filters and chat bubbles you don't need turned off.
 - [ ] **Restore** once, and every word compared with your written seed.
-- [ ] The check code written on the tag's label; the check code and the fingerprint on the heir sheet.
+- [ ] The tag check code written on the tag's label; the tag check code and the seed ID on the heir sheet.
 - [ ] **Protect from writes** on the Verify tab, after Verify (it can be undone).
 - [ ] A second tag: **Write a copy to another tag**, kept somewhere else.
 - [ ] The tags in a metal box or shielding sleeve, not carried around.
@@ -101,7 +101,7 @@ Everything in **Careful**, plus, and with two changes:
       app generates is only as trustworthy as the app.
 - [ ] The two written copies of the password in two different places.
 - [ ] A genuine NXP chip: the Verify tab says *Chip: NTAG213* (or 215, 216), not *lookalike*.
-- [ ] `python3 -I -S seedtag.py verify` on an offline computer, with the tag's text: the same fingerprint, the text
+- [ ] `python3 -I -S seedtag.py verify` on an offline computer, with the tag's text: the same seed ID, the text
       exactly as SeedTag writes it, and salt and nonce *worked out from the seed and password*.
 - [ ] A full memory dump of the tag (NFC Tools: **OTHER › Read memory**, then **Export .nfc**; README, *Recovering
       on a computer*), and `seedtag.py check` on it says nothing else is on the tag.

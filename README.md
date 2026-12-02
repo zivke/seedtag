@@ -281,7 +281,7 @@ seed. From safest down:
 5. **Check a new tag on another computer.** Any library inside SeedTag could, if it were poisoned, weaken the
    encryption so that the tag looks fine but opens for anyone. To rule that out, verify the tag with `seedtag.py`'s
    own code on another, offline computer: `python3 -I -S seedtag.py verify <BASE64>` (`-I -S` keeps installed
-   packages out; about two minutes). It must print the fingerprint the app shows, and say the salt and nonce are
+   packages out; about two minutes). It must print the seed ID the app shows, and say the salt and nonce are
    *worked out from the seed and password*. Read the tag with another NFC app too: it should hold one Text record
    and nothing else. [The dependency report](reports/2026-11-14-dependency-risk.md)
    lists what else a poisoned library could do.
@@ -362,14 +362,14 @@ The safest way to use SeedTag, from start to finish:
 4. **The real backup**, in a private room with no cameras: airplane mode on, Wi-Fi and Bluetooth off, NFC on.
    - **Back up** with the generated passphrase, or with your own from coins or dice ([SAFETY-LEVELS.md](SAFETY-LEVELS.md)),
      which no app had a hand in. Write it down and label it "SeedTag password".
-   - **Verify**, typing the password from your written copy: ✓, and note the fingerprint.
+   - **Verify**, typing the password from your written copy: ✓, and note the seed ID.
    - **Restore** once and compare every word with your paper copy of the seed. This catches a mistyped word that
      still passes the checksum, which Back up can't. Then leave the words screen.
 5. **Check the tag off the phone** ([Using it safely](#using-it-safely), point 5). Read it with any NFC reader app,
    on any phone: it holds only ciphertext. It should hold one Text record and nothing else, though such an app
    shows only that message, not the rest of the tag's memory (*Using it safely*, point 5). Save the Base64 text
    unchanged into a file, move it to an offline computer (a live USB system is ideal) and run
-   `python3 -I -S seedtag.py verify <FILE>`: it must print the same fingerprint, and say the text is exactly what
+   `python3 -I -S seedtag.py verify <FILE>`: it must print the same seed ID, and say the text is exactly what
    SeedTag writes.
 6. **Protect the tag last.** Only after steps 4 and 5 pass, Verify it once more and protect it on the Verify tab:
    **Protect from writes** (an NTAG213, 215 or 216; it can be undone), or **Make tag read-only** (permanent), see
@@ -400,7 +400,7 @@ or metal; it's a second way to get the seed back, one that a thief can't use wit
 | You | Your heirs need a tag, the password, the app or `seedtag.py`, and to know what all this is. | Fill in the [heir sheet](HEIR-SHEET.md) (below). |
 
 **For your heirs:** an unlabelled piece of plastic means nothing to anyone. Print [HEIR-SHEET.md](HEIR-SHEET.md) and
-fill it in by hand: what the tag is, where the tags and the password copies are, the fingerprint and check codes,
+fill it in by hand: what the tag is, where the tags and the password copies are, the seed ID and tag check codes,
 the wallet and its passphrase (a "25th word", if any, which isn't on the tag), the `seedtag.py` SHA-256 and the exact
 commands. It holds no secret (never write the password or the words on it), but it says where the pieces are, so
 keep it where your heirs will find it and strangers won't: with your will, or with someone you trust.
@@ -475,9 +475,9 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
    unformatted tag is formatted
    first and then needs a second tap so the app can read it back.
 2. **Verify**: type the password from your written copy (not from memory, so the copy is checked too) and scan.
-   The app reads the tag, decrypts it and checks the seed's checksum. You get ✓ plus a fingerprint, and the words
+   The app reads the tag, decrypts it and checks the seed's checksum. You get ✓ plus the seed ID, and the words
    stay hidden. Right after a backup, it also says whether the tag holds the same seed you just wrote; later,
-   compare the fingerprint with the one shown after the backup. Verify again every now and then (say once a year)
+   compare the seed ID with the one shown after the backup. Verify again every now and then (say once a year)
    to make sure the tag still reads.
    If the password is wrong, the app tries it again without extra spaces, then in lower case, and tells you if that
    worked, so you can correct your written copy. If it still doesn't open the tag, the app says what to check, in
@@ -524,7 +524,7 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
 6. **Erase**, the fourth tab, to retire a tag or reuse it. Scan it first (nothing is written): the app
    shows what it holds, a SeedTag backup, other data or nothing, and whether it can be erased at all (a read-only
    tag can't). For a backup you can **Check the password first**: the app decrypts what it just read (no second
-   scan), shows the fingerprint and whether it's the backup from this session, so you know it's the one you mean.
+   scan), shows the seed ID and whether it's the backup from this session, so you know it's the one you mean.
    Or **Erase without checking**. Either way it asks, then you hold the same tag to the phone again: another tag,
    or this one with different content, is refused. If the tag moves away while it's being overwritten, tap the
    same tag again to finish: on a Type 2 tag with a fixed UID the app can tell it's the same tag even though what
@@ -559,7 +559,7 @@ background*, it doesn't read tags (a tag tapped then goes to the phone's other a
 clears everything after four minutes. Some copies stay in the phone's memory until Android ends SeedTag's process, which can take
 days ([Security notes](#security-notes), *What's wiped from memory*). **Close SeedTag** ends it: the ✕ at the top
 right, on every screen, and a button at the end of Back up (*Backup written*), Verify and Restore. It asks first
-(**Close SeedTag** / **Stay**), saying what goes with it, such as the fingerprint of the backup you just wrote, so
+(**Close SeedTag** / **Stay**), saying what goes with it, such as the seed ID of the backup you just wrote, so
 note that first. Then it clears everything, takes SeedTag out of Recents and ends its process. It waits while a tag
 is being read or written. Copies outside SeedTag (the screen's graphics memory) and freed memory stay until they're
 used again, so restart the phone when you're done anyway. So that a screen timeout doesn't wipe a half-typed phrase, the screen stays on while
@@ -746,15 +746,15 @@ entropy = raw BIP39 entropy, 16/20/24/28/32 bytes (12–24 words; checksum recom
 tag   = one NDEF Text record, lang "en", standard Base64 of blob (104 chars for 24 words)
 ```
 
-The *fingerprint* is the first 4 bytes of `SHA-256("seedtag-fp" ‖ entropy)`. It isn't secret, and it lets you confirm two
-backups or a recovery match without showing the words. The same seed always gives the same fingerprint, whatever the tag
+The *seed ID* is the first 4 bytes of `SHA-256("seedtag-fp" ‖ entropy)`. It isn't secret, and it lets you confirm two
+backups or a recovery match without showing the words. The same seed always gives the same seed ID, whatever the tag
 or password. It's SeedTag's own: wallets often show a fingerprint too (of the wallet's master key), but that's a different
 number and never matches this one.
 
 It can't be turned back into the seed, and it doesn't help anyone guess the tag's password. It only helps someone who
 already knows *most* of the seed: with two words of a 24-word phrase missing, the BIP39 checksum leaves about 16,000
-candidates, and the fingerprint picks out the right one in under a second. For a wallet that has been used, its public
-addresses already let them do that, more slowly. So writing the fingerprint on the tag's label is fine, but don't keep it
+candidates, and the seed ID picks out the right one in under a second. For a wallet that has been used, its public
+addresses already let them do that, more slowly. So writing the seed ID on the tag's label is fine, but don't keep it
 next to a partly readable copy of the seed.
 
 ## Recovering on a computer
@@ -782,7 +782,7 @@ or later, recovering a tag needs neither this app, nor this website, nor any pac
 
 ```bash
 pip install cryptography          # optional, much faster; before going offline
-python3 seedtag.py verify  <BASE64>   # OK + fingerprint, no words
+python3 seedtag.py verify  <BASE64>   # OK + seed ID, no words
 python3 seedtag.py check   <DUMP>     # anything on the tag besides the backup? (no password)
 python3 seedtag.py decrypt <BASE64>   # prints the words
 python3 seedtag.py decrypt --builtin <BASE64>   # the same with the built-in code only (slow)
@@ -806,11 +806,11 @@ and an `en` in front (the record's language, which some apps show) are all accep
 alike. A backup's text is 84, 88, 92, 100 or 104 characters long (12, 15, 18, 21 or 24 words), counting the `=` at
 the end, and starts with `A`. If you type it in by hand, a missing or extra character, or a wrong first one, gets
 its own message. A wrong character elsewhere can't be told from a wrong password by decrypting: both end in "wrong
-password or corrupted blob". That's what the **check code** is for: SeedTag shows it on Done, under a Verify result
+password or corrupted blob". That's what the **tag check code** is for: SeedTag shows it on Done, under a Verify result
 and in the Erase tab's scan (no password needed there), as `1a2b-3c4d`, and `decrypt` and `verify` print it before
 they ask for the password. Write it on the tag's label or next to your written password. If the code printed isn't
 the tag's, the text has a typo and no password will open it. It isn't secret: it's worked out from the text, like
-the fingerprint is from the seed, and tells nothing about either. `encrypt` and `check` print it too.
+the seed ID is from the seed, and tells nothing about either. `encrypt` and `check` print it too.
 
 `decrypt` and `verify` also say, before asking for the password, whether the text is exactly what SeedTag writes:
 the Base64 with its `=` at the end and nothing else, not even a space. Typing it in or copying it through another

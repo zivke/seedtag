@@ -674,7 +674,7 @@ internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
                     "It checks that the tag can be read, that your written password opens it and that it holds a valid " +
                         "seed – without ever showing the words.",
                     "Type the password from your written copy, not from memory – that checks the copy too. You'll get ✓ " +
-                        "and a fingerprint, and right after a backup, it also tells you whether the tag holds the seed you " +
+                        "and the seed ID, and right after a backup, it also tells you whether the tag holds the seed you " +
                         "just wrote. Verify after every backup, before you make the tag read-only and again every now and then (say, " +
                         "once a year) to make sure the tag still reads.",
                 ),
