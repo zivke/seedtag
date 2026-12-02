@@ -298,9 +298,9 @@ report's tests N1–N12, A1–A3, H1).
   - [ ] (e) Confirmed re-format for CC E1h without an NDEF TLV.
   - [x] (f) Clear the erase password on "Don't check the password".
   - [ ] On Type 2, a raw page check after the zero fill (from B13).
-- [ ] **B21: no known-answer self-test** for Argon2id and AES-GCM before the first seal. On `develop` (2026-11-26):
+- [x] **B21: no known-answer self-test** for Argon2id and AES-GCM before the first seal. On `develop` (2026-11-26):
   `SeedBox.selfTest()` (the second v1 vector, sealed and opened, once per process) before the first seal; device
-  row 7.86.
+  row 7.86 passed 2026-12-02.
 - [x] **B22: write down the format envelope** a v2 must keep; `FORMAT.md` and the vectors under 0BSD or CC0.
   `FORMAT.md` (0BSD, section 4 the envelope, v2 points listed but not decided), `.license` files for the three
   vector files, README and CLAUDE.md link to it; `kindOf`'s size limits tested. The board's "45-200 bytes" is
@@ -311,7 +311,7 @@ report's tests N1–N12, A1–A3, H1).
 - [x] **B24: adb can probably mirror secure windows on Android ≤ 11.** Say so in the debugging notice and README. Done: scrcpy's
   `ScreenCapture.createDisplay()` creates a *secure* display with shell permissions below API 31 ("Since Android 12
   (preview), secure displays could not be created with shell permissions anymore"); the notice adds it only there.
-  Device row 7.41.
+  Device rows 7.41 (Android 12+, passed 2026-12-02) and 6.16 (Android 11 and older, open).
 - [ ] **B25: Android 16 ignores the portrait lock on large screens** *(device: A2)*. `field` into the view model;
   veil on `onPause` without focus. On `develop` (2026-11-26): `vm.passwordField` (reset by `generatedPassphrase`'s
   setter, not by effects that a recreated screen would rerun); *SeedTag is in the background* while paused with
