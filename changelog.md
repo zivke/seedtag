@@ -308,6 +308,8 @@ All notable user-visible changes to SeedTag. The format follows
   the pager and runs from any folder of the clone.
 
 ### Fixed
+- The *Accessibility is on* notice (TalkBack, Select to Speak) has a **Hide** link, like the banner about apps with
+  accessibility access, and hiding that banner no longer brings up this notice in its place.
 - With the largest font size, the tabs no longer wrap their labels ("Restor-e") into buttons of different heights:
   when a label doesn't fit on one line, the tabs go in two rows of two.
 - `seedtag.py check`: a **Make tag read-only** cut short right after the settings were frozen no longer says "Lock

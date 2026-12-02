@@ -132,6 +132,8 @@ fun SeedTagApp(
     accessibilityOn: Boolean = false,
     paused: Boolean = false,
     hideAccessibilityBanner: () -> Unit = {},
+    accessibilityNoticeHidden: Boolean = false,
+    hideAccessibilityNotice: () -> Unit = {},
     leave: () -> Unit = {},
     close: () -> Unit = {},
 ) {
@@ -198,7 +200,8 @@ fun SeedTagApp(
                     Banners(
                         if (page == Page.Antenna) NfcState.Ready else nfcState, openNfcSettings, overlayDetected, accessibilityApps,
                         { settings(SettingsPage.Accessibility) }, hideAccessibilityBanner,
-                        speaking = accessibilityOn && accessibilityApps.isEmpty() && wordsOnScreen,
+                        speaking = accessibilityOn && !accessibilityNoticeHidden && accessibilityApps.isEmpty() && wordsOnScreen,
+                        hideSpeaking = hideAccessibilityNotice,
                     )
                     when (page) {
                         Page.Antenna -> AntennaPage(vm, nfcState, openNfcSettings)
@@ -381,6 +384,7 @@ private fun Banners(
     openAccessibilitySettings: () -> Unit,
     hideAccessibilityBanner: () -> Unit,
     speaking: Boolean = false,
+    hideSpeaking: () -> Unit = {},
 ) {
     val any = nfcState != NfcState.Ready || overlayDetected || accessibilityApps.isNotEmpty() || speaking
     if (!any) return
@@ -412,7 +416,10 @@ private fun Banners(
                     "say). It may read the words aloud, and passes what it reads to a text-to-speech app. If you don't " +
                     "need it now, turn it off before you enter or restore a seed.",
             ) {
-                Link("Open settings", onClick = openAccessibilitySettings)
+                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Link("Open settings", onClick = openAccessibilitySettings)
+                    Link("Hide", onClick = hideSpeaking)
+                }
             }
         }
     }

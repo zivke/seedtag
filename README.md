@@ -896,8 +896,9 @@ SeedTag can only protect you from what happens inside its own window, and only f
   Open *Settings › Accessibility* and turn off any you don't recognize or don't need before entering your seed.
   The phone's own screen reader or Select to Speak, when on, can read the words aloud and hands what it reads to
   a text-to-speech app, which may be another company's: while words are on screen (Back up's words and their
-  check, Restore), SeedTag says so in a neutral notice. And an accessibility service's own overlay isn't hidden
-  by overlay hiding, nor does it make SeedTag ignore taps.
+  check, Restore), SeedTag says so in a neutral notice (**Hide** puts it away until SeedTag closes or
+  accessibility is turned off). And an accessibility service's own overlay isn't hidden by overlay hiding, nor does
+  it make SeedTag ignore taps.
 - **Other apps' screens around SeedTag.** SeedTag always runs in a task of its own: no app can put its screens into
   SeedTag's task, or start SeedTag inside its own, where Back would lead to a lookalike screen the other app put
   behind it. In *Recents*, SeedTag is always a card of its own; if Back from SeedTag ever leads to something asking

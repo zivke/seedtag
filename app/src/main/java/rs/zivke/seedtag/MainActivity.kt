@@ -69,6 +69,8 @@ class MainActivity : ComponentActivity() {
      * (board B23): they may speak what's on screen, words included, through a text-to-speech app.
      */
     private val accessibilityOn = mutableStateOf(false)
+    /** Hide was tapped on the *Accessibility is on* notice; it comes back after accessibility has been off, or in the next run. */
+    private val accessibilityOnHidden = mutableStateOf(false)
 
     /**
      * Paused but maybe still visible, e.g. under another app's translucent window (board B25): what's on screen is
@@ -102,6 +104,9 @@ class MainActivity : ComponentActivity() {
                     openSettings = ::openSettings,
                     accessibilityApps = if (apps == accessibilityHidden.value) emptyList() else apps,
                     accessibilityOn = accessibilityOn.value,
+                    // Hiding the apps banner hides this notice too: it would only take the banner's place.
+                    accessibilityNoticeHidden = accessibilityOnHidden.value || (apps.isNotEmpty() && apps == accessibilityHidden.value),
+                    hideAccessibilityNotice = { accessibilityOnHidden.value = true },
                     paused = paused.value,
                     hideAccessibilityBanner = { accessibilityHidden.value = apps },
                     leave = { finish() },
@@ -218,6 +223,7 @@ class MainActivity : ComponentActivity() {
             am.isTouchExplorationEnabled ||
                 am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).isNotEmpty()
             )
+        if (!accessibilityOn.value) accessibilityOnHidden.value = false
     }
 
     private val touchExplorationChanged = AccessibilityManager.TouchExplorationStateChangeListener { refreshAccessibility() }
