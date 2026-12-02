@@ -305,9 +305,9 @@ report's tests N1–N12, A1–A3, H1).
   `FORMAT.md` (0BSD, section 4 the envelope, v2 points listed but not decided), `.license` files for the three
   vector files, README and CLAUDE.md link to it; `kindOf`'s size limits tested. The board's "45-200 bytes" is
   wrong: 45 is the overhead, the smallest blob is 61.
-- [ ] **B23: system screen readers and accessibility overlays are outside every warning.** Neutral notice when any
+- [x] **B23: system screen readers and accessibility overlays are outside every warning.** Neutral notice when any
   service or touch exploration is on; README line on accessibility overlays. On `develop` (2026-11-26):
-  *Accessibility is on* on Words, Check your words and Restore; README (Accessibility services); device row 7.88.
+  *Accessibility is on* on Words, Check your words and Restore; README (Accessibility services); device row 7.88 passed 2026-12-02.
 - [x] **B24: adb can probably mirror secure windows on Android ≤ 11.** Say so in the debugging notice and README. Done: scrcpy's
   `ScreenCapture.createDisplay()` creates a *secure* display with shell permissions below API 31 ("Since Android 12
   (preview), secure displays could not be created with shell permissions anymore"); the notice adds it only there.
@@ -316,9 +316,9 @@ report's tests N1–N12, A1–A3, H1).
   veil on `onPause` without focus. On `develop` (2026-11-26): `vm.passwordField` (reset by `generatedPassphrase`'s
   setter, not by effects that a recreated screen would rerun); *SeedTag is in the background* while paused with
   secrets; device rows 7.90-7.91 (and 1.35 on a large screen).
-- [ ] **B26: seed words may be clipped at large font sizes** *(device: H1)*. Two columns when needed. On `develop`
+- [x] **B26: seed words may be clipped at large font sizes** *(device: H1)*. Two columns when needed. On `develop`
   (2026-11-26): `WordGrid` measures an 8-letter word at the current font and puts 3, 2 or 1 to a row; device
-  row 7.87.
+  row 7.87 passed 2026-12-02.
 - [x] **B27: Restore and `decrypt` end at the words.** "BIP39 words only, no wallet passphrase or account"; a
   better checksum message for non-BIP39 phrases; "not your wallet's fingerprint".
 - [ ] **B28: not ready for screen readers** *(device: A3)*. Content descriptions and roles, announcements, idle
