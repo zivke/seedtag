@@ -79,35 +79,40 @@ internal fun AntennaPage(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettin
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Detector(found = p != null)
-            if (p == null) {
-                Text("Waiting for a tag…", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                Text("Tag detected" + if (p.count > 1) " · ${p.count} times" else "", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "That's the spot. Lift the tag away and bring it back to try again.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+        // A tag found (again): its result scrolls into view, the way to see it with the phone turned over.
+        ScrollToResult(key = p?.count, enabled = p != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Detector(found = p != null)
+                    if (p == null) {
+                        Text("Waiting for a tag…", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        Text("Tag detected" + if (p.count > 1) " · ${p.count} times" else "", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "That's the spot. Lift the tag away and bring it back to try again.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+                if (p != null) {
+                    Facts(
+                        listOf(
+                            Fact(
+                                "This tag",
+                                when {
+                                    p.ndef && p.writable == false -> "Read-only – SeedTag can read it but can't write to it."
+                                    p.ndef && p.ndefSize != null -> "NDEF tag, " + capacityText(p.ndefSize, estimated = false)
+                                    p.ndef -> "Can hold NDEF data, so SeedTag can use it."
+                                    p.formatable -> "Blank. Back up checks its size first and formats it when the backup is written."
+                                    else -> "Not an NDEF tag. SeedTag can't use it, but it's fine for finding the spot."
+                                },
+                            ),
+                        ),
+                    )
+                }
             }
-        }
-        if (p != null) {
-            Facts(
-                listOf(
-                    Fact(
-                        "This tag",
-                        when {
-                            p.ndef && p.writable == false -> "Read-only – SeedTag can read it but can't write to it."
-                            p.ndef && p.ndefSize != null -> "NDEF tag, " + capacityText(p.ndefSize, estimated = false)
-                            p.ndef -> "Can hold NDEF data, so SeedTag can use it."
-                            p.formatable -> "Blank. Back up checks its size first and formats it when the backup is written."
-                            else -> "Not an NDEF tag. SeedTag can't use it, but it's fine for finding the spot."
-                        },
-                    ),
-                ),
-            )
         }
         if (ChipTest.AVAILABLE) ChipTestSection(vm)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

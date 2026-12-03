@@ -124,8 +124,10 @@ All notable user-visible changes to SeedTag. The format follows
   a clean NTAG213 looks like, page by page.
 
 ### Changed
-- Erase: when a scan or the password check is done, the screen scrolls to its result instead of to the top, so
-  with a large font it isn't left below the explanation of what Erase does.
+- When a scan or check is done, the screen scrolls to its result instead of to the top, so with a large font it
+  isn't left below the explanations: Back up's tag check, Erase's scan and password check, and *Tag detected* on
+  the NFC-spot page. On a Verify or Restore result, a copy, Make tag read-only or a write password no longer sends
+  the screen back to the top when its dialog closes.
 - The *fingerprint* is now the **seed ID**, and the *check code* the **tag check code**: in the app (Done, Verify,
   Restore, Erase and their texts), `seedtag.py`'s output, the heir sheet and the docs. The values are the same; wallets
   call a different number "fingerprint", and a phone has a fingerprint sensor.

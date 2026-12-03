@@ -153,7 +153,7 @@ internal fun TagStep(vm: SeedTagViewModel) {
             )
             NfcSpotLink(vm)
         }
-        if (check != null) TagCheckResult(check)
+        if (check != null) ScrollToResult { TagCheckResult(check) }
         Preflight(vm, Flow.Backup)
     }
 }

@@ -44,6 +44,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -313,7 +314,7 @@ internal fun StepScreen(
     val actionsDone = LocalActionsDone.current
     val anchor = remember { ResultAnchor() }
     val margin = with(LocalDensity.current) { 16.dp.roundToPx() }
-    LaunchedEffect(actionsDone) {
+    LaunchedEffect(actionsDone, anchor.arrived) {
         if (!scrollToTop) return@LaunchedEffect
         withFrameNanos {} // the result that came with the closed prompt is laid out by now
         scroll.animateScrollTo(anchor.scrollTarget(scroll.viewportSize, margin) ?: 0)
@@ -346,6 +347,9 @@ private class ResultAnchor {
     var content: LayoutCoordinates? = null
     var result: LayoutCoordinates? = null
 
+    /** Counts results that came without a prompt closing (the NFC-spot page's), to scroll to them too. */
+    var arrived by mutableIntStateOf(0)
+
     /**
      * How far to scroll so the result is in view: no further than needed to show all of it (what's above stays
      * when it fits), but never past its top. Null without a result on screen.
@@ -363,13 +367,20 @@ private val LocalResultAnchor = staticCompositionLocalOf<ResultAnchor?> { null }
 
 /**
  * A screen's result (a tag's scan, a checked password): when a prompt or dialog closes, [StepScreen] scrolls to it
- * rather than to the top, so with a large font it isn't left below the explanations that came before it.
+ * rather than to the top, so with a large font it isn't left below the explanations that came before it. A result
+ * that comes without a prompt scrolls into view when its [key] changes. Not [enabled]: what it wraps isn't a result
+ * yet (a page that waits for a tag), and the screen scrolls as before.
  */
 @Composable
-internal fun ScrollToResult(content: @Composable () -> Unit) {
+internal fun ScrollToResult(key: Any? = null, enabled: Boolean = true, content: @Composable () -> Unit) {
     val anchor = LocalResultAnchor.current
-    DisposableEffect(anchor) { onDispose { anchor?.result = null } }
-    Box(Modifier.onGloballyPositioned { anchor?.result = it }) { content() }
+    DisposableEffect(anchor, enabled) { onDispose { anchor?.result = null } }
+    var first by remember { mutableStateOf(true) }
+    LaunchedEffect(key, enabled) {
+        if (!first && enabled) anchor?.let { it.arrived++ }
+        first = false
+    }
+    Box(Modifier.onGloballyPositioned { if (enabled) anchor?.result = it }) { content() }
 }
 
 /**

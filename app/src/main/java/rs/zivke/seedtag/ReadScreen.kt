@@ -52,7 +52,12 @@ private fun ReadPasswordStep(vm: SeedTagViewModel, reveal: Boolean) {
 @Composable
 private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: VerifyResult) {
     val differs = result.matchesBackup == false
-    StepScreen(bottom = { SecondaryButton(if (reveal) "Restore another tag" else "Verify another tag", vm::readAnother) }) {
+    // The result is at the top already. What's done further down (a copy, read-only, a write password) answers in a
+    // dialog and changes its own section: the screen stays there rather than jumping back to the top.
+    StepScreen(
+        scrollToTop = false,
+        bottom = { SecondaryButton(if (reveal) "Restore another tag" else "Verify another tag", vm::readAnother) },
+    ) {
         Hero(
             if (differs) Tone.Caution else Tone.Success,
             when {
