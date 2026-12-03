@@ -308,6 +308,9 @@ All notable user-visible changes to SeedTag. The format follows
   the pager and runs from any folder of the clone.
 
 ### Fixed
+- A MIFARE Classic tag that holds data but that Android failed to read as NDEF on one tap is no longer called blank
+  ("Nothing to erase" on Erase; formatted again without asking on Back up): its application directory is checked,
+  and a formatted tag is "couldn't be read, try again".
 - The *Accessibility is on* notice (TalkBack, Select to Speak) has a **Hide** link, like the banner about apps with
   accessibility access, and hiding that banner no longer brings up this notice in its place.
 - With the largest font size, the tabs no longer wrap their labels ("Restor-e") into buttons of different heights:

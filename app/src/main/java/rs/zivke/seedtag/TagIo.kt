@@ -16,6 +16,7 @@ import android.nfc.tech.NfcV
 import rs.zivke.seedtag.core.AfterWrite
 import rs.zivke.seedtag.core.EraseCheck
 import rs.zivke.seedtag.core.EraseFiller
+import rs.zivke.seedtag.core.MifareMad
 import rs.zivke.seedtag.core.NdefText
 import rs.zivke.seedtag.core.NtagChip
 import rs.zivke.seedtag.core.NtagConfig
@@ -206,7 +207,10 @@ object TagIo {
 
     private fun probe(tag: Tag): Probe {
         val ndef = Ndef.get(tag) ?: return when {
-            NdefFormatable.get(tag) == null -> Probe.Unsupported
+            // Not formattable either: unsupported, unless its memory says it's formatted after all (a MIFARE Classic
+            // whose NDEF check at discovery failed may come without both). A failed check counts as unsupported here.
+            NdefFormatable.get(tag) == null ->
+                if (runCatching { looksNdefFormatted(tag) }.getOrDefault(false)) Probe.NotRead else Probe.Unsupported
             // Android offers no Ndef for a formatted tag read too quickly: not blank, just not read.
             looksNdefFormatted(tag) -> Probe.NotRead
             else -> Probe.Blank
@@ -1105,10 +1109,18 @@ object TagIo {
      * Android offers only NdefFormatable when its NDEF check at discovery failed, which a too-quick
      * tap can cause on a tag that already holds data. The capability container says whether it's
      * NDEF-formatted: on a Type 2 tag (MIFARE Ultralight, NTAG and compatible chips), byte 0 of page 3 is E1h; on a
-     * Type 5 tag (ICODE, ST25TV), byte 0 of block 0 is E1h or E2h. Other tag types can't be checked
-     * and are formatted as before (MIFARE Classic, which the README says to avoid).
+     * Type 5 tag (ICODE, ST25TV), byte 0 of block 0 is E1h or E2h. On a MIFARE Classic, the
+     * application directory (sector 0, readable with its public key A0A1A2A3A4A5h only once it's NDEF-formatted)
+     * lists NDEF's application ID, 03E1h, for some sector. Other tag types can't be checked and are formatted
+     * as before.
      */
     private fun looksNdefFormatted(tag: Tag): Boolean {
+        MifareClassic.get(tag)?.use {
+            it.connect()
+            // A factory-fresh tag keeps its transport keys: the directory's key doesn't open sector 0.
+            if (!it.authenticateSectorWithKeyA(0, MifareClassic.KEY_MIFARE_APPLICATION_DIRECTORY)) return false
+            return MifareMad.listsNdef(it.readBlock(1), it.readBlock(2))
+        }
         Type2Raw.of(tag)?.use {
             it.connect()
             return (it.read(3)[0].toInt() and 0xFF) == 0xE1

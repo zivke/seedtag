@@ -329,3 +329,25 @@ enum class AfterWrite {
         }
     }
 }
+
+/**
+ * A MIFARE Classic tag's application directory (MAD1, sector 0; NXP AN10787), as far as SeedTag needs it: whether
+ * some sector is NDEF's (application ID 03E1h, NFC Forum). Used only to double-check a tag that Android offered as
+ * blank: a directory that lists NDEF means it's formatted, so it's not formatted again without asking.
+ */
+object MifareMad {
+    /**
+     * Whether [block1] and [block2] (sector 0's blocks 1 and 2: CRC and info byte, then two bytes per sector 1 to 15)
+     * list NDEF for some sector. Written as 03h E1h; the other byte order is accepted too, which at worst calls a
+     * tag unreadable rather than blank.
+     */
+    fun listsNdef(block1: ByteArray, block2: ByteArray): Boolean {
+        require(block1.size >= 16 && block2.size >= 16) { "a MIFARE Classic block is 16 bytes" }
+        val entries = block1.copyOfRange(2, 16) + block2.copyOf(16)
+        return entries.toList().chunked(2).any { (a, b) ->
+            val x = a.toInt() and 0xFF
+            val y = b.toInt() and 0xFF
+            (x == 0x03 && y == 0xE1) || (x == 0xE1 && y == 0x03)
+        }
+    }
+}

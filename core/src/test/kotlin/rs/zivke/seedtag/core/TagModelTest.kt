@@ -167,4 +167,24 @@ class TagModelTest {
         assertEquals(AfterWrite.Changed, AfterWrite.of(old, null, written = false))
         assertEquals(AfterWrite.Changed, AfterWrite.of(null, new, written = false))
     }
+
+    private fun hex(s: String) = s.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+
+    /** As Android formats a MIFARE Classic 1K (AN1304's example: every sector NDEF's), and tags that aren't NDEF. */
+    @Test
+    fun mifareMadListsNdef() {
+        val formatted1 = hex("140103E103E103E103E103E103E103E1")
+        val formatted2 = hex("03E103E103E103E103E103E103E103E1")
+        assertTrue(MifareMad.listsNdef(formatted1, formatted2))
+        // Only sector 9 is NDEF's (the second entry of block 2), in either byte order.
+        val other1 = hex("AB010000000000000000000000000000")
+        assertTrue(MifareMad.listsNdef(other1, hex("0000E103000000000000000000000000")))
+        assertTrue(MifareMad.listsNdef(other1, hex("000003E1000000000000000000000000")))
+        // Free sectors and other applications; CRC and info byte that look like 03E1 don't count.
+        assertFalse(MifareMad.listsNdef(hex("03E10000000000000000000000000000"), hex("00000000000000000000000000000000")))
+        assertFalse(MifareMad.listsNdef(hex("AB010148014800000000000000000000"), hex("00000000000000000000000000000000")))
+        // Not split across two entries either.
+        assertFalse(MifareMad.listsNdef(hex("AB010003E10000000000000000000000"), hex("00000000000000000000000000000000")))
+    }
 }
+
