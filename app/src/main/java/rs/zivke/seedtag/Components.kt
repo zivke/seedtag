@@ -40,13 +40,19 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -57,6 +63,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
@@ -304,14 +311,23 @@ internal fun StepScreen(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val actionsDone = LocalActionsDone.current
-    LaunchedEffect(actionsDone) { if (scrollToTop) scroll.animateScrollTo(0) }
+    val anchor = remember { ResultAnchor() }
+    val margin = with(LocalDensity.current) { 16.dp.roundToPx() }
+    LaunchedEffect(actionsDone) {
+        if (!scrollToTop) return@LaunchedEffect
+        withFrameNanos {} // the result that came with the closed prompt is laid out by now
+        scroll.animateScrollTo(anchor.scrollTarget(scroll.viewportSize, margin) ?: 0)
+    }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Gutter, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-                content = content,
-            )
+            CompositionLocalProvider(LocalResultAnchor provides anchor) {
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(scroll).onGloballyPositioned { anchor.content = it }
+                        .padding(horizontal = Gutter, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                    content = content,
+                )
+            }
             ScrollHints(scroll)
         }
         if (bottom != null) {
@@ -323,6 +339,37 @@ internal fun StepScreen(
             )
         }
     }
+}
+
+/** Where a [StepScreen]'s result is ([ScrollToResult]), relative to its scrolling content. */
+private class ResultAnchor {
+    var content: LayoutCoordinates? = null
+    var result: LayoutCoordinates? = null
+
+    /**
+     * How far to scroll so the result is in view: no further than needed to show all of it (what's above stays
+     * when it fits), but never past its top. Null without a result on screen.
+     */
+    fun scrollTarget(viewport: Int, margin: Int): Int? {
+        val c = content?.takeIf { it.isAttached } ?: return null
+        val r = result?.takeIf { it.isAttached } ?: return null
+        val top = c.localPositionOf(r, Offset.Zero).y.toInt()
+        val bottom = top + r.size.height
+        return (bottom + margin - viewport).coerceIn(0, maxOf(0, top - margin))
+    }
+}
+
+private val LocalResultAnchor = staticCompositionLocalOf<ResultAnchor?> { null }
+
+/**
+ * A screen's result (a tag's scan, a checked password): when a prompt or dialog closes, [StepScreen] scrolls to it
+ * rather than to the top, so with a large font it isn't left below the explanations that came before it.
+ */
+@Composable
+internal fun ScrollToResult(content: @Composable () -> Unit) {
+    val anchor = LocalResultAnchor.current
+    DisposableEffect(anchor) { onDispose { anchor?.result = null } }
+    Box(Modifier.onGloballyPositioned { anchor?.result = it }) { content() }
 }
 
 /**

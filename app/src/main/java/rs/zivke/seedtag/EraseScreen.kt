@@ -87,7 +87,7 @@ internal fun EraseScreen(vm: SeedTagViewModel) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            else -> EraseCheckResult(c, verified)
+            else -> ScrollToResult { EraseCheckResult(c, verified) }
         }
     }
 }
