@@ -520,7 +520,8 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
      opens both. Identical copies are fine: they give away nothing more than one tag does. (Two backups of the
      same seed with the same password come out identical anyway: the salt and nonce are worked out from them.) The copy is read back and
      cleared after the backup like any backup; Verify it once on its own. A tag that already holds this backup
-     is recognised and left alone.
+     is recognised and left alone. Only the backup is copied, not a write password or the read-only state: to
+     protect the copy too, verify it and use **Protect from writes** or **Make tag read-only** on it.
 6. **Erase**, the fourth tab, to retire a tag or reuse it. Scan it first (nothing is written): the app
    shows what it holds, a SeedTag backup, other data or nothing, and whether it can be erased at all (a read-only
    tag can't). For a backup you can **Check the password first**: the app decrypts what it just read (no second

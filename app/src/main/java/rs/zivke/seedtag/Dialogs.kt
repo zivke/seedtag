@@ -14,6 +14,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
@@ -36,11 +38,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -48,6 +54,7 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
 import rs.zivke.seedtag.core.Passphrase
 import rs.zivke.seedtag.core.Rest
+import rs.zivke.seedtag.core.Stage
 import rs.zivke.seedtag.core.TagContent
 import rs.zivke.seedtag.core.TagStep
 
@@ -83,13 +90,14 @@ private const val STUCK_MS = 15_000L
 
 /** The scan prompt once the tag is found: what's being done, the step, and to keep the tag still. */
 @Composable
-private fun TagWorking(step: TagStep) {
+private fun TagWorking(step: TagStep, inStages: Boolean = false) {
     val c = MaterialTheme.colorScheme
     Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(Modifier.size(64.dp), strokeWidth = 4.dp)
     }
     Text(step.label + "…", textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
-    if (step.of > 1) {
+    // Within a job of several taps, the stepper above says where it is: no second step count for this tap.
+    if (step.of > 1 && !inStages) {
         LinearProgressIndicator(progress = { step.step.toFloat() / step.of }, modifier = Modifier.fillMaxWidth())
         Text("Step ${step.step} of ${step.of}", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
     }
@@ -104,6 +112,41 @@ private fun TagWorking(step: TagStep) {
         fontWeight = FontWeight.SemiBold,
         color = if (step.writes) c.error else c.onSurface,
     )
+}
+
+/**
+ * The parts of a job of several taps (Protect from writes: Store, Switch on, Check), one segment each: done ones
+ * filled and ticked, the current one filled and named in bold, the rest empty. Read as "Step 2 of 3: Switch on".
+ */
+@Composable
+private fun StageBar(stage: Stage) {
+    val c = MaterialTheme.colorScheme
+    val n = stage.labels.size
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+            contentDescription = "Step ${stage.current + 1} of $n: ${stage.labels[stage.current]}"
+        },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        stage.labels.forEachIndexed { i, label ->
+            val done = i < stage.current
+            val now = i == stage.current
+            Column(Modifier.weight(1f).clearAndSetSemantics {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))
+                        .background(if (done || now) c.primary else c.surfaceVariant),
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    (if (done) "✓ " else "${i + 1} · ") + label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (now) FontWeight.Bold else FontWeight.Normal,
+                    color = if (now) c.onSurface else c.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
 }
 
 /**
@@ -182,6 +225,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
+                    p.stage?.let { StageBar(it) }
                     if (working == null) {
                         ScanPulse()
                         Text(p.title, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
@@ -197,7 +241,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                             Text(it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
                         }
                     } else {
-                        TagWorking(working)
+                        TagWorking(working, inStages = p.stage != null)
                     }
                 }
             },
@@ -317,7 +361,10 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 GuardDialogWindow()
                 Text(
                     "The copy was written and read back. Both tags now hold the same backup, and the same password opens " +
-                        "both. Verify the copy once with your written password, and keep the tags in different places." +
+                        "both. Verify the copy once with your written password, and keep the tags in different places.\n\n" +
+                        "Only the backup was copied: the copy has no write password and isn't read-only, whatever the first " +
+                        "tag has. To protect it too, verify it on the Verify tab, then tap Protect from writes or Make tag " +
+                        "read-only there." +
                         when (d.rest) {
                             Rest.Cleared -> ""
                             Rest.Interrupted -> "\n\nWhat the copy held before may still be in its memory after the backup: " +

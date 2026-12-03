@@ -27,7 +27,10 @@ enum class Purpose {
 data class Pending(val request: TagRequest, val purpose: Purpose, val id: Long, val fingerprint: String? = null)
 
 /** [working]: a tag was found and is being read or written, null while waiting for one. */
-data class ScanPrompt(val title: String, val error: String? = null, val working: TagStep? = null)
+data class ScanPrompt(val title: String, val error: String? = null, val working: TagStep? = null, val stage: Stage? = null)
+
+/** Where a job of several taps is: [labels] its parts in order, [current] the index of the one this tap does. */
+data class Stage(val labels: List<String>, val current: Int)
 
 /** A dialog the tag flow asks for. The app words it. */
 sealed interface TagNotice {
@@ -122,9 +125,10 @@ data class TagFlow(
 
     private fun next(vararg effects: TagEffect) = Next(this, effects.toList())
 
-    private fun arm(request: TagRequest, purpose: Purpose, title: String, vararg effects: TagEffect, fingerprint: String? = null) =
-        copy(pending = Pending(request, purpose, scanId + 1, fingerprint), scanId = scanId + 1, prompt = ScanPrompt(title))
-            .next(*effects)
+    private fun arm(
+        request: TagRequest, purpose: Purpose, title: String, vararg effects: TagEffect, fingerprint: String? = null, stage: Stage? = null,
+    ) = copy(pending = Pending(request, purpose, scanId + 1, fingerprint), scanId = scanId + 1, prompt = ScanPrompt(title, stage = stage))
+        .next(*effects)
 
     // ---- what the user starts ---------------------------------------------------
 
@@ -177,7 +181,8 @@ data class TagFlow(
         val target = lockTarget ?: return next()
         return arm(
             TagRequest.Protect(target, secret, ProtectStage.Store, otherMaker), Purpose.Protect,
-            "Hold the same tag to the phone to store its write password (step 1 of 3)",
+            "Hold the same tag to the phone to store its write password",
+            stage = Stage(PROTECT_STAGES, 0),
         )
     }
 
@@ -327,8 +332,8 @@ data class TagFlow(
             TagResult.ProtectStored -> (p.request as? TagRequest.Protect)?.let { req ->
                 arm(
                     req.next(ProtectStage.SwitchOn), Purpose.Protect,
-                    "Stored. Take the tag away, then hold it to the phone again to switch the password on (step 2 of 3)",
-                    buzz(Haptic.Tick),
+                    "Stored. Take the tag away, then hold it to the phone again to switch the password on",
+                    buzz(Haptic.Tick), stage = Stage(PROTECT_STAGES, 1),
                 )
             } ?: closed.next()
             TagResult.ProtectSwitchedOn ->
@@ -336,8 +341,8 @@ data class TagFlow(
                 else (p.request as? TagRequest.Protect)?.let { req ->
                     arm(
                         req.next(ProtectStage.Confirm), Purpose.Protect,
-                        "Switched on. Take the tag away, then hold it once more to check it (step 3 of 3)",
-                        buzz(Haptic.Tick),
+                        "Switched on. Take the tag away, then hold it once more to check it",
+                        buzz(Haptic.Tick), stage = Stage(PROTECT_STAGES, 2),
                     )
                 } ?: closed.next()
             TagResult.Protected -> closed.next(
@@ -363,6 +368,9 @@ data class TagFlow(
     }
 
     private companion object {
+        /** Protect from writes: one tap each, the tag taken away in between. */
+        val PROTECT_STAGES = listOf("Store", "Switch on", "Check")
+
         const val MOVED_AWAY = "The tag moved away too early. Hold it still and try again."
 
         /** A copy held to a tag that holds this backup already. */

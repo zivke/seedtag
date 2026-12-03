@@ -124,6 +124,10 @@ All notable user-visible changes to SeedTag. The format follows
   a clean NTAG213 looks like, page by page.
 
 ### Changed
+- *Write a copy to another tag* says, before and after, that only the backup is copied: the copy gets no write
+  password and isn't read-only until you verify it and protect it too.
+- Protect from writes shows its three taps as a bar of three parts (*Store*, *Switch on*, *Check*), done ones
+  ticked, instead of "(step 2 of 3)" in the text.
 - When a scan or check is done, the screen scrolls to its result instead of to the top, so with a large font it
   isn't left below the explanations: Back up's tag check, Erase's scan and password check, and *Tag detected* on
   the NFC-spot page. On a Verify or Restore result, a copy, Make tag read-only or a write password no longer sends

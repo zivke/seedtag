@@ -128,7 +128,9 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 SectionLabel("A second tag")
                 Text(
                     "Write this backup to another tag too, to keep somewhere else: the same text, so the same password " +
-                        "opens it. No words or password needed. An identical copy gives away nothing more than one tag does.",
+                        "opens it. No words or password needed. An identical copy gives away nothing more than one tag does. " +
+                        "Only the backup is copied, not a write password or the read-only state: verify the copy, then " +
+                        "protect it or make it read-only on its own, as below.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
