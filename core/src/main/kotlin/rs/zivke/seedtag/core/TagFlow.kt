@@ -71,6 +71,11 @@ sealed interface TagEffect {
     data class Decrypt(val text: String, val reveal: Boolean, val differences: List<String>, val info: TagInfo? = null) : TagEffect
     /** The tag that holds [text] now has write protection [protection]: what Verify shows about it. */
     data class ProtectionChanged(val text: String, val protection: Protection) : TagEffect
+    /**
+     * The tag that holds [text] is read-only now (or was already): what Verify shows about it. [frozen]: every part
+     * was checked on an NTAG21x layout, its settings included.
+     */
+    data class MadeReadOnly(val text: String, val frozen: Boolean) : TagEffect
     /** The backup is on the tag: wipe the words and passwords, clear Verify and Restore, show Done. */
     data object BackupWritten : TagEffect
     /** The tag the Erase tab scanned was erased: it starts afresh (its password and decrypted check too). */
@@ -301,8 +306,9 @@ data class TagFlow(
                 if (r.rest == Rest.Interrupted) tapAgain(MOVED_AWAY)
                 else if (p.purpose == Purpose.CopyClearRest) closed.next(buzz(Haptic.Success))
                 else closed.copy(backupRest = r.rest).next(buzz(Haptic.Success))
-            is TagResult.Locked -> closed.next(buzz(Haptic.Success), notify(TagNotice.Locked(r.checked)))
-            is TagResult.AlreadyReadOnly -> copy(prompt = null).next(notify(TagNotice.AlreadyReadOnly(r.checked)))
+            is TagResult.Locked -> closed.next(buzz(Haptic.Success), notify(TagNotice.Locked(r.checked)), *readOnlyNow(p, r.checked))
+            is TagResult.AlreadyReadOnly ->
+                copy(prompt = null).next(notify(TagNotice.AlreadyReadOnly(r.checked)), *readOnlyNow(p, r.checked))
             TagResult.CantMakeReadOnly -> copy(prompt = null).next(buzz(Haptic.Failure), notify(TagNotice.CantMakeReadOnly))
             is TagResult.Inspected -> copy(prompt = null, eraseCheck = r.check).next()
             is TagResult.Erased -> {
@@ -357,6 +363,9 @@ data class TagFlow(
             )
         }
     }
+
+    private fun readOnlyNow(p: Pending, frozen: Boolean): Array<TagEffect> =
+        (p.request as? TagRequest.Lock)?.let { arrayOf<TagEffect>(TagEffect.MadeReadOnly(it.expected, frozen)) } ?: emptyArray()
 
     private fun protectionOf(p: Pending, protection: Protection): Array<TagEffect> {
         val text = when (val r = p.request) {

@@ -210,10 +210,11 @@ data class NtagIdentity(val chip: NtagChip, val genuine: Boolean, val extraPage:
 
 /**
  * What Verify reports about the chip itself. [identity] is null for a tag SeedTag can't protect (not an
- * NTAG21x, or one it couldn't identify on this tap); the other fields mean nothing then.
+ * NTAG21x, or one it couldn't identify on this tap); the fields after it mean nothing then, except [readOnly]:
+ * Android says no phone can write to the tag (its NDEF read-only flag), on any kind of tag.
  */
 data class TagInfo(val identity: NtagIdentity?, val protection: Protection = Protection.Off, val settingsLocked: Boolean = false,
-                   val mirrorOn: Boolean = false)
+                   val mirrorOn: Boolean = false, val readOnly: Boolean = false)
 
 /**
  * How far an NTAG21x (or a lookalike with its layout) is made read-only, from READs: [head] (pages 0-3:

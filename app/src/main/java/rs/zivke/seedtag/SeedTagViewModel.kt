@@ -413,6 +413,14 @@ class SeedTagViewModel : ViewModel() {
                     val info = r.tagInfo
                     if (r.tagText == effect.text && info != null) verifyResult = r.copy(tagInfo = info.copy(protection = effect.protection))
                 }
+                is TagEffect.MadeReadOnly -> verifyResult?.let { r ->
+                    val info = r.tagInfo
+                    if (r.tagText == effect.text && info != null) {
+                        verifyResult = r.copy(
+                            tagInfo = info.copy(readOnly = true, settingsLocked = info.settingsLocked || (effect.frozen && info.identity != null)),
+                        )
+                    }
+                }
                 TagEffect.BackupWritten -> {
                     // A Verify or Restore from before this backup describes another tag, or compared
                     // with an older backup: clear it, and a password typed there.

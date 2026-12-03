@@ -290,6 +290,9 @@ class TagFlowTest {
         assertEquals(listOf(TagNotice.Locked(checked = true)), locked.notices)
         assertEquals(Haptic.Success, locked.buzzes.last())
         assertEquals(listOf(TagNotice.AlreadyReadOnly(false)), opened.lock().tap(TagResult.AlreadyReadOnly(false)).notices)
+        // Verify's result about this tag says read-only from then on.
+        assertTrue(TagEffect.MadeReadOnly(text, frozen = true) in locked.effects)
+        assertTrue(TagEffect.MadeReadOnly(text, frozen = false) in opened.lock().tap(TagResult.AlreadyReadOnly(false)).effects)
         // A tag this phone can't make read-only: said once, and the scan ends (holding it again wouldn't help).
         val cant = opened.lock().tap(TagResult.CantMakeReadOnly)
         assertEquals(listOf(TagNotice.CantMakeReadOnly), cant.notices)

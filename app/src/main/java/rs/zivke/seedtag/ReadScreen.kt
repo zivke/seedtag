@@ -137,26 +137,41 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 SecondaryButton(COPY_BUTTON, vm::copyBackup)
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionLabel("Make it read-only")
-                Text(
-                    "Once you're sure, you can make the tag read-only. That's permanent: its data can never be rewritten or " +
-                        "erased. " +
-                        if (info?.identity != null) {
-                            "On this tag SeedTag also freezes its settings, so nobody can put a password on it either, and " +
-                                "it reads all of it back. Keep other backups."
-                        } else {
-                            "It doesn't stop someone who gets hold of the tag from locking it against reading with a " +
-                                "password of their own, so keep it where strangers can't reach it, and keep other backups."
-                        },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (protection == null || protection == Protection.Off) LockButton(vm)
-                else Text(
-                    "The tag has a write password: remove it first, then make the tag read-only.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                SectionLabel(if (info?.readOnly == true) "Read-only" else "Make it read-only")
+                if (info?.readOnly == true) {
+                    Text(
+                        "This tag is read-only already: its data can never be rewritten or erased." +
+                            if (info.identity != null) {
+                                " If making it read-only was cut short, part of it may still be missing (its settings, say): " +
+                                    "Make tag read-only checks every part and finishes what's missing."
+                            } else {
+                                ""
+                            },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (info.identity != null && info.protection == Protection.Off) LockButton(vm)
+                } else {
+                    Text(
+                        "Once you're sure, you can make the tag read-only. That's permanent: its data can never be rewritten or " +
+                            "erased. " +
+                            if (info?.identity != null) {
+                                "On this tag SeedTag also freezes its settings, so nobody can put a password on it either, and " +
+                                    "it reads all of it back. Keep other backups."
+                            } else {
+                                "It doesn't stop someone who gets hold of the tag from locking it against reading with a " +
+                                    "password of their own, so keep it where strangers can't reach it, and keep other backups."
+                            },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (protection == null || protection == Protection.Off) LockButton(vm)
+                    else Text(
+                        "The tag has a write password: remove it first, then make the tag read-only.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
         CloseSection(vm)
@@ -166,9 +181,10 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
 internal const val NOT_PROTECTABLE =
     "Not possible: SeedTag can give one only to an NTAG213, NTAG215 or NTAG216, or an NTAG21x lookalike that works like one"
 
-/** Verify's lines about the chip: which it is, and its write password. */
+/** Verify's lines about the chip: which it is, whether it's read-only, and its write password. */
 private fun chipFacts(info: TagInfo): List<Fact> {
-    val id = info.identity ?: return listOf(Fact("Chip", NOT_PROTECTABLE))
+    val readOnly = Fact("Read-only", "Yes: no phone can rewrite or erase it", Tone.Success)
+    val id = info.identity ?: return listOfNotNull(Fact("Chip", NOT_PROTECTABLE), readOnly.takeIf { info.readOnly })
     return buildList {
         add(
             when {
@@ -176,9 +192,12 @@ private fun chipFacts(info: TagInfo): List<Fact> {
                 else -> Fact("Chip", "NTAG21x lookalike, not made by NXP: not officially supported", Tone.Caution)
             },
         )
+        if (info.readOnly) add(readOnly)
         add(
             when (info.protection) {
-                Protection.Off -> Fact("Write password", "Off: any phone can rewrite or erase the tag")
+                Protection.Off ->
+                    if (info.readOnly) Fact("Write password", "Off, and not needed: the tag is read-only")
+                    else Fact("Write password", "Off: any phone can rewrite or erase the tag")
                 Protection.Write -> Fact("Write password", "On: writing needs it, reading doesn't", Tone.Success)
                 Protection.ReadWrite -> Fact("Write password", "On for reading too. SeedTag never sets that: another app did", Tone.Caution)
             },
@@ -198,7 +217,14 @@ private fun WritePasswordSection(vm: SeedTagViewModel, info: TagInfo) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionLabel("Write password")
         when (info.protection) {
-            Protection.Off -> {
+            Protection.Off -> if (info.readOnly) {
+                Text(
+                    "The tag is read-only, so it doesn't need one: no phone can rewrite or erase it, with or without a " +
+                        "password.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
                 Text(
                     "SeedTag can give the tag a write password, made from your backup's password. Then no phone can rewrite " +
                         "or erase it, or make it read-only, without that password; reading stays open to any phone. Unlike " +

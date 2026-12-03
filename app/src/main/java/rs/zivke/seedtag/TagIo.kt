@@ -683,16 +683,18 @@ object TagIo {
      * raw I/O. Never fails the read: a tag that moved away by now just has no info ([TagInfo] of null).
      */
     private fun tagInfo(tag: Tag, ndef: Ndef): TagInfo {
-        val raw = Type2Raw.of(tag) ?: return TagInfo(null)
+        // Read first, with the NDEF connection still open: from the capability container, already read.
+        val readOnly = !ndef.isWritable
+        val raw = Type2Raw.of(tag) ?: return TagInfo(null, readOnly = readOnly)
         ndef.close()
         return try {
             raw.use {
                 it.connect()
-                val state = ntagState(it, askVersion = true) ?: return TagInfo(null)
-                state.info
+                val state = ntagState(it, askVersion = true) ?: return TagInfo(null, readOnly = readOnly)
+                state.info.copy(readOnly = readOnly)
             }
         } catch (e: Exception) {
-            TagInfo(null)
+            TagInfo(null, readOnly = readOnly)
         }
     }
 

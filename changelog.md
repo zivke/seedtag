@@ -316,6 +316,10 @@ All notable user-visible changes to SeedTag. The format follows
   the pager and runs from any folder of the clone.
 
 ### Fixed
+- Verify no longer says "Write password: Off: any phone can rewrite or erase the tag" for a read-only tag. It now
+  says whether the tag is read-only (*Read-only: Yes*), that a write password isn't needed then, and the
+  *Read-only* section says it already is (on an NTAG, Make tag read-only still checks every part and finishes what's
+  missing). It updates when Make tag read-only is done on that screen.
 - An erase cut short on a MIFARE Classic (or another tag whose memory SeedTag can't read directly) can be finished:
   tapping the same tag again no longer says "This isn't the tag you scanned" when it's left empty or with damaged
   data. And Erase's scan shows a tag with damaged NDEF data as *Damaged data*, which can be erased, instead of an
