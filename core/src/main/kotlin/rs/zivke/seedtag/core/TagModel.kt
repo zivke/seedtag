@@ -115,7 +115,8 @@ enum class TagContent {
  * [text]: the first Text record (for a backup, the Base64 blob: not secret, anyone can read it from
  * the tag), so the password check needs no second scan. [target]: the tag and content an erase is
  * bound to, null if it can't be erased. [protected]: it has a write password SeedTag set, so it can't
- * be erased until that's removed ([target] is null then).
+ * be erased until that's removed ([target] is null then). [malformed]: its NDEF data can't be parsed, e.g. after
+ * a write or erase cut short ([content] is [TagContent.Other]); erasing is what fixes it.
  */
 data class EraseCheck(
     val supported: Boolean,
@@ -126,6 +127,7 @@ data class EraseCheck(
     val text: String?,
     val target: OverwriteTarget?,
     val protected: Boolean = false,
+    val malformed: Boolean = false,
 )
 
 /**

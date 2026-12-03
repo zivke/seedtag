@@ -308,6 +308,10 @@ All notable user-visible changes to SeedTag. The format follows
   the pager and runs from any folder of the clone.
 
 ### Fixed
+- An erase cut short on a MIFARE Classic (or another tag whose memory SeedTag can't read directly) can be finished:
+  tapping the same tag again no longer says "This isn't the tag you scanned" when it's left empty or with damaged
+  data. And Erase's scan shows a tag with damaged NDEF data as *Damaged data*, which can be erased, instead of an
+  error.
 - With the largest font size, a dialog's text no longer gets cut off: it scrolls, with the same fade and ↓ button as
   a screen that goes on below.
 - A MIFARE Classic tag that holds data but that Android failed to read as NDEF on one tap is no longer called blank

@@ -198,14 +198,17 @@ object TagIo {
          * [chip]: which chip it is and its write protection ([chipInfo]), null if that couldn't be checked.
          * [protected]: it has a write password in force (an NTAG21x's AUTH0 on).
          */
+        /** [malformed]: its NDEF data couldn't be parsed ([msg] is null then); only when [probe] was asked to say so. */
         class Formatted(
             val msg: NdefMessage?, val writable: Boolean, val maxSize: Int, val canMakeReadOnly: Boolean, val chip: TagInfo?,
+            val malformed: Boolean = false,
         ) : Probe {
             val protected: Boolean get() = chip?.identity != null && chip.protection != Protection.Off
         }
     }
 
-    private fun probe(tag: Tag): Probe {
+    /** [tolerateMalformed]: malformed NDEF data is [Probe.Formatted.malformed] rather than an error (Erase). */
+    private fun probe(tag: Tag, tolerateMalformed: Boolean = false): Probe {
         val ndef = Ndef.get(tag) ?: return when {
             // Not formattable either: unsupported, unless its memory says it's formatted after all (a MIFARE Classic
             // whose NDEF check at discovery failed may come without both). A failed check counts as unsupported here.
@@ -217,14 +220,21 @@ object TagIo {
         }
         ndef.use {
             it.connect()
-            val msg = readMessage(it)
+            var malformed = false
+            val msg = try {
+                readMessage(it)
+            } catch (e: FormatException) {
+                if (!tolerateMalformed) throw e
+                malformed = true
+                null
+            }
             // A read that failed looks like an empty tag: don't call a tag empty that may hold a backup.
-            if (msg == null && type2HoldsData(tag, it)) return Probe.NotRead
+            if (msg == null && !malformed && type2HoldsData(tag, it)) return Probe.NotRead
             val writable = it.isWritable
             val canMakeReadOnly = it.canMakeReadOnly()
             // Last, as it may end the chip's session (GET_VERSION): everything NDEF is read by now.
             val chip = if (writable) chipInfo(tag, it) else TagInfo(null)
-            return Probe.Formatted(msg, writable, it.maxSize, canMakeReadOnly, chip)
+            return Probe.Formatted(msg, writable, it.maxSize, canMakeReadOnly, chip, malformed)
         }
     }
 
@@ -252,19 +262,23 @@ object TagIo {
 
     private fun isEmpty(msg: NdefMessage) = msg.records.all { r -> r.tnf == NdefRecord.TNF_EMPTY }
 
-    private fun inspect(tag: Tag): TagResult = when (val p = probe(tag)) {
+    private fun inspect(tag: Tag): TagResult = when (val p = probe(tag, tolerateMalformed = true)) {
         Probe.NotRead -> TagResult.Failed(NOT_READ)
         Probe.Unsupported, Probe.Blank -> TagResult.Inspected(
             EraseCheck(p == Probe.Blank, ndef = false, writable = false, TagContent.Empty, null, null, null),
         )
-        is Probe.Formatted -> TagResult.Inspected(
-            EraseCheck(
-                true, ndef = true, writable = p.writable, content = contentOf(p.msg), capacity = p.maxSize,
-                text = runCatching { firstText(p.msg) }.getOrNull(),
-                target = if (p.writable && !p.protected) OverwriteTarget(tag.id ?: ByteArray(0), p.msg?.toByteArray() ?: ByteArray(0)) else null,
-                protected = p.protected,
-            ),
-        )
+        is Probe.Formatted -> {
+            val target = OverwriteTarget(tag.id ?: ByteArray(0), p.msg?.toByteArray() ?: ByteArray(0))
+            TagResult.Inspected(
+                EraseCheck(
+                    true, ndef = true, writable = p.writable, content = if (p.malformed) TagContent.Other else contentOf(p.msg),
+                    capacity = p.maxSize, text = p.msg?.let { m -> runCatching { firstText(m) }.getOrNull() },
+                    // Damaged data can't tell one tag from another: only a tag with a fixed UID can be erased then.
+                    target = target.takeIf { p.writable && !p.protected && (!p.malformed || it.isSameTag(tag.id)) },
+                    protected = p.protected, malformed = p.malformed,
+                ),
+            )
+        }
     }
 
     /**
@@ -277,14 +291,22 @@ object TagIo {
         val ndef = Ndef.get(tag) ?: return TagResult.Failed(NOT_READ)
         ndef.use {
             it.connect()
-            val current = readMessage(it)
-            val rawLength = if (current == null) type2NdefLength(tag, it) else null
+            // Malformed: an erase cut short in the middle of the zero fill can leave that (a MIFARE Classic does).
+            var malformed = false
+            val current = try {
+                readMessage(it)
+            } catch (e: FormatException) {
+                malformed = true
+                null
+            }
+            val rawLength = if (current == null && !malformed) type2NdefLength(tag, it) else null
             if (current == null && (rawLength ?: 0) > 0) return TagResult.Failed(NOT_READ)
             // Only the tag that was scanned, with what it held then. A tag already holding the zeros
             // is one whose erase was interrupted: it holds nothing any more, so it may be finished. So is
-            // this very tag (a fixed UID) holding no message at all, raw length 0 on a Type 2 tag: the zero
-            // fill was cut short after its length was set to 0 (board B20).
-            val interrupted = current == null && rawLength == 0 && target.isSameTag(tag.id)
+            // this very tag (a fixed UID) holding no message at all (raw length 0 on a Type 2 tag: the zero
+            // fill was cut short after its length was set to 0, board B20), or malformed data: on a tag
+            // whose raw memory SeedTag can't read (MIFARE Classic), that's all an interrupted erase shows.
+            val interrupted = current == null && (rawLength ?: 0) == 0 && target.isSameTag(tag.id)
             if (!target.matches(tag.id, current?.toByteArray()) && !(current != null && isFiller(current)) && !interrupted) {
                 return TagResult.Failed(
                     "This isn't the tag you scanned, or what it holds has changed since. Nothing was changed. Cancel and scan it again.",

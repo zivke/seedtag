@@ -125,6 +125,15 @@ private fun EraseCheckResult(c: EraseCheck, verified: VerifyResult?) {
             "This version can't read it, so it can't check its password. Erasing destroys it for good: make sure it isn't " +
                 "your only copy of the seed.",
         )
+        c.malformed && c.target == null -> Triple(
+            Tone.Caution, "Damaged data",
+            "Its data can't be read, e.g. after a write or erase was cut short. This tag changes its ID on every tap, so " +
+                "SeedTag can't be sure it's the same tag when you erase it.",
+        )
+        c.malformed -> Triple(
+            Tone.Caution, "Damaged data",
+            "Its data can't be read, e.g. after a write or erase was cut short. Erasing replaces it with nothing.",
+        )
         c.content == TagContent.Other -> Triple(Tone.Info, "Other data", "Not a SeedTag backup. Erasing replaces it with nothing.")
         else -> Triple(
             Tone.Info, "Empty",
