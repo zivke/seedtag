@@ -308,6 +308,8 @@ All notable user-visible changes to SeedTag. The format follows
   the pager and runs from any folder of the clone.
 
 ### Fixed
+- With the largest font size, a dialog's text no longer gets cut off: it scrolls, with the same fade and ↓ button as
+  a screen that goes on below.
 - A MIFARE Classic tag that holds data but that Android failed to read as NDEF on one tap is no longer called blank
   ("Nothing to erase" on Erase; formatted again without asking on Back up): its application directory is checked,
   and a formatted tag is "couldn't be read, try again".

@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
@@ -105,10 +106,43 @@ private fun TagWorking(step: TagStep) {
     )
 }
 
+/**
+ * Every dialog: Material's AlertDialog, with a [text] that scrolls. Material's only shrinks it, so with a large font
+ * the end of it was cut off (board H1). The fade and ↓ of a screen that goes on show that there's more.
+ */
+@Composable
+private fun SeedTagDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: (@Composable () -> Unit)? = null,
+    icon: (@Composable () -> Unit)? = null,
+    title: (@Composable () -> Unit)? = null,
+    text: (@Composable () -> Unit)? = null,
+    properties: DialogProperties = DialogProperties(),
+) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = confirmButton,
+        dismissButton = dismissButton,
+        icon = icon,
+        title = title,
+        text = text?.let { body ->
+            {
+                val scroll = rememberScrollState()
+                Box {
+                    Column(Modifier.verticalScroll(scroll)) { body() }
+                    ScrollHints(scroll, AlertDialogDefaults.containerColor)
+                }
+            }
+        },
+        properties = properties,
+    )
+}
+
 @Composable
 internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (SettingsPage) -> Unit, close: () -> Unit) {
     vm.busy?.let { msg ->
-        AlertDialog(
+        SeedTagDialog(
             onDismissRequest = {},
             properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
             confirmButton = {},
@@ -135,7 +169,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             if (working?.writes == true) { delay(STUCK_MS); stuck = true }
         }
         val writing = working?.writes == true && !stuck
-        AlertDialog(
+        SeedTagDialog(
             onDismissRequest = { if (!writing) vm.cancelScan() },
             properties = DialogProperties(dismissOnClickOutside = false),
             title = {
@@ -175,7 +209,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
 
     when (val d = vm.dialog) {
         null -> Unit
-        is Dialog.Error -> AlertDialog(
+        is Dialog.Error -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { WarningIcon() },
             title = { Text("Something went wrong") },
@@ -185,17 +219,17 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             },
             confirmButton = { TextButton(onClick = { vm.dialog = null }) { Text("OK") } },
         )
-        is Dialog.WrongPassword -> AlertDialog(
+        is Dialog.WrongPassword -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { WarningIcon() },
             title = { Text("This password doesn't open the tag") },
             text = {
                 GuardDialogWindow()
-                Text(wrongPasswordText(d), modifier = Modifier.verticalScroll(rememberScrollState()))
+                Text(wrongPasswordText(d))
             },
             confirmButton = { TextButton(onClick = { vm.dialog = null }) { Text("OK") } },
         )
-        is Dialog.Info -> AlertDialog(
+        is Dialog.Info -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             title = { Text(d.title) },
             text = {
@@ -204,7 +238,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             },
             confirmButton = { TextButton(onClick = { vm.dialog = null }) { Text("OK") } },
         )
-        is Dialog.ConfirmOverwrite -> AlertDialog(
+        is Dialog.ConfirmOverwrite -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { WarningIcon() },
             title = { Text("Tag is not empty") },
@@ -218,7 +252,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             confirmButton = { TextButton(onClick = vm::confirmOverwrite) { DangerText("Overwrite") } },
             dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text("Cancel") } },
         )
-        is Dialog.ConfirmWeakPassword -> AlertDialog(
+        is Dialog.ConfirmWeakPassword -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { WarningIcon() },
             title = { Text(if (d.weak) "Weak password" else "Use your own password?") },
@@ -258,7 +292,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             confirmButton = { TextButton(onClick = vm::confirmWeakPassword) { DangerText("Write anyway") } },
             dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text("Change password") } },
         )
-        is Dialog.ConfirmNewPassphrase -> AlertDialog(
+        is Dialog.ConfirmNewPassphrase -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { WarningIcon() },
             title = { Text("Replace the password?") },
@@ -276,7 +310,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             confirmButton = { TextButton(onClick = vm::confirmNewPassphrase) { DangerText("Replace") } },
             dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text("Keep it") } },
         )
-        is Dialog.CopyWritten -> AlertDialog(
+        is Dialog.CopyWritten -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             title = { Text("Copy written") },
             text = {
@@ -298,7 +332,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 { TextButton(onClick = { vm.clearCopyRest(d.text) }) { Text("Clear old data") } }
             } else null,
         )
-        Dialog.ConfirmOwnPassword -> AlertDialog(
+        Dialog.ConfirmOwnPassword -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { WarningIcon() },
             title = { Text("Type your own password?") },
@@ -313,7 +347,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             confirmButton = { TextButton(onClick = vm::confirmOwnPassword) { DangerText("Clear it") } },
             dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text("Keep the passphrase") } },
         )
-        is Dialog.ConfirmBack -> AlertDialog(
+        is Dialog.ConfirmBack -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { WarningIcon() },
             title = { Text(if (d.toReview) "Clear the password?" else "Leave SeedTag?") },
@@ -335,7 +369,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             },
             dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text("Stay") } },
         )
-        Dialog.ConfirmClose -> AlertDialog(
+        Dialog.ConfirmClose -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             title = { Text("Close SeedTag?") },
             text = {
@@ -373,7 +407,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
         )
         is Dialog.ConfirmLink -> {
             val uri = LocalUriHandler.current
-            AlertDialog(
+            SeedTagDialog(
                 onDismissRequest = { vm.dialog = null },
                 icon = { WarningIcon() },
                 title = { Text("Leave SeedTag?") },
@@ -392,7 +426,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text("Stay") } },
             )
         }
-        is Dialog.ConfirmSettings -> AlertDialog(
+        is Dialog.ConfirmSettings -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { WarningIcon() },
             title = { Text("Leave SeedTag?") },
@@ -415,7 +449,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             },
             dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text("Stay") } },
         )
-        is Dialog.ConfirmClearWords -> AlertDialog(
+        is Dialog.ConfirmClearWords -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { WarningIcon() },
             title = { Text(if (d.count == 1) "Clear the word?" else "Clear all ${d.count} words?") },
@@ -429,7 +463,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             confirmButton = { TextButton(onClick = vm::confirmClearWords) { DangerText("Clear words") } },
             dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text(if (d.count == 1) "Keep it" else "Keep them") } },
         )
-        is Dialog.ConfirmTab -> AlertDialog(
+        is Dialog.ConfirmTab -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { WarningIcon() },
             title = {
@@ -464,7 +498,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             confirmButton = { TextButton(onClick = { vm.confirmTab(d.to) }) { DangerText("Clear and switch") } },
             dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text("Stay") } },
         )
-        Dialog.StillThere -> AlertDialog(
+        Dialog.StillThere -> SeedTagDialog(
             onDismissRequest = vm::stillThere,
             title = { Text("Still there?") },
             text = {
@@ -477,7 +511,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             confirmButton = { TextButton(onClick = vm::stillThere) { Text("Keep") } },
             dismissButton = { TextButton(onClick = vm::wipeAll) { Text("Clear now") } },
         )
-        is Dialog.ConfirmErase -> AlertDialog(
+        is Dialog.ConfirmErase -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { WarningIcon() },
             title = { Text(if (d.content == TagContent.Backup || d.content == TagContent.NewerBackup) "Erase this backup?" else "Erase this tag?") },
@@ -500,7 +534,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             confirmButton = { TextButton(onClick = vm::confirmErase) { DangerText("Erase") } },
             dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text("Cancel") } },
         )
-        is Dialog.ConfirmLock -> AlertDialog(
+        is Dialog.ConfirmLock -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { WarningIcon() },
             title = { Text(if (d.lookalike) "Not officially supported" else "Make tag read-only?") },
@@ -533,7 +567,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             },
             dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text("Cancel") } },
         )
-        is Dialog.ConfirmProtect -> AlertDialog(
+        is Dialog.ConfirmProtect -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { if (d.otherMaker) WarningIcon() },
             title = {

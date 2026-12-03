@@ -326,12 +326,11 @@ internal fun StepScreen(
 }
 
 /**
- * Shows that a screen goes on beyond what's visible, e.g. above a keyboard: a fade at the edge with
- * more content, and at the bottom a ↓ button that scrolls most of a screen further.
+ * Shows that a screen (or a dialog's text, on [bg]) goes on beyond what's visible, e.g. above a keyboard: a fade at
+ * the edge with more content, and at the bottom a ↓ button that scrolls most of a screen further.
  */
 @Composable
-private fun BoxScope.ScrollHints(scroll: ScrollState) {
-    val bg = MaterialTheme.colorScheme.background
+internal fun BoxScope.ScrollHints(scroll: ScrollState, bg: Color = MaterialTheme.colorScheme.background) {
     val scope = rememberCoroutineScope()
     AnimatedVisibility(scroll.canScrollBackward, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
         Box(Modifier.fillMaxWidth().height(16.dp).background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0f)))))
