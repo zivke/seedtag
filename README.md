@@ -528,15 +528,18 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
    scan), shows the seed ID and whether it's the backup from this session, so you know it's the one you mean.
    Or **Erase without checking**. Either way it asks, then you hold the same tag to the phone again: another tag,
    or this one with different content, is refused. If the tag moves away while it's being overwritten, tap the
-   same tag again to finish: on a Type 2 tag with a fixed UID the app can tell it's the same tag even though what
-   it held is already partly gone (elsewhere, Cancel and scan it again). Erasing first overwrites the tag's whole NDEF area with zeros
+   same tag again to finish: on a tag with a fixed UID the app can tell it's the same tag even though what it held
+   is already partly gone or left damaged (on a tag whose UID changes with every tap, Cancel and scan it again). A
+   scan shows a tag with damaged data as *Damaged data*, which can be erased. Erasing first overwrites the tag's whole NDEF area with zeros
    and reads that back, then leaves the tag empty. Writing an empty message alone wouldn't do: on NTAG and MIFARE
    Ultralight tags it only rewrites the first few bytes, and the rest of the old ciphertext stays in the chip,
    readable by any app that reads its memory directly. On Type 2 tags the app then also reads the data area page by
    page, zeroes anything left after the empty message, and checks that it's all zeros; *Tag erased* says whether
    that check was done. On Type 4 and Type 5 tags, what the app checks is the NDEF area as Android reports it: on
    those, and on chips that move data around internally, it can't see whether old copies remain elsewhere in the
-   memory.
+   memory. A Type 2 tag that's set up for NFC data but holds no NDEF message at all, which Android can't use, gets
+   *Prepare this tag?* on Back up's and Erase's scan: SeedTag writes an empty message (three bytes where its data
+   ends) and reads it back, then you scan it again.
    **Erasing clears only the tag.** If someone copied the backup from it earlier (any phone can do that in a
    second), they still have their copy, and they can open it if they know or guess your password. So if you think
    the tag may have been copied and your password may be known or isn't strong, erasing doesn't protect you: move

@@ -60,6 +60,7 @@ object TagIo {
             TagRequest.Inspect -> inspect(tag)
             is TagRequest.Erase -> erase(tag, request.target, report)
             is TagRequest.ClearRest -> clearRestOf(tag, request.expected)
+            is TagRequest.Prepare -> prepare(tag, request.uid)
             is TagRequest.Protect -> protect(tag, request, report)
             is TagRequest.Unprotect -> unprotect(tag, request, report)
         }
@@ -87,6 +88,7 @@ object TagIo {
         is TagRequest.Lock -> TagStep(CHECKING, 1, LOCK_STEPS, writes = true)
         is TagRequest.Erase -> TagStep(CHECKING, 1, ERASE_STEPS, writes = true)
         is TagRequest.ClearRest -> TagStep(CLEARING, writes = true)
+        is TagRequest.Prepare -> TagStep("Preparing the tag", writes = true)
         is TagRequest.Protect -> TagStep(CHECKING, 1, PROTECT_STEPS, writes = true)
         is TagRequest.Unprotect -> TagStep(CHECKING, 1, PROTECT_STEPS, writes = true)
     }
@@ -194,6 +196,8 @@ object TagIo {
         data object Unsupported : Probe
         /** Never formatted. */
         data object Blank : Probe
+        /** A Type 2 tag set up for NDEF (capability container E1h) with no NDEF message in its data area (board B20e). */
+        data object NoNdefData : Probe
         /**
          * [chip]: which chip it is and its write protection ([chipInfo]), null if that couldn't be checked.
          * [protected]: it has a write password in force (an NTAG21x's AUTH0 on).
@@ -214,8 +218,9 @@ object TagIo {
             // whose NDEF check at discovery failed may come without both). A failed check counts as unsupported here.
             NdefFormatable.get(tag) == null ->
                 if (runCatching { looksNdefFormatted(tag) }.getOrDefault(false)) Probe.NotRead else Probe.Unsupported
-            // Android offers no Ndef for a formatted tag read too quickly: not blank, just not read.
-            looksNdefFormatted(tag) -> Probe.NotRead
+            // Android offers no Ndef for a formatted tag read too quickly: not blank, just not read. Unless its
+            // memory shows why: set up for NDEF, but without an NDEF message, which Android never takes as NDEF.
+            looksNdefFormatted(tag) -> if (runCatching { type2PreparePosition(tag) }.getOrNull() != null) Probe.NoNdefData else Probe.NotRead
             else -> Probe.Blank
         }
         ndef.use {
@@ -243,6 +248,7 @@ object TagIo {
         val classic = MifareClassic::class.java.name in tag.techList
         return when (val p = probe(tag)) {
             Probe.NotRead -> TagResult.Failed(NOT_READ)
+            Probe.NoNdefData -> TagResult.NoNdefData(tag.id ?: ByteArray(0))
             Probe.Unsupported -> TagResult.Checked(TagCheck(supported = false, ndef = false, capacity = null))
             Probe.Blank -> {
                 val capacity = blankCapacity(tag)
@@ -264,6 +270,7 @@ object TagIo {
 
     private fun inspect(tag: Tag): TagResult = when (val p = probe(tag, tolerateMalformed = true)) {
         Probe.NotRead -> TagResult.Failed(NOT_READ)
+        Probe.NoNdefData -> TagResult.NoNdefData(tag.id ?: ByteArray(0))
         Probe.Unsupported, Probe.Blank -> TagResult.Inspected(
             EraseCheck(p == Probe.Blank, ndef = false, writable = false, TagContent.Empty, null, null, null),
         )
@@ -1166,6 +1173,49 @@ object TagIo {
             return cc0 == 0xE1 || cc0 == 0xE2
         }
         return false
+    }
+
+    /**
+     * Where an empty NDEF message would go on a Type 2 tag set up for NDEF that holds none ([Type2Tlv.preparePosition],
+     * as an offset into the data area), null if that isn't such a tag. Reads only.
+     */
+    private fun type2PreparePosition(tag: Tag): Int? {
+        Type2Raw.of(tag)?.use {
+            it.connect()
+            val cc = it.read(3)
+            if ((cc[0].toInt() and 0xFF) != 0xE1) return null
+            return Type2Tlv.preparePosition(readDataArea(it, (cc[2].toInt() and 0xFF) * 8))
+        }
+        return null
+    }
+
+    /**
+     * [TagRequest.Prepare]: on the tag with [uid], if it's still set up for NDEF without an NDEF message, write
+     * `03 00 FE` (an empty NDEF TLV and the terminator) where its TLVs end, only in its data area, and read it back.
+     */
+    private fun prepare(tag: Tag, uid: ByteArray): TagResult {
+        if (!(tag.id ?: ByteArray(0)).contentEquals(uid)) {
+            return TagResult.Failed("This isn't the tag you scanned. Nothing was changed. Cancel and scan it again.")
+        }
+        val raw = Type2Raw.of(tag) ?: return TagResult.Failed(NOT_READ)
+        raw.use {
+            it.connect()
+            val cc = it.read(3)
+            if ((cc[0].toInt() and 0xFF) != 0xE1) return TagResult.Failed(NOT_READ)
+            val size = (cc[2].toInt() and 0xFF) * 8
+            val data = readDataArea(it, size)
+            val at = Type2Tlv.preparePosition(data)
+                ?: return TagResult.Failed("This tag doesn't need it any more: it holds NDEF data, or something SeedTag leaves alone. Nothing was changed.")
+            val wanted = data.copyOf()
+            byteArrayOf(0x03, 0x00, 0xFE.toByte()).copyInto(wanted, at)
+            // Only the pages the three bytes touch, each read first: the rest of each page stays as it was.
+            for (page in at / 4..(at + 2) / 4) {
+                it.write(Type2Memory.FIRST_DATA_PAGE + page, wanted.copyOfRange(page * 4, page * 4 + 4))
+            }
+            val back = readDataArea(it, size)
+            return if (back.contentEquals(wanted)) TagResult.Prepared
+            else TagResult.Failed("The tag didn't take it: what it holds now isn't what was written. It may be read-only. Use another tag.")
+        }
     }
 
     /** UIDs (not secret) of blank tags that didn't answer the size probe: they're formatted without one. */

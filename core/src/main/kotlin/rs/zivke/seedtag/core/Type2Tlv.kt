@@ -11,6 +11,7 @@ package rs.zivke.seedtag.core
 object Type2Tlv {
     private const val NULL = 0x00
     private const val LOCK_CONTROL = 0x01
+    private const val MEMORY_CONTROL = 0x02
     private const val NDEF = 0x03
     private const val TERMINATOR = 0xFE
 
@@ -70,6 +71,36 @@ object Type2Tlv {
             i += header + length
         }
         return null
+    }
+
+    /**
+     * Where the TLVs in [data] (the bytes from page 4 on) end without any NDEF TLV: the index of the terminator, or
+     * of the first byte after the NULL, Lock Control and Memory Control TLVs if all the rest is zero (no terminator
+     * at all). There an empty NDEF TLV, `03 00 FE`, makes the tag usable again ([TagRequest.Prepare]). Null if
+     * there's an NDEF TLV, any other TLV, a length running past [data], or fewer than three bytes left there.
+     */
+    fun preparePosition(data: ByteArray): Int? {
+        var i = 0
+        while (i < data.size) {
+            val type = data[i].toInt() and 0xFF
+            if (type == NULL) {
+                if (data.copyOfRange(i, data.size).all { it.toInt() == 0 }) break
+                i++; continue
+            }
+            if (type == TERMINATOR) break
+            if (type != LOCK_CONTROL && type != MEMORY_CONTROL) return null
+            if (i + 1 >= data.size) return null
+            var length = data[i + 1].toInt() and 0xFF
+            var header = 2
+            if (length == 0xFF) {
+                if (i + 3 >= data.size) return null
+                length = (data[i + 2].toInt() and 0xFF shl 8) or (data[i + 3].toInt() and 0xFF)
+                header = 4
+            }
+            if (i + header + length > data.size) return null
+            i += header + length
+        }
+        return i.takeIf { it + 3 <= data.size }
     }
 
     /**

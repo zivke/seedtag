@@ -296,6 +296,21 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             confirmButton = { TextButton(onClick = vm::confirmOverwrite) { DangerText("Overwrite") } },
             dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text("Cancel") } },
         )
+        Dialog.ConfirmPrepare -> SeedTagDialog(
+            onDismissRequest = { vm.dialog = null },
+            title = { Text("Prepare this tag?") },
+            text = {
+                GuardDialogWindow()
+                Text(
+                    "This tag is set up for NFC data but holds no NDEF message, not even an empty one, so Android can't " +
+                        "read or write it. That happens when another app or a write cut short left it that way. No " +
+                        "app can read a backup from it as it is.\n\nSeedTag can write an empty message to it (three bytes where its data " +
+                        "ends; nothing else changes), then you scan it again. Hold the same tag to the phone.",
+                )
+            },
+            confirmButton = { TextButton(onClick = vm::confirmPrepare) { Text("Prepare it") } },
+            dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text("Cancel") } },
+        )
         is Dialog.ConfirmWeakPassword -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { WarningIcon() },

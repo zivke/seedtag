@@ -499,4 +499,29 @@ class TagFlowTest {
         assertNull(wiped.pending)
         assertNull(wiped.toWrite)
     }
+
+    /** Board B20e: a tag set up for NDEF without an NDEF message is offered a prepare, then scanned again. */
+    @Test
+    fun aTagWithoutNdefDataCanBePrepared() {
+        val uid = byteArrayOf(4, 1, 2, 3, 4, 5, 6)
+        for (start in listOf(TagFlow().scanToCheck(), TagFlow().scanToErase())) {
+            val asked = start.tap(TagResult.NoNdefData(uid))
+            assertEquals(listOf(TagNotice.ConfirmPrepare), asked.notices)
+            assertNull(asked.flow.pending)
+            assertNull(asked.flow.prompt)
+            val armed = asked.flow.prepare()
+            val request = armed.flow.pending!!.request as TagRequest.Prepare
+            assertSame(uid, request.uid)
+            assertEquals(Purpose.Prepare, armed.flow.pending!!.purpose)
+            assertNull(armed.flow.prepareTarget) // asked once
+            val done = armed.tap(TagResult.Prepared)
+            assertEquals(listOf(TagNotice.Prepared), done.notices)
+            assertEquals(Haptic.Success, done.buzzes.last())
+            assertNull(done.flow.pending)
+        }
+        // Nothing asked: nothing to prepare. Wiped: forgotten.
+        assertNull(TagFlow().prepare().flow.pending)
+        assertNull(TagFlow().scanToCheck().tap(TagResult.NoNdefData(uid)).flow.wiped().flow.prepareTarget)
+    }
 }
+

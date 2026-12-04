@@ -30,6 +30,12 @@ sealed interface TagRequest {
     /** Finish [Rest.Interrupted]: clear the old data after the backup, if the tag holds exactly [expected]. */
     data class ClearRest(val expected: String) : TagRequest
     /**
+     * Write an empty NDEF message to the Type 2 tag with [uid], where its data area's TLVs end: it's set up for NDEF
+     * (capability container E1h) but holds no NDEF message, which Android can't use (board B20e). Only while that's
+     * still so; nothing else is written.
+     */
+    class Prepare(val uid: ByteArray) : TagRequest
+    /**
      * Give the tag its write password ([TagKey]), only if it holds exactly [expected], one [stage] per tap.
      * [secret] is the view model's array (it zeroes it); tag I/O copies it for each use. [otherMaker]:
      * the user was warned that the chip isn't NXP's and went on; without it, such a chip only gets
@@ -207,6 +213,10 @@ sealed interface TagResult {
 
     /** Protect's first tap: the chip isn't NXP's ([NtagIdentity.genuine]); nothing was written, the user decides. */
     data class OtherMaker(val chip: NtagChip) : TagResult
+    /** Back up's or Erase's scan: set up for NDEF, but no NDEF message in its data area ([TagRequest.Prepare]). */
+    class NoNdefData(val uid: ByteArray) : TagResult
+    /** [TagRequest.Prepare] wrote the empty message and read it back. */
+    data object Prepared : TagResult
     /** Protect, [ProtectStage.Store] done: the password is on the chip, protection still off. */
     data object ProtectStored : TagResult
     /** Protect, [ProtectStage.SwitchOn] done: protection is on, not yet checked on a fresh tap. */

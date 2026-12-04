@@ -122,6 +122,8 @@ sealed interface Dialog {
      * (board B4). MainActivity does the closing; this only asks.
      */
     data object ConfirmClose : Dialog
+    /** A tag set up for NDEF without an NDEF message: prepare it ([TagNotice.ConfirmPrepare])? */
+    data object ConfirmPrepare : Dialog
     /** Opening Settings at [page] would leave the app, which drops what was entered or restored. */
     data class ConfirmSettings(val page: SettingsPage) : Dialog
     /** Opening [url] in the browser would leave the app too: the same question. */
@@ -883,6 +885,12 @@ class SeedTagViewModel : ViewModel() {
         dialog = Dialog.ConfirmProtect(identity.chip, otherMaker = !identity.genuine)
     }
 
+    /** *Prepare it* in [Dialog.ConfirmPrepare]. */
+    fun confirmPrepare() {
+        dialog = null
+        apply(flow.prepare())
+    }
+
     fun confirmProtect() {
         val d = dialog as? Dialog.ConfirmProtect
         dialog = null
@@ -998,6 +1006,11 @@ class SeedTagViewModel : ViewModel() {
             "Write password on, not checked",
             "The write password was switched on, but the scan ended before SeedTag could check that the tag refuses " +
                 "writes without it. Verify the tag and tap Protect from writes again to check it.",
+        )
+        TagNotice.ConfirmPrepare -> Dialog.ConfirmPrepare
+        TagNotice.Prepared -> Dialog.Info(
+            "Tag prepared",
+            "It holds an empty NDEF message now, so it can be used. Scan it again.",
         )
         TagNotice.Unprotected -> Dialog.Info(
             "Write password removed",

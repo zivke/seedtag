@@ -319,6 +319,9 @@ All notable user-visible changes to SeedTag. The format follows
   the pager and runs from any folder of the clone.
 
 ### Fixed
+- A tag set up for NFC data but holding no NDEF message (left that way by another app or a write cut short) no longer
+  gets "couldn't read the tag, try again" forever on Back up and Erase: SeedTag asks whether to prepare it (an empty
+  message, three bytes where its data ends, read back), then you scan it again.
 - Verify no longer says "Write password: Off: any phone can rewrite or erase the tag" for a read-only tag. It now
   says whether the tag is read-only (*Read-only: Yes*), that a write password isn't needed then, and the
   *Read-only* section says it already is (on an NTAG, Make tag read-only still checks every part and finishes what's

@@ -295,8 +295,13 @@ report's tests N1–N12, A1–A3, H1).
     `OverwriteTarget.isSameTag`, `TagIo.erase`; device row 7.92 (board N5) passed 2026-12-03 on an NTAG. Extended
     2026-12-03 to tags whose raw memory can't be read (MIFARE Classic) and to damaged data: row 7.112 passed 2026-12-03.
   - [x] (c) Wrap the final empty write.
-  - [ ] (d) Erasing an Empty-scanned tag takes two rounds on current AOSP.
-  - [ ] (e) Confirmed re-format for CC E1h without an NDEF TLV.
+  - [ ] (d) Erasing an Empty-scanned tag takes two rounds on current AOSP. 2026-12-04: nothing in the code explains
+    a second round (an Empty scan's target matches a tag with no message); needs the board's N6 count on a phone
+    first: row 7.120.
+  - [ ] (e) Confirmed re-format for CC E1h without an NDEF TLV. On `develop` (2026-12-04): Back up's and Erase's
+    scan read such a tag's TLVs (`Type2Tlv.preparePosition`: only NULL, Lock and Memory Control TLVs, then the end)
+    and ask *Prepare this tag?*; `TagRequest.Prepare` writes `03 00 FE` there on the same UID, only the pages it
+    touches, and reads the data area back (`TagFlow.prepare`, tested); device row 7.119.
   - [x] (f) Clear the erase password on "Don't check the password".
   - [ ] On Type 2, a raw page check after the zero fill (from B13).
 - [x] **B21: no known-answer self-test** for Argon2id and AES-GCM before the first seal. On `develop` (2026-11-26):

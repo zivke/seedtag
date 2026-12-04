@@ -97,4 +97,26 @@ class Type2TlvTest {
         assertNull(Type2Tlv.freeAfterTerminator(bytes("03 20 d1 01")))            // runs past the end
         assertNull(Type2Tlv.freeAfterTerminator(area("03 ff 01")))                // cut-off length
     }
+
+    private fun bytes(vararg b: Int) = ByteArray(b.size) { b[it].toByte() }
+
+    /** Where Prepare writes `03 00 FE` (board B20e): only on a data area with no NDEF TLV and nothing else in it. */
+    @Test
+    fun preparePosition() {
+        // NTAG213 as it comes, minus its NDEF TLV: Lock Control, then the terminator.
+        assertEquals(5, Type2Tlv.preparePosition(bytes(0x01, 0x03, 0xA0, 0x0C, 0x34, 0xFE, 0, 0, 0, 0, 0, 0)))
+        assertEquals(2, Type2Tlv.preparePosition(bytes(0x00, 0x00, 0xFE, 0, 0, 0, 0, 0)))
+        // All zero, no terminator at all.
+        assertEquals(0, Type2Tlv.preparePosition(ByteArray(16)))
+        // An NDEF TLV, empty or not: nothing to prepare.
+        assertNull(Type2Tlv.preparePosition(bytes(0x03, 0x00, 0xFE, 0, 0, 0, 0, 0)))
+        assertNull(Type2Tlv.preparePosition(bytes(0x01, 0x03, 0xA0, 0x0C, 0x34, 0x03, 0x00, 0xFE, 0, 0, 0, 0)))
+        // Someone else's TLV, or bytes that aren't TLVs: left alone.
+        assertNull(Type2Tlv.preparePosition(bytes(0xFD, 0x02, 0x41, 0x42, 0xFE, 0, 0, 0)))
+        assertNull(Type2Tlv.preparePosition(bytes(0x00, 0x41, 0x00, 0x00, 0, 0, 0, 0)))
+        // A length running past the end, or no room for three bytes.
+        assertNull(Type2Tlv.preparePosition(bytes(0x01, 0x09, 0xA0)))
+        assertNull(Type2Tlv.preparePosition(bytes(0x00, 0xFE, 0x00)))
+    }
 }
+

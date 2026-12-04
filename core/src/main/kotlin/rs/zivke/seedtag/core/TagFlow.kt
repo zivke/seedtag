@@ -17,6 +17,8 @@ enum class Purpose {
     Copy,
     /** [ClearRest] on a copy: Done's old-data state is about the first tag. */
     CopyClearRest,
+    /** Give a tag that's set up for NDEF but holds no NDEF message an empty one ([TagFlow.prepare]). */
+    Prepare,
 }
 
 /**
@@ -26,7 +28,10 @@ enum class Purpose {
  */
 data class Pending(val request: TagRequest, val purpose: Purpose, val id: Long, val fingerprint: String? = null)
 
-/** [working]: a tag was found and is being read or written, null while waiting for one. */
+/**
+ * [working]: a tag was found and is being read or written, null while waiting for one. [stage]: where a job of
+ * several taps is (Protect from writes).
+ */
 data class ScanPrompt(val title: String, val error: String? = null, val working: TagStep? = null, val stage: Stage? = null)
 
 /** Where a job of several taps is: [labels] its parts in order, [current] the index of the one this tap does. */
@@ -58,6 +63,10 @@ sealed interface TagNotice {
     /** Protect was canceled, or the app left, after the password was switched on but before it was checked. */
     data object ProtectUnchecked : TagNotice
     data object Unprotected : TagNotice
+    /** The tag is set up for NDEF but holds no NDEF message, so Android can't use it: prepare it ([TagFlow.prepare])? */
+    data object ConfirmPrepare : TagNotice
+    /** It holds an empty NDEF message now: scan it again. */
+    data object Prepared : TagNotice
 }
 
 /** What the app does besides taking the new [TagFlow]: the parts that live outside it. */
@@ -125,6 +134,8 @@ data class TagFlow(
     val lockTarget: String? = null,
     /** What the Erase scan found. */
     val eraseCheck: EraseCheck? = null,
+    /** The tag the prepare question is about ([TagResult.NoNdefData]): Prepare writes to it alone. */
+    val prepareTarget: ByteArray? = null,
 ) {
     data class Next(val flow: TagFlow, val effects: List<TagEffect> = emptyList())
 
@@ -191,6 +202,15 @@ data class TagFlow(
         )
     }
 
+    /**
+     * Prepare the tag [prepareTarget] (from Back up's or Erase's scan): write an empty NDEF message where its data
+     * area ends. Nothing if no tag asked for it. The user then scans it again as before.
+     */
+    fun prepare(): Next {
+        val uid = prepareTarget ?: return next()
+        return copy(prepareTarget = null).arm(TagRequest.Prepare(uid), Purpose.Prepare, "Hold the same tag to the phone to prepare it")
+    }
+
     /** Switch the write password of the tag that holds [lockTarget] off again. */
     fun unprotect(secret: ByteArray): Next {
         val target = lockTarget ?: return next()
@@ -237,7 +257,7 @@ data class TagFlow(
      * The app wiped its secrets (left the foreground, or idle): the scan ends, and so do the backup
      * waiting for it and the Erase tab's scan (nobody picking up the phone later can erase from it).
      */
-    fun wiped() = cancel().flow.copy(toWrite = null, copying = false, overwriteTarget = null, eraseCheck = null).next()
+    fun wiped() = cancel().flow.copy(toWrite = null, copying = false, overwriteTarget = null, eraseCheck = null, prepareTarget = null).next()
 
     /** The tag's [text] was decrypted (Verify, Restore): Lock now applies to it. */
     fun opened(text: String) = copy(lockTarget = text).next()
@@ -334,6 +354,8 @@ data class TagFlow(
             }
             is TagResult.Read -> copy(prompt = null).next(TagEffect.Decrypt(r.text, p.purpose == Purpose.Restore, r.differences, r.info))
             is TagResult.OtherMaker -> closed.next(buzz(Haptic.Failure), notify(TagNotice.ConfirmOtherMaker(r.chip)))
+            is TagResult.NoNdefData -> closed.copy(prepareTarget = r.uid).next(buzz(Haptic.Failure), notify(TagNotice.ConfirmPrepare))
+            TagResult.Prepared -> closed.next(buzz(Haptic.Success), notify(TagNotice.Prepared))
             // Each step in a new session: take the tag away and hold it again.
             TagResult.ProtectStored -> (p.request as? TagRequest.Protect)?.let { req ->
                 arm(
@@ -390,7 +412,8 @@ data class TagFlow(
         val TagResult.onlyAsks: Boolean
             get() = when (this) {
                 is TagResult.Checked, is TagResult.NotEmpty, is TagResult.AlreadyReadOnly, TagResult.CantMakeReadOnly,
-                is TagResult.Inspected, is TagResult.Read, is TagResult.OtherMaker -> true
+                is TagResult.Inspected, is TagResult.Read, is TagResult.OtherMaker, is TagResult.NoNdefData -> true
+                TagResult.Prepared -> false
                 // Only stored: protection is still off, so a canceled Protect leaves nothing to say.
                 TagResult.ProtectStored -> true
                 TagResult.ProtectSwitchedOn, TagResult.Protected, is TagResult.NotEnforced, TagResult.Unprotected -> false
