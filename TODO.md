@@ -444,7 +444,9 @@ left is around the blob, where nothing checks it:
     (`NdefText.differences`, tested in `core`).
   - [ ] Both compare the message as Android parsed it and wrote it out again. A record header encoded
     differently (no short-record flag, a zero-length ID field, chunks) parses to the same message and only shows
-    in the raw bytes: that's for H3 and H4.
+    in the raw bytes: that's for H3 and H4. 2026-12-04: the write's read-back compares the raw bytes since I8,
+    `seedtag.py check` compares a dump's message byte for byte, and now Verify and Restore do too on Type 2 tags
+    (`TagIo.read`, `rawHolds`: "stored with other bytes in its memory"); device row 7.118.
   - [x] `seedtag.py verify` and `decrypt`: keep accepting lenient text, but say whether it's exactly what
     SeedTag writes (re-encode and compare), so a text copied straight off the tag can be checked.
   - [x] Tests in both suites (an `exact` column and two rows in `blob-text.tsv`; `SeedBox.isExactText`).

@@ -622,7 +622,12 @@ object TagIo {
                 "The tag is empty, or it couldn't be read properly. Hold it still against the phone and try again.",
             )
             val text = firstText(msg) ?: return TagResult.Failed("The tag holds no text record.")
-            return TagResult.Read(text, differences(msg, text), if (withInfo) tagInfo(tag, it) else null)
+            // The message as Android parsed it can match while the bytes on the tag don't (board H2: a record
+            // header encoded differently, room for hidden bytes): on a Type 2 tag, compare its memory as well.
+            val differs = differences(msg, text).ifEmpty {
+                if (rawHolds(tag, it, messageFor(text).toByteArray()) == false) listOf(RAW_DIFFERS) else emptyList()
+            }
+            return TagResult.Read(text, differs, if (withInfo) tagInfo(tag, it) else null)
         }
     }
 
@@ -740,6 +745,9 @@ object TagIo {
      * the exact Base64), each as the end of "This tag has …". Empty for a tag SeedTag wrote. Only the
      * message: what's on the tag outside it needs a raw read (TODO.md, H3 and H4).
      */
+    /** As a [differences] line: the message reads like SeedTag's, but the tag's memory holds other bytes for it. */
+    private const val RAW_DIFFERS = "the backup's record stored with other bytes in its memory (Android reads it as the same)"
+
     private fun differences(msg: NdefMessage, text: String): List<String> {
         val out = mutableListOf<String>()
         if (msg.records.size > 1) out += "other records besides the backup"

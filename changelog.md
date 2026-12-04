@@ -124,6 +124,9 @@ All notable user-visible changes to SeedTag. The format follows
   a clean NTAG213 looks like, page by page.
 
 ### Changed
+- Verify and Restore also compare the backup's record as it's stored in the tag's memory (NTAG and other Type 2
+  tags), not only as Android reads it: a record header written differently, which Android reads as the same, now
+  shows in *This tag isn't exactly as SeedTag writes it*.
 - *Write a copy to another tag* says, before and after, that only the backup is copied: the copy gets no write
   password and isn't read-only until you verify it and protect it too.
 - Protect from writes shows its three taps as a bar of three parts (*Store*, *Switch on*, *Check*), done ones
