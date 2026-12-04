@@ -176,8 +176,10 @@ tools/sign-release.sh --expect <SHA-256 from the run> /path/to/release-key.jks
 ```
 
 It checks the APK's SHA-256, the clone, the tag (signed with your key, unchanged on GitHub), the commit the APK was
-built from and its permissions, all before `apksigner` asks for the keystore password. Then it signs, refuses any
-certificate but the release one, and writes `seedtag.apk` and `seedtag.apk.sha256`.
+built from and its permissions, all before `apksigner` asks for the keystore password. Then it signs with the
+signature schemes named explicitly (v2 and v3; no v1, no v4 file), checks with `apksigner verify --min-sdk-version 26`
+that the result has exactly those and one signer, refuses any certificate but the release one, and writes
+`seedtag.apk` and `seedtag.apk.sha256`.
 
 ## 6. Test the signed APK
 
@@ -262,8 +264,9 @@ Tags up to `v0.3.0` aren't signed; 0.4.0 and 0.4.1 were never tagged or publishe
   tag that was pushed. Fix it on `main` and release the next PATCH version.
 - **A script stops or is interrupted:** its message says what exists at that point (for example a local tag that
   wasn't pushed) and what to do.
-- **`sign-release.sh` deleted its output:** it was signed with another certificate. Check which keystore and alias
-  you gave it.
+- **`sign-release.sh` deleted its output:** it was signed with another certificate (check which keystore and alias
+  you gave it), or not with exactly the schemes above and one signer (the message names what's missing: an old
+  build-tools `apksigner` may not know v3).
 
 ## Other channels (not set up)
 

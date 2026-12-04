@@ -282,6 +282,9 @@ report's tests N1–N12, A1–A3, H1).
     key goes over the air in the clear when it's set; old branch `c235d3c` has a first version.
 - [ ] **B18: no key-loss, rotation or succession plan.** Write it (backups, spare certificate, `apksigner rotate`
   and minSdk); explicit signature-scheme flags; "If SeedTag is abandoned"; SECURITY.md, CONTRIBUTING.md.
+  2026-12-04, on `develop`: the scheme flags only. `sign-release.sh` signs with v2 and v3 named explicitly (no v1, no
+  v4) and refuses a result that `apksigner verify -v --min-sdk-version 26` doesn't show with exactly those and one
+  signer (the same as the Gradle-signed test build); `RELEASING.md`; host row 5.31. The rest is your plan to write.
 - [x] **B19: third-party licence texts not shipped.** `LICENSES/` (REUSE), an "Open-source licences" section in
   About, `THIRD-PARTY.md`, the GPL text reachable from About. On `develop` (2026-11-28): all of it; the texts
   are in `res/raw` (Apache-2.0 from apache.org, Bouncy Castle's from its verified jar, BIP-0039's MIT from the BIP),

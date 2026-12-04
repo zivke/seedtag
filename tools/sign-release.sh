@@ -175,12 +175,28 @@ echo ">> $IN was built from $TAG ($HEAD_SHA)"
 "$HERE/check-apk.sh" --unsigned "$IN" >/dev/null
 
 rm -f "$OUT" "$OUT.sha256"
+# The schemes spelled out rather than left to apksigner's defaults, which follow minSdk and the build-tools
+# version (board B18): v2 and v3 as every release so far, no v1 (JAR signing: minSdk 26 doesn't need it), no
+# separate v4 file.
+SCHEMES=(--v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false)
 if [ -n "$ALIAS" ]; then
-    "$APKSIGNER" sign --ks "$KS" --ks-key-alias "$ALIAS" --out "$OUT" "$IN"
+    "$APKSIGNER" sign "${SCHEMES[@]}" --ks "$KS" --ks-key-alias "$ALIAS" --out "$OUT" "$IN"
 else
-    "$APKSIGNER" sign --ks "$KS" --out "$OUT" "$IN"
+    "$APKSIGNER" sign "${SCHEMES[@]}" --ks "$KS" --out "$OUT" "$IN"
 fi
 rm -f "$OUT.idsig"
+
+# One signer, v2 and v3, and valid for every Android version SeedTag installs on (minSdk 26).
+schemes="$("$APKSIGNER" verify -v --min-sdk-version 26 "$OUT" \
+    | grep -E '^(Verified using v[1-4] scheme|Number of signers)' || true)"
+for want in 'v1 scheme (JAR signing): false' 'v2 scheme (APK Signature Scheme v2): true' \
+    'v3 scheme (APK Signature Scheme v3): true' 'Number of signers: 1'; do
+    if ! printf '%s\n' "$schemes" | grep -qF "$want"; then
+        rm -f "$OUT"
+        echo "!! The signed APK doesn't have \"$want\" (apksigner verify -v --min-sdk-version 26). Deleted $OUT." >&2
+        exit 1
+    fi
+done
 
 expected="$(tr -d ' \n' < "$HERE/release-cert.sha256")"
 actual="$("$APKSIGNER" verify --print-certs "$OUT" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"

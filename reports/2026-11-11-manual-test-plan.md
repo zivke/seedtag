@@ -229,6 +229,7 @@ check the lock read-back after it.
 | 5.28 | Security levels: read `SAFETY-LEVELS.md` and README *How careful to be*; print the sheet; make one passphrase word with the coin method and look it up | The levels and lists say what you want each level to mean (move anything that's on the wrong level). The printout fits and is legible. 11 tosses give a number 0-2047, and line number + 1 of the BIP39 list is a word. | ✔️ Pass, 2026-11-30 |
 | 5.29 | `test.yml` path filter: push a commit that changes only a `.md` file or `reports/` (a test result), then one that changes code or `SAFETY-LEVELS.md` | The first starts no *test* run; the second does, and it passes. *Run workflow* still starts one by hand. Once `develop` is merged into `main`: a *test* run on `main` every Monday around 04:17 UTC (Actions › test, event *schedule*). | ⬜ |
 | 5.30 | Names in `seedtag.py`: `encrypt`, `verify` (also with a mistyped text) and `decrypt` | They print **seed ID** and **tag check code**, never "fingerprint" except "not the fingerprint a wallet shows"; the values are unchanged. | ⬜ |
+| 5.31 | B18, on the host at the next release: `tools/sign-release.sh` as usual | Signs as before and prints no `!! The signed APK doesn't have …`; `apksigner verify -v seedtag.apk` shows v2 and v3 true, v1 and v4 false, one signer; the certificate and the install as an update unchanged. | ⬜ |
 
 ## 6. Android 8 to 11
 
