@@ -190,7 +190,7 @@ report's tests N1–N12, A1–A3, H1).
     the fix needs in [the salt and nonce report](reports/2026-11-18-salt-nonce-channel.md). Owner, 2026-11-28:
     option C. On `develop`: `SeedBox.derivedSalt`/`derivedNonce`/`saltAndNonce`, the same in `seedtag.py`, `verify`
     reports it, FORMAT.md section 2, `derived-vectors.tsv`, `make test-cross` compares texts byte for byte; device
-    row 7.96, tools 5.24. Not reviewed from outside (the report asked for that). A format decision for
+    row 7.96 (passed 2026-12-03), tools 5.24. Not reviewed from outside (the report asked for that). A format decision for
     the owner (the report recommends option C, after a review); own branch. The generated passphrase stays a way
     out for a malicious app even then (the report, "What it doesn't close").
   - The other places to hide data, around the blob and elsewhere on the tag, are under
@@ -282,17 +282,18 @@ report's tests N1–N12, A1–A3, H1).
     key goes over the air in the clear when it's set; old branch `c235d3c` has a first version.
 - [ ] **B18: no key-loss, rotation or succession plan.** Write it (backups, spare certificate, `apksigner rotate`
   and minSdk); explicit signature-scheme flags; "If SeedTag is abandoned"; SECURITY.md, CONTRIBUTING.md.
-- [ ] **B19: third-party licence texts not shipped.** `LICENSES/` (REUSE), an "Open-source licences" section in
+- [x] **B19: third-party licence texts not shipped.** `LICENSES/` (REUSE), an "Open-source licences" section in
   About, `THIRD-PARTY.md`, the GPL text reachable from About. On `develop` (2026-11-28): all of it; the texts
   are in `res/raw` (Apache-2.0 from apache.org, Bouncy Castle's from its verified jar, BIP-0039's MIT from the BIP),
-  `tools/check-licenses.py` (in `make check`) keeps them equal to `LICENSE` and `LICENSES/`; device row 7.95.
+  `tools/check-licenses.py` (in `make check`) keeps them equal to `LICENSE` and `LICENSES/`; device row 7.95 passed 2026-12-03.
 
 ### Medium-Low and Low
 
 - [ ] **B20: Erase edge cases** *(device: N5, N6)*.
   - [x] (a) Shared probe for `check()` and `inspect()`.
-  - [ ] (b) Continue an interrupted erase (no message, raw length 0, same UID). On `develop` (2026-11-26):
-    `OverwriteTarget.isSameTag`, `TagIo.erase`; device row 7.92 (board N5).
+  - [x] (b) Continue an interrupted erase (no message, raw length 0, same UID). On `develop` (2026-11-26):
+    `OverwriteTarget.isSameTag`, `TagIo.erase`; device row 7.92 (board N5) passed 2026-12-03 on an NTAG. Extended
+    2026-12-03 to tags whose raw memory can't be read (MIFARE Classic) and to damaged data: row 7.112 passed 2026-12-03.
   - [x] (c) Wrap the final empty write.
   - [ ] (d) Erasing an Empty-scanned tag takes two rounds on current AOSP.
   - [ ] (e) Confirmed re-format for CC E1h without an NDEF TLV.
@@ -321,23 +322,23 @@ report's tests N1–N12, A1–A3, H1).
   row 7.87 passed 2026-12-02.
 - [x] **B27: Restore and `decrypt` end at the words.** "BIP39 words only, no wallet passphrase or account"; a
   better checksum message for non-BIP39 phrases; "not your wallet's fingerprint".
-- [ ] **B28: not ready for screen readers** *(device: A3)*. Content descriptions and roles, announcements, idle
+- [x] **B28: not ready for screen readers** *(device: A3)*. Content descriptions and roles, announcements, idle
   timer on accessibility actions, README "Accessibility". Owner, 2026-11-28: option (a), with three rules: no secret
   in any announcement; the idle timer restarts on real input only (touch exploration's hover events), never on an
   action a service performs; a hidden password is read as its length. On `develop`: named keys (`Key`'s
   `spoken`/`state`), `SecretField` and `WordGrid` read hidden values by length only, `Hero` and the word count as
   polite live regions, the veiled screen cleared from semantics, `dispatchGenericMotionEvent` for hover; README
   *With a screen reader*. Limit, said in the README: swipe-and-double-tap alone doesn't restart the timer, and a
-  service allowed to perform gestures can still fake touches (as before). Device rows 7.97-7.98.
+  service allowed to perform gestures can still fake touches (as before). Device rows 7.97-7.98 passed 2026-12-03.
 - [x] **B29: settings links wipe secrets without warning, and two of them can crash.** Leave dialog while
   `holdsSecrets`; `runCatching` with `ACTION_SETTINGS` as fallback.
 - [x] **B30: the typed-back passphrase check can be got around** (Show during Repeat; editing after "Show it
   again"). Done 2026-11-26: no Show and no editing on a generated passphrase (the view model ignores keys for
   it), *Show it again* clears Repeat, *Type my own password instead* behind a question; device rows 7.69-7.72
   passed.
-- [ ] **B31: warning fatigue; idle timeout short for Restore.** Owner, 2026-11-28: colour as proposed, timeout
+- [x] **B31: warning fatigue; idle timeout short for Restore.** Owner, 2026-11-28: colour as proposed, timeout
   unchanged. On `develop`: `Tone.Advice` (amber) for the checklist's fixed advice, red only for live conditions,
-  a shorter Verify list; device row 7.94.
+  a shorter Verify list; device row 7.94 passed 2026-12-03.
 - [ ] **B32: a refused write reads as "moved away"; one bad read-back calls the tag faulty** *(device: N10)*. On `develop`
   (2026-11-26): after a failed write the tag is read again (`AfterWrite`): unchanged gives "didn't take", twice in a
   row "refuses writes"; a write that went through carries on. A bad read-back is read again before "faulty". Device
@@ -392,7 +393,7 @@ report's tests N1–N12, A1–A3, H1).
   the steps to check, non-BIP39 word positions (`Passphrase.nonWordPositions`, tested), Erase's own variant; the
   password keyboard runs into the gutters (`intoGutter`).
 - [ ] **B46: small screens, contrast, English-only strings.** On `develop` (2026-11-26): no tab row during Erase's
-  password check; light "fair" `9A5C00` (5.1:1); device row 7.93. Still open: the preflight list's small scroll
+  password check; light "fair" `9A5C00` (5.1:1); device row 7.93 passed 2026-12-03. Still open: the preflight list's small scroll
   slot, and strings into resources: postponed by the owner (2026-11-28) until a translation is planned.
 - [x] **B47: test gaps** (wordlist hash, `NdefText` paths, long and non-BMP password vectors, a differential test).
   - [x] The wordlist's SHA-256 pinned in both suites; `NdefText.decodePayload`'s UTF-16 (both byte orders) and
@@ -410,13 +411,13 @@ report's tests N1–N12, A1–A3, H1).
     Central, also from an empty Gradle home), `kotlinx-coroutines-android` declared at the 1.9.0 the libraries
     already bring; the same 92 modules resolve and the APK is byte-identical. Left with B46 (postponed): the UI
     strings in `TagIo` and the view model, as typed reasons.
-  - [ ] I10: row 1.38's tab-switch step couldn't be done (*Ready to scan* covers the tabs; since B46 so does the
-    password check); taken out with a note, its result kept, and what can be tested is row 7.99.
-  - [ ] I8: after the NDEF read-back of a write (and of the next tap's check after formatting), the message is read
+  - [x] I10: row 1.38's tab-switch step couldn't be done (*Ready to scan* covers the tabs; since B46 so does the
+    password check); taken out with a note, its result kept, and what can be tested is row 7.99 (passed 2026-12-03).
+  - [x] I8: after the NDEF read-back of a write (and of the next tap's check after formatting), the message is read
     raw from a Type 2 tag's memory and compared (`Type2Tlv.ndefMessage`, `TagIo.rawHolds`), twice before "faulty".
-    On `develop` (2026-11-28); device row 7.100.
-  - [ ] I6, the launch mode: `singleTask` (with `taskAffinity=""`), checked by `check-apk.sh`; README *Other apps'
-    screens around SeedTag*. On `develop` (2026-11-28); device row 7.101. Its other points stay as the report says
+    On `develop` (2026-11-28); device row 7.100 passed 2026-12-03.
+  - [x] I6, the launch mode: `singleTask` (with `taskAffinity=""`), checked by `check-apk.sh`; README *Other apps'
+    screens around SeedTag*. On `develop` (2026-11-28); device row 7.101 passed 2026-12-03. Its other points stay as the report says
     (dialogs without `FLAG_ALT_FOCUSABLE_IM` are harmless with no editor; the haptics and ripple side channel).
 - [ ] **Owner questions** (report, last section): 0.4.2 signed from a CI build with a matching hash? The
   container credential's scope; F-Droid; keystore backups and succession; Make tag read-only on unconfirmed chips; blocking
@@ -521,10 +522,10 @@ left is around the blob, where nothing checks it:
   with `backup`) and clears them; device row 7.37.
 - [ ] **Clearer names** (owner, 2026-12-02): *Fingerprint* is now **Seed ID** (wallets show a different
   "fingerprint", and phones have a fingerprint sensor), *Check code* is **Tag check code**: app, `seedtag.py`, docs.
-  Code names unchanged. Device row 7.107, tools 5.30.
-- [ ] **Security levels** (owner, 2026-11-28: option B, four levels, Careful by default). Docs on `develop`:
+  Code names unchanged. Device row 7.107 passed 2026-12-03; tools 5.30 open.
+- [x] **Security levels** (owner, 2026-11-28: option B, four levels, Careful by default). Docs on `develop`:
   `SAFETY-LEVELS.md` (what each level protects against, a tick-list per level, own passphrase with coins or dice),
   README *How careful to be*; tools row 5.28. The app: `SafetyLevel`/`SafetyStep` in `core` (tested against the
   sheet's table), the *Safety advice level* slider atop Before you start (No advice to Maximum, red to green, the
   GitHub link asking first like Settings: `Dialog.ConfirmLink`), the level's checklist items, the password step's dice advice and
-  rating (`Passphrase.isWordPassphrase`, `passwordCountsAsDice`), Done's next steps; device rows 7.102-7.104.
+  rating (`Passphrase.isWordPassphrase`, `passwordCountsAsDice`), Done's next steps; device rows 7.102-7.105 and tools 5.28 passed (2026-11-30, 2026-12-03).
