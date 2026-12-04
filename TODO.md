@@ -469,7 +469,9 @@ left is around the blob, where nothing checks it:
     an old backup to write a new one") stays true.
   - [x] Test plan rows (7.17-7.20).
   - [ ] Interrupted clearing, retried, on a tag whose capability container claims more memory than the chip has:
-    the writes past the end fail every time. Rare (a corrupt CC); Cancel ends it, and the backup is fine.
+    the writes past the end fail every time. Rare (a corrupt CC); Cancel ends it, and the backup is fine. On
+    `develop` (2026-12-04): `clearRest` reads page 0 again and, if pages 0-3 show up inside the data area (READ
+    wrapped: `Type2Memory.wrapsInside`, tested), clears nothing and says so (`Rest.NotPossible`); device row 7.121.
 - [ ] **H4: no check of the whole tag memory outside SeedTag.** A malicious build passes its own check, so this
   has to be `seedtag.py`, reading a full memory dump (no new dependency; a PC/SC reader would need `pyscard`).
   The format: the Flipper Zero `.nfc` file that NFC Tools exports; samples in `other/tag-dumps/`.

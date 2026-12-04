@@ -536,6 +536,9 @@ object TagIo {
                     val cc = it.read(3)
                     if ((cc[0].toInt() and 0xFF) != 0xE1) return Rest.NotPossible
                     data = readDataArea(it, (cc[2].toInt() and 0xFF) * 8)
+                    // A capability container claiming more than the chip has: the writes past its end would fail on
+                    // every try (board H3). Not a layout to be sure of.
+                    if (Type2Memory.wrapsInside(it.read(0), data)) return Rest.NotPossible
                     pages = Type2Memory.freePages(data) ?: return Rest.NotPossible
                 } catch (e: TagLostException) {
                     throw e

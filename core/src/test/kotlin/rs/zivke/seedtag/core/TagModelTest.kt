@@ -186,5 +186,21 @@ class TagModelTest {
         // Not split across two entries either.
         assertFalse(MifareMad.listsNdef(hex("AB010003E10000000000000000000000"), hex("00000000000000000000000000000000")))
     }
+
+    /** Board H3: a capability container claiming more than the chip has shows as pages 0-3 again in the data area. */
+    @Test
+    fun wrapsInsideFindsTheHeadAgain() {
+        val head = hex("04A1B2C3D4E5F60748000000E1103E00") // NTAG213's pages 0-3 with a CC claiming 496 bytes
+        val data = ByteArray(496)
+        assertFalse(Type2Memory.wrapsInside(head, data))
+        head.copyInto(data, (45 - 4) * 4) // NTAG213: READ wraps at page 45
+        assertTrue(Type2Memory.wrapsInside(head, data))
+        // Only at a page boundary, and all 16 bytes: a part of it elsewhere doesn't count.
+        val shifted = ByteArray(496).also { head.copyInto(it, 41 * 4 + 1) }
+        assertFalse(Type2Memory.wrapsInside(head, shifted))
+        val part = ByteArray(496).also { head.copyInto(it, 20 * 4, 0, 12) }
+        assertFalse(Type2Memory.wrapsInside(head, part))
+        assertFalse(Type2Memory.wrapsInside(ByteArray(4), data))
+    }
 }
 

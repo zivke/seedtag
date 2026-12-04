@@ -294,6 +294,18 @@ object Type2Memory {
     /** Whether every page of [pages] in the data area [data] is zero. */
     fun allZero(data: ByteArray, pages: IntRange): Boolean = pages.all { p -> page(data, p).all { it == 0.toByte() } }
 
+    /**
+     * Whether [data] (the data area as the capability container sizes it, read from page 4) runs past the chip's
+     * end: READ wraps back to page 0 there, so [head] (pages 0-3, as read in the same session: UID, lock bytes and
+     * capability container) shows up again at a page boundary inside it. Then the container claims more memory than
+     * the chip has, and writes there fail every time (board H3): don't write after the backup at all.
+     */
+    fun wrapsInside(head: ByteArray, data: ByteArray): Boolean {
+        if (head.size < 16) return false
+        val h = head.copyOf(16)
+        return (0..data.size - 16 step 4).any { o -> data.copyOfRange(o, o + 16).contentEquals(h) }
+    }
+
     /** Pages probed for the wrap, from small chips to large, each a few pages before a known chip's end. */
     private val PROBES = intArrayOf(0x0D, 0x11, 0x27, 0x2A, 0x39, 0x84, 0xE4)
 

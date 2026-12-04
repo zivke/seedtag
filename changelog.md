@@ -319,6 +319,8 @@ All notable user-visible changes to SeedTag. The format follows
   the pager and runs from any folder of the clone.
 
 ### Fixed
+- On a tag whose capability container claims more memory than the chip has, Back up no longer tries to clear the old
+  data past the chip's end, which failed on every *Clear old data*: it says it can't clear old data on this tag.
 - A tag set up for NFC data but holding no NDEF message (left that way by another app or a write cut short) no longer
   gets "couldn't read the tag, try again" forever on Back up and Erase: SeedTag asks whether to prepare it (an empty
   message, three bytes where its data ends, read back), then you scan it again.
