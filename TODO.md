@@ -410,11 +410,11 @@ report's tests N1–N12, A1–A3, H1).
   - [x] Optional: a live differential test (`make test-cross`: random entropy and passwords sealed by one side,
     opened by the other). Done 2026-11-26: `tools/cross_test.py` and `CrossTest`, 12 cases each way.
 - [ ] **Info I1–I14:** see the report; none needs action before the items above.
-  - [ ] I4: `seedtag.py encrypt` warns, and asks, when the app couldn't type the password (a character outside its
+  - [x] I4: `seedtag.py encrypt` warns, and asks, when the app couldn't type the password (a character outside its
     keyboard, or over 128 characters); never names the characters. The rows moved to `core` (`KeyboardLayout`),
-    `keyboard-chars.tsv` checks `seedtag.py`'s copy. On `develop` (2026-11-28); tools row 5.26.
-  - [ ] I13: `decrypt` says to close the terminal window (scrollback); the heir sheet too. Its other points were
-    done with B9 (the tool's SHA-256 on the heir sheet, two copies). On `develop` (2026-11-28); tools row 5.27.
+    `keyboard-chars.tsv` checks `seedtag.py`'s copy. On `develop` (2026-11-28); tools row 5.26 passed 2026-11-30.
+  - [x] I13: `decrypt` says to close the terminal window (scrollback); the heir sheet too. Its other points were
+    done with B9 (the tool's SHA-256 on the heir sheet, two copies). On `develop` (2026-11-28); tools row 5.27 passed 2026-11-30.
   - [x] I9, the build part: no `gradlePluginPortal()` (the plugins and their markers resolve from Google and Maven
     Central, also from an empty Gradle home), `kotlinx-coroutines-android` declared at the 1.9.0 the libraries
     already bring; the same 92 modules resolve and the APK is byte-identical. Left with B46 (postponed): the UI
