@@ -54,7 +54,7 @@ internal fun HomeScreen(vm: SeedTagViewModel, nfcState: NfcState, openNfcSetting
             TaskCard(Screen.Verify, "Make sure a tag works and your password opens it. The words stay hidden.") {
                 vm.openTask(Screen.Verify)
             }
-            TaskCard(Screen.Restore, "Type the password and see the words, to set up a wallet again.") {
+            TaskCard(Screen.Restore, "Type the password and see the words.") {
                 vm.openTask(Screen.Restore)
             }
         }
@@ -84,8 +84,8 @@ private fun Promises(airplaneMode: Boolean) {
                 Tone.Success,
                 "Nothing saved",
                 "Nothing is ever saved on the phone. What you type or see is cleared when you leave SeedTag; if you leave " +
-                    "halfway through, you'll have to type it again.",
-                CLOSE_DETAILS,
+                    "halfway through, you'll have to type it again. $CLOSE_ADVICE",
+                technical = CLOSE_DETAILS,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             if (airplaneMode) {
@@ -113,15 +113,16 @@ private fun Promises(airplaneMode: Boolean) {
 }
 
 @Composable
-private fun Promise(tone: Tone, title: String, text: String, details: String? = null) {
+private fun Promise(tone: Tone, title: String, text: String, details: String? = null, technical: String? = null) {
     val t = colorsOf(tone)
     val c = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(iconOf(tone), null, tint = t.accent, modifier = Modifier.size(20.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = if (tone == Tone.Caution) c.error else Color.Unspecified)
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+            Text(marked(text), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
             details?.let { Expandable(it, c.onSurfaceVariant, c.primary) }
+            if (technical != null && LocalTechnical.current) TechNote(technical)
         }
     }
 }
@@ -192,8 +193,7 @@ private fun TechnicalSwitch(vm: SeedTagViewModel) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(SHOW_TECHNICAL, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "For experts: the chip, the data on the tag, the encryption and every check SeedTag runs. Off each " +
-                        "time SeedTag starts.",
+                    "For experts: the chip, the data on the tag, the encryption and every check SeedTag runs.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -132,6 +132,12 @@ All notable user-visible changes to SeedTag. The format follows
   NXP one, SeedTag asks first: protecting it may ruin such a tag, and leaving it unprotected (*I understand, leave it
   unprotected*) means anyone could change or erase the backup, which it says before you choose. A tag that can't be
   protected is said to be so. The protection is now part of every safety level (`SAFETY-LEVELS.md`).
+- Less for a beginner to read: what stays in memory until SeedTag ends, and how erasing overwrites a tag, show only
+  with **Show technical details**; everyone else is told to tap **Close SeedTag** (✕) and restart the phone. The
+  app's certificate (apksigner, SHA-256) comes up only from Careful on, and SeedTag on a computer only from Paranoid
+  on. "SeedTag warns if it detects that any other app has access to its screen" replaces the details of overlays and
+  accessibility. **Show another tag** is **Read another tag**; About has no ✕. The level colours run from a red *No
+  advice* through yellow (Basic) and green to blue (Maximum), so the default level doesn't look like a warning.
 - The README, `SAFETY-LEVELS.md`, the heir sheet and `FORMAT.md` describe the start page, the four tasks by their new
   names, Back up's last tap and the protection it sets, and **Show technical details**; the release's short
   regression check follows. `seedtag.py check` calls the write password "SeedTag's protection against changes".

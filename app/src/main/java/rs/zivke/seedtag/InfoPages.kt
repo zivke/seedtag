@@ -233,13 +233,21 @@ internal fun AboutPage() {
                     "overlays and vibration. It stores nothing on the phone – everything typed or decrypted is wiped " +
                     "when you leave the app.",
             )
-            AboutSection("Closing SeedTag", CLOSE_DETAILS)
+            AboutSection("Closing SeedTag", CLOSE_ADVICE)
+            if (LocalTechnical.current) TechNote(CLOSE_DETAILS)
             AboutSection(
                 "Protection on the phone",
                 "Seed words and passwords are typed on the app's own keyboards, never the system keyboard. Screenshots " +
-                    "and screen recording are blocked, other apps' overlays are hidden (Android 12+) and taps that come " +
-                    "through another app's window are ignored.",
+                    "and screen recording are blocked, and SeedTag warns if it detects that any other app has access to " +
+                    "its screen.",
             )
+            if (LocalTechnical.current) {
+                TechNote(
+                    "FLAG_SECURE; other apps' overlays are hidden (Android 12+) and touches flagged as obscured by another " +
+                        "window are dropped; on Android 14+ only accessibility tools see the window; a banner names " +
+                        "non-system apps with accessibility access.",
+                )
+            }
             AboutSection(
                 "Encryption",
                 "Your password is turned into a key in a way that makes every guess slow and costly, and that key " +

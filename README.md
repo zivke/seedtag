@@ -266,9 +266,9 @@ seed. From safest down:
    - turn on airplane mode, and check that Wi-Fi and Bluetooth are off too: they can be switched back on in
      airplane mode. NFC normally stays on; if the app says NFC is off, switch NFC back on;
    - when you're done, tap **Close SeedTag** (✕, top right) and **restart the phone before it goes back online**.
-     Some spyware doesn't survive a restart, so it loses whatever it caught before it could send it.
+     Some malware doesn't survive a restart, so it loses whatever it caught before it could send it.
 
-   This stops anything that sends data live, such as remote-control malware, and spyware that doesn't survive a
+   This stops anything that sends data live, such as remote-control malware, and malware that doesn't survive a
    restart. It doesn't stop malware that survives the restart and uploads later: only a phone that's never online
    does.
 3. **Always:** a private room with no cameras, and a phone you have no reason to distrust.
@@ -331,7 +331,7 @@ every level. The procedure below is roughly the Maximum level, step by step.
 
 **In the app**, set the **Safety advice level** slider in *Before you start* on the start page (it holds for every
 task; it starts at Basic and, like everything else, isn't kept when SeedTag closes). It runs from a red **No
-advice** through orange (Basic) to green (Maximum). No advice turns the advice off: the checklist then keeps only what
+advice** through yellow (Basic) and green to blue (Maximum). No advice turns the advice off: the checklist then keeps only what
 the steps are and the warnings about a problem right now, the password step gives no level advice, and *Backup
 done* lists no next steps. Under the slider, *Each level in detail, on GitHub* opens this repository's
 SAFETY-LEVELS.md in the browser (asking first if a password or words would be cleared by leaving SeedTag; on a
@@ -433,9 +433,12 @@ accessibility access, NFC off) show on the start page and in every task.
 **Show technical details** is for experts. It's off each time SeedTag starts, at every level, and never saved.
 Off, SeedTag says what matters in plain words: *This tag works*, room for a 24-word phrase, *Protected against
 changes*. On, results also list the chip, the NDEF space, the tag's message and the write password's settings,
-quiet *Technical* boxes add the format, the checks SeedTag ran and the `seedtag.py` commands for the level, and a
-failed tap shows its technical cause. The seed ID and the tag check code show from Careful on, or with technical
-details.
+quiet *Technical* boxes add the format, the checks SeedTag ran and the `seedtag.py` commands for the level, what
+stays in memory until SeedTag ends (*Closing SeedTag*), how erasing works and how SeedTag guards its screen, and a
+failed tap shows its technical cause. Without them, SeedTag only says what to do: when you're done, **Close
+SeedTag** (✕) and restart the phone. The seed ID and the tag check code show from Careful on, or with technical
+details. The app mentions checking the app's certificate (apksigner, SHA-256) only from Careful on, and SeedTag on a
+computer (`seedtag.py`) only from Paranoid on.
 
 **Have the NFC tag ready before you start, but hold it to the phone only when the app asks.** You don't need to
 hold it while you read or type: the app only reads or writes the tag while it's held there. When asked, hold it
@@ -596,7 +599,7 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
 
 **Check a tag** and **Show the seed phrase on a tag** are two steps, like Back up: type the password and scan, then
 the result. Once the tag has been decrypted, the password field and keyboard are gone; **Check another tag** or
-**Show another tag** starts again from an empty password. Writing a new backup clears both too, so what they show is
+**Read another tag** starts again from an empty password. Writing a new backup clears both too, so what they show is
 never left over from before it. Going back to the start page clears the words typed in Back up, a password typed
 in any task, and hides shown words; if there's one to lose, the app asks first. The words then need another scan
 to be seen again.
@@ -610,7 +613,7 @@ paused rather than left: while it holds words or a password, its screen is hidde
 background*, it doesn't read tags (a tag tapped then goes to the phone's other apps), and the idle timeout still
 clears everything after four minutes. Some copies stay in the phone's memory until Android ends SeedTag's process, which can take
 days ([Security notes](#security-notes), *What's wiped from memory*). **Close SeedTag** ends it: the ✕ at the top
-right, on every screen, and a button at the end of Back up (*Backup done*) and of the other tasks' results. It asks first
+right, on every screen but About, and a button at the end of Back up (*Backup done*) and of the other tasks' results. It asks first
 (**Close SeedTag** / **Stay**), saying what goes with it, such as the seed ID of the backup you just wrote, so
 note that first. Then it clears everything, takes SeedTag out of Recents and ends its process. It waits while a tag
 is being read or written. Copies outside SeedTag (the screen's graphics memory) and freed memory stay until they're

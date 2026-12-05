@@ -176,15 +176,17 @@ internal fun TagDiffersNotice(differences: List<String>) {
         Tone.Caution,
         "This tag isn't exactly as SeedTag writes it",
         "SeedTag writes one Text record with the backup's text and nothing else. This tag has $list. The backup " +
-            "still opened.\n\nThat's expected if the tag was written or changed with another app: for example, " +
-            "text made with SeedTag's computer tool and written with an NFC app. If nobody did that, whatever wrote this tag " +
+            "still opened.\n\nThat's expected if the tag was written or changed with another app. If nobody did that, " +
+            "whatever wrote this tag " +
             "wasn't a genuine SeedTag, and it may have hidden your seed on the tag for someone who reads it later. " +
             "Then treat the seed as exposed: move your funds to a new seed, and back that up with a SeedTag you trust.",
     )
 }
 
 /** What to check when a password doesn't open a tag, most likely cause first. */
-internal fun wrongPasswordText(d: Dialog.WrongPassword): String {
+internal fun wrongPasswordText(d: Dialog.WrongPassword, level: SafetyLevel?): String {
+    // The computer tool is advice from Paranoid on (SAFETY-LEVELS.md); below that it isn't mentioned.
+    val computer = level != null && level >= SafetyLevel.Paranoid
     val words = d.nonWords
     val hint = when {
         words == null -> ""
@@ -206,13 +208,14 @@ internal fun wrongPasswordText(d: Dialog.WrongPassword): String {
         "1. Tap **Show** and compare the password with your written copy, word by word and letter by letter.$hint\n\n"
     return intro + if (d.erase) {
         "2. Maybe this backup was written with another password. If you're sure it's the backup you mean to " +
-            "erase, you can erase it without checking the password.\n\n" +
-            "3. Not sure? Try the password with SeedTag on a computer before you erase anything (README, " +
-            "*Recovering on a computer*)."
+            "erase, you can erase it without checking the password." +
+            (if (computer) "\n\n3. Not sure? Try the password with SeedTag on a computer before you erase anything " +
+                "(README, *Recovering on a computer*)." else " If you're not sure, don't erase it.")
     } else {
-        "2. Check that this is the right tag: another tag may have another password.\n\n" +
-            "3. Still no luck? Try SeedTag on a computer (README, *Recovering on a computer*). If the right " +
-            "password fails there too, this tag's data is damaged: restore from another backup of your seed."
+        "2. Check that this is the right tag: another tag may have another password." +
+            (if (computer) "\n\n3. Still no luck? Try SeedTag on a computer (README, *Recovering on a computer*). If " +
+                "the right password fails there too, this tag's data is damaged: restore from another backup of your seed."
+            else "\n\n3. Still no luck? Then this tag's data may be damaged: use another backup of your seed.")
     }
 }
 
@@ -579,7 +582,7 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
                         .background(color, CircleShape),
                 )
             },
-            // The whole range, red to green, with a dot at each stop.
+            // The whole range, red to blue, with a dot at each stop.
             track = {
                 Canvas(Modifier.fillMaxWidth().height(8.dp)) {
                     // The knob's centre runs from one end of this track to the other, so the stops are at the
@@ -651,13 +654,14 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
                         "Build it yourself from the release tag, or compare the app file's SHA-256 with the one from the " +
                             "release's official build, and check its signing certificate."
                     level.has(SafetyStep.CheckCertificate) ->
-                        "Install it only from its official release page, and check its signing certificate on a computer."
+                        "Install it only from its official release page, and check its signing certificate."
                     else -> "Install it only from its official release page, never from a link someone sent you."
                 },
                 "A fake SeedTag can look exactly like this one and send your seed to someone, and nothing inside an app " +
-                    "can tell you which one you have. On a computer, Android's apksigner tool must show the certificate's " +
-                    "SHA-256 given in the README (*Signing a release*); the README's *Build integrity* says how to rebuild " +
-                    "the app or compare it with the official build. If you didn't, do it before a real backup.",
+                    "can tell you which one you have." +
+                    (if (level >= SafetyLevel.Careful) " Android's apksigner tool must show the certificate's SHA-256 " +
+                        "given in the README (*Signing a release*); the README's *Build integrity* says how to rebuild " +
+                        "the app or compare it with the official build. If you didn't, do it before a real backup." else ""),
             ),
         )
         when {
@@ -682,8 +686,8 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
                     "When you type your seed phrase or show it, make sure no one – and no camera – can see the screen" +
                         (if (level.has(SafetyStep.FewerApps)) ", and turn off accessibility apps, screen dimmers, blue-light " +
                             "filters and chat bubbles you don't need: they can see or cover SeedTag's screen." else "."),
-                    "The words are hidden again as soon as you leave the app. SeedTag warns about other apps with " +
-                        "accessibility access and about an overlay over its screen at every level.",
+                    "The words are hidden again as soon as you leave the app. SeedTag warns if it detects that any other " +
+                        "app has access to its screen.",
                 ),
             )
         }
@@ -706,7 +710,7 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
 
 /** Closing SeedTag and restarting the phone: after any task, from the start page's offline advice. */
 internal const val RESTART_ADVICE =
-    "tap **Close SeedTag** (**✕**, top right) and restart the phone before it goes back online. Some spyware " +
+    "tap **Close SeedTag** (**✕**, top right) and restart the phone before it goes back online. Some malware " +
         "doesn't survive a restart and loses whatever it captured."
 
 /**

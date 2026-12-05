@@ -294,8 +294,10 @@ private fun Header(
         if (page == null && task == null) {
             IconButton(onClick = onAbout) { Icon(iconOf(Tone.Info), Page.About.title) }
         }
-        IconButton(onClick = onClose, enabled = closeEnabled) {
-            Icon(ImageVector.vectorResource(R.drawable.ic_close), CLOSE_SEEDTAG)
+        if (page != Page.About) {
+            IconButton(onClick = onClose, enabled = closeEnabled) {
+                Icon(ImageVector.vectorResource(R.drawable.ic_close), CLOSE_SEEDTAG)
+            }
         }
     }
 }

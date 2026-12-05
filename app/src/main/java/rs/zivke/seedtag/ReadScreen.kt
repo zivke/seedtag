@@ -74,7 +74,7 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
     // dialog and changes its own section: the screen stays there rather than jumping back to the top.
     StepScreen(
         scrollToTop = false,
-        bottom = { SecondaryButton(if (reveal) "Show another tag" else "Check another tag", vm::readAnother) },
+        bottom = { SecondaryButton(if (reveal) "Read another tag" else "Check another tag", vm::readAnother) },
     ) {
         Hero(
             if (differs) Tone.Caution else Tone.Success,
@@ -137,7 +137,7 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 Tone.Info,
                 "What this means",
                 "The tag reads correctly, and your password decrypts it to a valid ${result.wordCount}-word seed.",
-                "The seed ID is the same for the same seed on any tag, with any password and in SeedTag on a computer. It " +
+                "The seed ID is the same for the same seed on any tag, with any password. It " +
                     "isn't secret and doesn't reveal the words. Compare it with the one shown after the backup – if they " +
                     "match, this tag holds that seed. It's SeedTag's own, not the fingerprint a wallet shows.",
             )

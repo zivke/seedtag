@@ -67,8 +67,7 @@ internal fun EraseScreen(vm: SeedTagViewModel) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Erase a tag", style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "Erasing overwrites the tag's whole data area with zeros, then reads it again, confirming the tag " +
-                        "to be empty. It can't be undone. It clears only this tag: if someone copied the backup from it " +
+                    "Erasing removes everything on the tag for good. It can't be undone. It clears only this tag: if someone copied the backup from it " +
                         "earlier, their copy isn't touched. You don't have to erase an old backup to write a new one: " +
                         "Back up overwrites it, after asking you. A read-only tag can't be erased.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -156,7 +155,7 @@ private fun EraseCheckResult(c: EraseCheck, verified: VerifyResult?) {
         c.content == TagContent.Other -> Triple(Tone.Info, "Other data", "Not a SeedTag backup. Erasing replaces it with nothing.")
         else -> Triple(
             Tone.Info, "Empty",
-            "It holds no data, but leftovers of something it held before may still be in its memory. Erasing overwrites them.",
+            "It holds no data. Erasing it anyway clears anything left over from before.",
         )
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

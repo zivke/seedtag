@@ -110,7 +110,11 @@ internal const val SPARE_PHONE_DETAILS =
 
 internal const val CLOSE_SEEDTAG = "Close SeedTag"
 
-/** Why Close SeedTag exists (board B4): the checklist's Nothing is kept, and the About section. */
+/** What to do when done, for everyone: the start page's Nothing saved, About, the end of each task. */
+internal const val CLOSE_ADVICE =
+    "When you're done, tap **Close SeedTag** (**✕**, top right), then restart the phone before it goes back online."
+
+/** Why Close SeedTag exists (board B4), for the technical layer only. */
 internal const val CLOSE_DETAILS =
     "Leaving SeedTag clears what you typed or decrypted, but a few copies can't be cleared by an app: the password " +
         "as text while **Show** is on, text already drawn on the screen, the memory used to turn the password into a " +
@@ -125,8 +129,7 @@ internal const val DISCLAIMER =
         "its use, including a lost seed or lost funds. You use it at your own risk.\n\n" +
         "SeedTag is beta software, still in development. It has only been tested with NXP's NTAG213 and NTAG215 tags: other " +
         "tag brands and types may not work as described. Before relying on a tag, back up to it, then check it and " +
-        "show its words once (and ideally open it on a computer too: README, *Recovering on a computer*), and keep another " +
-        "copy of your seed.\n\n" +
+        "show its words once, and keep another copy of your seed.\n\n" +
         "Before you enter a seed, it's up to you to make sure this phone is free of malware. SeedTag defends against " +
         "some attacks by other apps, but it can't cover every possible one. If the phone is compromised, your seed may be too."
 
@@ -556,7 +559,7 @@ private fun PasswordStep(vm: SeedTagViewModel) {
             Tone.Caution,
             "This password is the only key",
             "Anyone who finds the tag can try passwords offline, without limit. And if you lose the password, nothing can " +
-                "decrypt the tag – not this app, not SeedTag on a computer, not the developer, nobody. Nor can SeedTag change or erase " +
+                "decrypt the tag – not this app, not the developer, nobody. Nor can SeedTag change or erase " +
                 "it any more: its protection against changes comes from this password.",
             (if (vm.adviceLevel?.has(SafetyStep.OwnPassphrase) == true) "A 7-word passphrase (≈77 bits) is strongly recommended: at " +
                 "this level, one you made yourself with coins or dice. " else "A generated 7-word passphrase (≈77 bits) is " +
@@ -777,11 +780,13 @@ private fun DoneStep(vm: SeedTagViewModel) {
                         vm.writtenText?.let(SeedBox::checkCodeOf)?.let { code -> Fact("Tag check code", code, mono = true) },
                     ),
                 )
+                val computer = vm.adviceLevel?.let { l -> l >= SafetyLevel.Paranoid } == true
                 Text(
                     marked("Neither is secret. If the backup is intact, **Check a tag** shows the same seed ID. It's SeedTag's " +
                         "own, not the fingerprint a wallet shows. Write the tag check code on the tag's label or with your " +
-                        "written password: if someone ever types the tag's text into SeedTag on a computer, it shows the code " +
-                        "before asking for the password, and a different one means a typo, not a wrong password."),
+                        "written password" +
+                        (if (computer) ": if someone ever types the tag's text into SeedTag on a computer, it shows the " +
+                            "code before asking for the password, and a different one means a typo, not a wrong password." else ".")),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -921,8 +926,7 @@ internal fun CloseSection(vm: SeedTagViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionLabel("When you're done")
         Text(
-            marked("**Close SeedTag** clears everything and ends the app, together with the copies in memory that leaving it " +
-                "can't clear. Then restart the phone before it goes back online."),
+            marked("**Close SeedTag** clears everything and ends the app. Then restart the phone before it goes back online."),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

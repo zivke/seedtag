@@ -271,7 +271,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             title = { Text("This password doesn't open the tag") },
             text = {
                 GuardDialogWindow()
-                Text(marked(wrongPasswordText(d)))
+                Text(marked(wrongPasswordText(d, vm.adviceLevel)))
             },
             confirmButton = { TextButton(onClick = { vm.dialog = null }) { Text("OK") } },
         )
@@ -456,14 +456,14 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                     vm.verifyResult?.let { add(if (it.restored) "the words shown" else "the check's result") }
                     if (vm.restoredWords != null) add("the restored words")
                 }
-                Text(
-                    marked("Everything you typed or decrypted is cleared, and SeedTag ends, so the copies that clearing " +
-                        "can't reach go with it: the password as text while **Show** was on, text already drawn on the " +
-                        "screen, the memory used to turn the password into a key, and copies of the key." +
-                        (if (lost.isEmpty()) "" else "\n\nWhat's on screen goes too: " + lost.joinToString("; ") + ".") +
-                        "\n\nCopies outside SeedTag, such as the screen's graphics memory, and freed memory until " +
-                        "it's used again, can't be cleared by any app: restart the phone before it goes back online."),
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        marked("Everything you typed or decrypted is cleared, and SeedTag ends." +
+                            (if (lost.isEmpty()) "" else "\n\nWhat's on screen goes too: " + lost.joinToString("; ") + ".") +
+                            "\n\nThen restart the phone before it goes back online."),
+                    )
+                    TechNote(CLOSE_DETAILS)
+                }
             },
             confirmButton = {
                 TextButton(
@@ -600,7 +600,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                                 "think. Erasing destroys it for good. Make sure you have the seed saved somewhere else. If someone " +
                                 "copied the backup from the tag earlier, their copy isn't touched."
                         d.content == TagContent.Other -> "Everything the tag holds is overwritten and can't be recovered."
-                        else -> "Any leftovers of earlier data in the tag's memory are overwritten."
+                        else -> "Anything left over from earlier data is cleared."
                     },
                 )
             },
