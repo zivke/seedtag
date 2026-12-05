@@ -7,15 +7,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Android app **SeedTag** (`rs.zivke.seedtag`). It stores a password-encrypted
 BIP39 seed phrase on an NFC tag and reads it back:
 
-- **Back up**: the tag is scanned first (size, read-only, blank, existing
-  data; nothing written), then the words are entered with the app's own keypad, checked
+The app opens on a start page (`HomeScreen.kt`: the promises, the four tasks, the safety level and its checklist, the
+NFC-spot finder, **Show technical details**); each task opens full screen, with ← back to it.
+
+- **Back up my seed phrase** (`Screen.Backup`): the tag is scanned first (size, read-only, blank, existing
+  data, another maker's chip; nothing written), then the words are entered with the app's own keypad, checked
   (wordlist + checksum), turned into raw entropy, encrypted and written to the
   tag as one NDEF Text record. The blob is decrypted once before writing, and
-  every write is read back and compared.
-- **Verify**: decrypt and show only ✓ plus the seed ID, never the words.
-- **Restore**: decrypt and show the words.
+  every write is read back and compared. One more tap (`TagRequest.Finish`) reads it again, zeroes the old data
+  after it and protects the tag against changes (the write password: on by default for every tag that can take
+  it; off only with technical details on, behind a question; a chip that isn't NXP's asks first, *This isn't an
+  original chip*), so nobody has to check the tag by hand afterwards.
+- **Check a tag** (`Screen.Verify`): decrypt and show only ✓ plus the seed ID, never the words.
+- **Show the seed phrase on a tag** (`Screen.Restore`): decrypt and show the words.
+- **Erase a tag** (`Screen.Erase`).
 - **Make tag read-only**: permanently, behind a confirmation. ("Lock" in the UI and docs means only a password
   lock someone else could set; the datasheet's lock bits and bytes keep their names.)
+- The protection against changes comes off by itself (`switchOff` in `TagIo.kt`, with the backup's tag secret)
+  whenever erasing, writing over a protected backup or making the tag read-only needs it.
 
 `tools/seedtag.py` is the desktop counterpart: it must stay able to encrypt and
 decrypt exactly what the app writes, so a backup survives the app.
@@ -127,6 +136,8 @@ Two Gradle modules plus the Python tool:
     scan waits for a tag, what earlier scans found, and what each result does.
     Each call returns the next state and `TagEffect`s (buzz, a `TagNotice`
     dialog, decrypt, Done, Erase reset) that the view model carries out.
+    Back up's write arms the last tap (`Finish`, with a `Guard`: the tag secret and whether the chip is another
+    maker's), whose `BackupChecked` carries a `Guarded` (protected, declined, not possible, …); copies get the same.
     `TagFlowTest` drives it with fake taps. Change tag-flow behaviour here, with a test.
   - `BackAction.kt`: what system Back does.
   - `Errors.kt`: `SeedTagException` subclasses; messages are shown to the user
@@ -157,24 +168,28 @@ Two Gradle modules plus the Python tool:
     every question, Erase and Make tag read-only included. `back()` and
     `backStaysInApp` decide what system Back does (`BackAction`) (`Dialog.ConfirmBack` before
     anything is lost). A successful write resets Verify and Restore
-    (`readAnother()`).
-  - `TagIo.kt`: blocking NFC I/O (check, write + read-back, then zeroing the old data
-    Android leaves after the backup on Type 2 tags, read, make read-only, erase, then the same
-    zeroing and a raw check), returns a `TagResult`, never throws. Raw Type 2 access
+    (`readAnother()`). The view model owns every tag secret (`guardSecret`, `unlockSecret`, `eraseSecret`,
+    `tagSecret`) and zeroes them; `apply()` drops `guardSecret` / `unlockSecret` once the flow no longer holds
+    them. `showTechnical` and `adviceLevel` (Basic at start) live only in memory.
+  - `TagIo.kt`: blocking NFC I/O (check, write + read-back, Back up's last tap (`finish`: a fresh read, zeroing the
+    old data Android leaves after the backup on Type 2 tags, then store, switch on and confirm the protection, with
+    reconnects), read, make read-only, erase, then the same zeroing and a raw check), returns a `TagResult`, never
+    throws. A failure's message is plain; its technical side goes in `Failed.detail`. Raw Type 2 access
     goes through `NfcA` (`Type2Raw`, any chip with SAK 00h), not `MifareUltralight`,
     which Android offers only for NXP UIDs. Never write past the data area: the lock
     and configuration pages follow it (AUTH0 = 00 would lock the tag behind a password).
-    The only exceptions are Protect (PWD, PACK, CFG0/CFG1, each read back) and Make tag
-    read-only on an NTAG21x layout (`NtagLock`'s pages, each read back).
+    The only exceptions are the protection (PWD, PACK, CFG0/CFG1, each read back; switching it on or off) and Make
+    tag read-only on an NTAG21x layout (`NtagLock`'s pages, each read back).
   - `ChipTest.kt`: debug builds only (`src/debug`; `src/release` has a stub without commands): the
     NFC-spot page's chip test, one raw command per tap (GET_VERSION, READs, PWD_AUTH with the factory
     password), to see how an unknown chip answers. Nothing is written.
   - The UI, one file per part, all in one package (helpers other files use are `internal`):
-    `Ui.kt` (`SeedTagApp`, the header, tabs, banners, `IdleWatch`, haptics), `Theme.kt`,
-    `Components.kt` (notices, buttons, facts, `StepScreen`, `ScrollHints`, the checklist
-    (`Preflight`), `GuardDialogWindow`), `BackUpScreen.kt`, `ReadScreen.kt` (Verify and
-    Restore, chip facts, the write-password section), `EraseScreen.kt`, `Keyboards.kt` (the
-    word keypad, `SecretField`, the password keyboard), `InfoPages.kt` (the NFC-spot page,
+    `Ui.kt` (`SeedTagApp`, the header with ← and ✕, banners, `IdleWatch`, haptics, `LocalTechnical`), `Theme.kt`,
+    `HomeScreen.kt` (the start page), `Components.kt` (notices, buttons, facts (`Fact.technical`, shown only with
+    technical details), `TechNote`, `StepScreen`, `ScrollHints`, the checklist (`HomeChecklist`), `GuardDialogWindow`),
+    `BackUpScreen.kt`, `ReadScreen.kt` (Check a tag and Show the seed phrase, chip facts, the protection section),
+    `EraseScreen.kt`, `Keyboards.kt` (the
+    word keypad, `SecretField`, the password keyboard), `InfoPages.kt` (the NFC-spot finder,
     About) and `Dialogs.kt` (every dialog, *Ready to scan*). `IdleWatch` keeps the screen on while `holdsSecrets` and shows *Still
     there?* (`Dialog.StillThere`); behind it, both Back questions
     (`Dialog.ConfirmBack`), the Settings and link questions (`Dialog.ConfirmSettings`, `Dialog.ConfirmLink`), the progress dialog (`busy`) and *Ready to scan*
@@ -260,6 +275,11 @@ is a **new version byte**, with `open` still accepting v1, matching changes in
   Gradle drops the XML's comment, so put it back) and commit the XML.
   Never hand-edit checksums or turn verification off to get a build through.
 - Four-space indent for Kotlin, XML, shell and Python (`.editorconfig`).
+- The app's text comes in three layers: what to do or what happened (plain, always shown), why (plain, behind
+  *Learn more*), and technical (only with **Show technical details** on: `TechNote`, `Fact(technical = true)`,
+  `detail =`). `tools/check-plain.py` (in `make check`) fails on NDEF, NTAG21x, BIP39, checksum, Argon2id, AES,
+  APK, `seedtag.py`, "lookalike" and the like in the plain layers; a literal only experts see can carry
+  `// technical`. Tag models to buy (NTAG213/215/216) are fine.
 - The app's text marks what it names, as the README does: `**Scan tag**` for anything to tap (button, tab, link,
   switch, key, a setting in another app), `*Tag erased*` for anything to read (a title, label or message, a README
   section). `marked()` (`Components.kt`, rules in core `Marks.kt`) shows them semi-bold and italic; never run a

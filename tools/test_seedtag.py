@@ -684,7 +684,7 @@ class TagDump(unittest.TestCase):
         fails(make_dump(self.message) + "Counter 2: 1234\n", "counter isn't zero")
 
     def test_seedtags_write_password_is_clean(self):
-        # As SeedTag's Protect from writes leaves an NTAG213: AUTH0 03, PROT 0, AUTHLIM 0.
+        # As SeedTag's protection against changes leaves an NTAG213: AUTH0 03, PROT 0, AUTHLIM 0.
         levels, lines, backup = self.levels(make_dump(self.message, cfg0="04 00 00 03"))
         self.assertNotIn("FAIL", levels)
         self.assertIsNotNone(backup)

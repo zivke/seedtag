@@ -124,6 +124,57 @@ All notable user-visible changes to SeedTag. The format follows
   a clean NTAG213 looks like, page by page.
 
 ### Changed
+- **Back up finishes by itself, and protects the tag.** After writing, it asks you to take the tag away and hold it
+  once more: SeedTag reads the backup afresh, checks it, and protects the tag against changes with a password made
+  from yours, then checks that the tag refuses changes without it. Nobody can change or erase the backup without
+  your password; any phone can still read it. There's no need to go to **Check a tag** after a backup any more.
+  A copy (**Write a copy to another tag**) is checked and protected the same way. On a chip that isn't an original
+  NXP one, SeedTag asks first: protecting it may ruin such a tag, and leaving it unprotected (*I understand, leave it
+  unprotected*) means anyone could change or erase the backup, which it says before you choose. A tag that can't be
+  protected is said to be so. The protection is now part of every safety level (`SAFETY-LEVELS.md`).
+- Clearer words on the start page: *Install SeedTag from its official page* (Careful and up: *Make sure your SeedTag
+  is genuine*), "Whatever the level, SeedTag always warns you when something is wrong", and the disclaimer's "always
+  keep another copy of your seed phrase". **Show technical details** stands out a little more.
+- The start page says why airplane mode matters: malware could send out the seed phrase or password the moment
+  it's typed, and airplane mode stops that while you work (NFC keeps working); restarting afterwards loses what
+  some malware caught.
+- Less for a beginner to read: what stays in memory until SeedTag ends, and how erasing overwrites a tag, show only
+  with **Show technical details**; everyone else is told to tap **Close SeedTag** (✕) and restart the phone. The
+  app's certificate (apksigner, SHA-256) comes up only from Careful on, and SeedTag on a computer only from Paranoid
+  on. "SeedTag warns if it detects that any other app has access to its screen" replaces the details of overlays and
+  accessibility. **Show another tag** is **Read another tag**; About has no ✕. The level colours run from a red *No
+  advice* through yellow (Basic) and green to blue (Maximum), so the default level doesn't look like a warning.
+- The README, `SAFETY-LEVELS.md`, the heir sheet and `FORMAT.md` describe the start page, the four tasks by their new
+  names, Back up's last tap and the protection it sets, and **Show technical details**; the release's short
+  regression check follows. `seedtag.py check` calls the write password "SeedTag's protection against changes".
+  A chip that accepts writes despite its password now says to turn on **Show technical details** before **Remove
+  write password**, which only shows there; and no message asks you to "Verify" any more.
+- Plainer words everywhere a beginner reads: no NDEF, NTAG21x, BIP39, checksum, Argon2id, APK or seedtag.py
+  outside the technical details (the tag models to buy, NTAG213, 215 and 216, stay). *Not officially supported*
+  is *This isn't an original chip*; **Protect from writes** is **Protect it against changes**; the computer tool is
+  "SeedTag's computer tool", with its commands under technical details. `tools/check-plain.py` (in `make check`)
+  keeps it that way.
+- **Show technical details** (on the start page, off every time SeedTag starts, never saved): the chip, the data
+  format, the tag's write-password settings, sizes in bytes and what went wrong in a failed tap's own terms show only
+  with it on, in a quiet *Technical* box or as extra facts. Without it, results say what matters in plain words:
+  how long a backup fits, whether the tag is protected against changes. The seed ID and tag check code show from
+  Careful on, where the level has you write them down, or with technical details. Removing the protection by hand
+  (**Remove write password**) and turning it off for a backup are technical too.
+- **The protection comes off by itself** when something needs it, with the backup's password: **Erase a tag** on a
+  protected backup asks for its password (there's no erasing it without), removes the protection and leaves the tag
+  empty and unprotected; **Back up my seed phrase** on a tag with a protected backup asks for that backup's password
+  (**Type its password**) and replaces it, protecting the tag again with the new one; **Make tag read-only** removes
+  it first. No more *remove the write password first*. A tag whose password is lost can't be erased or reused by
+  SeedTag: the password step and Erase say so.
+- The general advice lives on the start page now, once, instead of at the top of Back up, Check a tag and Show the
+  seed phrase: the safety advice level and *Before you start* below the tasks, the offline advice under the airplane-mode
+  line and the closing advice under *Nothing saved*. Each task keeps only what's about it (what a check does; that the
+  words will be shown). **Basic** is the default level. *USB or wireless debugging is on* is a warning on every screen,
+  like the other live problems.
+- SeedTag opens on a start page instead of four tabs: what it does, that it can't go online and saves nothing, whether
+  airplane mode is on, the four tasks (**Back up my seed phrase**, **Check a tag**, **Show the seed phrase on a tag**,
+  **Erase a tag**) and the NFC-spot finder, which folds open right there. A task opens on its own, with its name and
+  **←** at the top; **←** or Back goes back to the start page, asking first if that would clear anything.
 - Wherever the app's text names something, it stands out: buttons, tabs, links and settings to tap in semi-bold (tap
   **Scan tag**, the **Verify** tab), screen and dialog titles and labels to look for in italics (*Tag detected*), as
   in the README. Screen readers read the same words as before.

@@ -9,8 +9,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,18 +31,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Slider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,8 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -64,10 +63,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -80,8 +81,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import kotlin.math.roundToInt
@@ -175,27 +176,30 @@ internal fun TagDiffersNotice(differences: List<String>) {
         Tone.Caution,
         "This tag isn't exactly as SeedTag writes it",
         "SeedTag writes one Text record with the backup's text and nothing else. This tag has $list. The backup " +
-            "still opened.\n\nThat's expected if the tag was written or changed with another app: for example, " +
-            "text from seedtag.py encrypt written with an NFC app. If nobody did that, whatever wrote this tag " +
+            "still opened.\n\nThat's expected if the tag was written or changed with another app. If nobody did that, " +
+            "whatever wrote this tag " +
             "wasn't a genuine SeedTag, and it may have hidden your seed on the tag for someone who reads it later. " +
             "Then treat the seed as exposed: move your funds to a new seed, and back that up with a SeedTag you trust.",
     )
 }
 
 /** What to check when a password doesn't open a tag, most likely cause first. */
-internal fun wrongPasswordText(d: Dialog.WrongPassword): String {
+internal fun wrongPasswordText(d: Dialog.WrongPassword, level: SafetyLevel?): String {
+    // The computer tool is advice from Paranoid on (SAFETY-LEVELS.md); below that it isn't mentioned.
+    val computer = level != null && level >= SafetyLevel.Paranoid
     val words = d.nonWords
     val hint = when {
         words == null -> ""
-        words.isEmpty() -> " Every word is a BIP39 word, so a mistyped word would be another real word: compare each one."
+        words.isEmpty() -> " Every word is on the word list passphrases are made from, so a mistyped word could be another real " +
+            "word: compare each one."
         else -> {
             val list = if (words.size == 1) "${words[0]}" else words.dropLast(1).joinToString(", ") + " and ${words.last()}"
             if (words.size == 1) {
-                " Word $list isn't a BIP39 word. A generated passphrase uses only BIP39 words, so if yours is one, " +
+                " Word $list isn't on the word list. A generated passphrase uses only words from it, so if yours is one, " +
                     "check that word first."
             } else {
-                " Words $list aren't BIP39 words. A generated passphrase uses only BIP39 words, so if yours is one, " +
-                    "check those first."
+                " Words $list aren't on the word list. A generated passphrase uses only words from it, so if yours is " +
+                    "one, check those first."
             }
         }
     }
@@ -204,19 +208,20 @@ internal fun wrongPasswordText(d: Dialog.WrongPassword): String {
         "1. Tap **Show** and compare the password with your written copy, word by word and letter by letter.$hint\n\n"
     return intro + if (d.erase) {
         "2. Maybe this backup was written with another password. If you're sure it's the backup you mean to " +
-            "erase, you can erase it without checking the password.\n\n" +
-            "3. Not sure? Try the password with seedtag.py on a computer before you erase anything (README, " +
-            "*Recovering on a computer*)."
+            "erase, you can erase it without checking the password." +
+            (if (computer) "\n\n3. Not sure? Try the password with SeedTag on a computer before you erase anything " +
+                "(README, *Recovering on a computer*)." else " If you're not sure, don't erase it.")
     } else {
-        "2. Check that this is the right tag: another tag may have another password.\n\n" +
-            "3. Still no luck? Try seedtag.py on a computer (README, *Recovering on a computer*). If the right " +
-            "password fails there too, this tag's data is damaged: restore from another backup of your seed."
+        "2. Check that this is the right tag: another tag may have another password." +
+            (if (computer) "\n\n3. Still no luck? Try SeedTag on a computer (README, *Recovering on a computer*). If " +
+                "the right password fails there too, this tag's data is damaged: restore from another backup of your seed."
+            else "\n\n3. Still no luck? Then this tag's data may be damaged: use another backup of your seed.")
     }
 }
 
 /** "Learn more" that reveals [text] in place. */
 @Composable
-private fun ColumnScope.Expandable(text: String, textColor: Color, linkColor: Color) {
+internal fun ColumnScope.Expandable(text: String, textColor: Color, linkColor: Color) {
     var open by remember { mutableStateOf(false) }
     AnimatedVisibility(open) { Text(marked(text), style = MaterialTheme.typography.bodyMedium, color = textColor) }
     Link(if (open) "Show less" else "Learn more", color = linkColor) { open = !open }
@@ -487,14 +492,20 @@ internal fun Hero(tone: Tone, title: String, subtitle: String) {
     }
 }
 
-/** Label / value lines in one quiet card. [Fact.tone] colors the value (null: plain). */
-internal class Fact(val label: String, val value: String, val tone: Tone? = null, val mono: Boolean = false)
+/**
+ * Label / value lines in one quiet card. [Fact.tone] colors the value (null: plain). [Fact.technical]: shown only with
+ * **Show technical details** on ([LocalTechnical]).
+ */
+internal class Fact(val label: String, val value: String, val tone: Tone? = null, val mono: Boolean = false, val technical: Boolean = false)
 
 @Composable
 internal fun Facts(facts: List<Fact>) {
+    val technical = LocalTechnical.current
+    val shown = facts.filter { technical || !it.technical }
+    if (shown.isEmpty()) return
     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column {
-            facts.forEachIndexed { i, f ->
+            shown.forEachIndexed { i, f ->
                 if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(f.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -571,7 +582,7 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
                         .background(color, CircleShape),
                 )
             },
-            // The whole range, red to green, with a dot at each stop.
+            // The whole range, red to blue, with a dot at each stop.
             track = {
                 Canvas(Modifier.fillMaxWidth().height(8.dp)) {
                     // The knob's centre runs from one end of this track to the other, so the stops are at the
@@ -592,16 +603,15 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
         )
         Text(
             if (level == null) {
-                "No advice: this list keeps only what the steps are and the warnings about a problem right now, and " +
-                    "there are no next steps after writing. "
+                "No advice: this list only explains the steps, and there are no next steps after writing. "
             } else {
                 level.summary + " Each level includes the advice of the ones before it. "
             } +
                 "This only changes the advice SeedTag shows: it encrypts, writes and checks the backup the same way at " +
                 "every level and never blocks anything" +
-                (if (level != null && level >= SafetyLevel.Paranoid) ", though it rates a password of BIP39 words as made " +
+                (if (level != null && level >= SafetyLevel.Paranoid) ", though it rates a password of words from the list as made " +
                     "with coins or dice, as this level asks" else "") +
-                ". Warnings about a problem right now always show.",
+                ". Whatever the level, SeedTag always warns you when something is wrong.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -614,39 +624,17 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
 }
 
 /**
- * What to know before a procedure, as one checklist: going offline (live airplane-mode state),
- * having the tag ready, reading carefully, the procedure's own point, and the disclaimer. The fixed
- * advice follows the advice level, and goes with No advice; the live warnings (offline, debugging), what the steps
- * are and the disclaimer always show.
+ * The start page's *Before you start*: the level picker and the advice for that level, the same for every task. The
+ * fixed advice follows the level and goes with No advice; how to hold the tag and the disclaimer always show. The live
+ * problems (offline, debugging, overlays, accessibility apps, NFC) are the start page's promises and every screen's
+ * banners, not items here.
  */
 @Composable
-internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
+internal fun HomeChecklist(vm: SeedTagViewModel) {
     val level = vm.adviceLevel
     SafetyLevelPicker(vm)
-    val restart = "tap **Close SeedTag** (**✕**, top right) and restart the phone before it goes back online. Some spyware " +
-        "doesn't survive a restart and loses whatever it captured."
-    val offline = if (LocalAirplaneMode.current) {
-        Item(
-            Tone.Info,
-            "Airplane mode is on",
-            "Check that Wi-Fi and Bluetooth are off too – they can be turned on even in airplane mode.",
-            "When you're done, $restart",
-        )
-    } else {
-        Item(
-            Tone.Caution,
-            "Go offline first",
-            "SeedTag can't go online, but other apps on this phone can – and malware could send out whatever you type or see here.",
-            "On a spare phone that's never online, nothing can be sent out anyway. On your everyday phone, the " +
-                "following reduces the risk but can't remove it completely: restart the phone, turn on airplane mode and check that Wi-Fi " +
-                "and Bluetooth are off (NFC normally stays on). When you're done, $restart That stops malware that " +
-                "sends data out right away, but not malware that survives the restart and sends what it caught later: " +
-                "only a phone that's never online protects against that.",
-        )
-    }
     val items = buildList {
-        // Verify shows no words and asks before anything that can't be undone: a shorter list (board B31).
-        if (flow != Flow.Verify && level != null) add(
+        if (level != null) add(
             Item(
                 Tone.Advice,
                 "Read every screen carefully",
@@ -656,22 +644,23 @@ internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
             ),
         )
         // Which SeedTag: where it came from, and from Careful on, checked (board: security levels).
-        if (flow != Flow.Verify && level != null) add(
+        if (level != null) add(
             Item(
                 Tone.Advice,
-                if (level >= SafetyLevel.Careful) "Only a SeedTag you've checked" else "Only the official SeedTag",
+                if (level >= SafetyLevel.Careful) "Make sure your SeedTag is genuine" else "Install SeedTag from its official page",
                 when {
                     level.has(SafetyStep.ReproduceBuild) ->
-                        "Build it yourself from the release tag, or compare the APK's SHA-256 with the one from the release's " +
-                            "CI build, and check its signing certificate."
+                        "Build it yourself from the release tag, or compare the app file's SHA-256 with the one from the " +
+                            "release's official build, and check its signing certificate."
                     level.has(SafetyStep.CheckCertificate) ->
-                        "Install it only from its official release page, and check its signing certificate on a computer."
+                        "Install it only from its official release page, and check its signing certificate."
                     else -> "Install it only from its official release page, never from a link someone sent you."
                 },
                 "A fake SeedTag can look exactly like this one and send your seed to someone, and nothing inside an app " +
-                    "can tell you which one you have. On a computer, apksigner verify --print-certs seedtag.apk must show " +
-                    "the certificate's SHA-256 given in the README (*Signing a release*); the README's *Build integrity* says how " +
-                    "to rebuild the APK or compare it with the CI build. If you didn't, do it before a real backup.",
+                    "can tell you which one you have." +
+                    (if (level >= SafetyLevel.Careful) " Android's apksigner tool must show the certificate's SHA-256 " +
+                        "given in the README (*Signing a release*); the README's *Build integrity* says how to rebuild " +
+                        "the app or compare it with the official build. If you didn't, do it before a real backup." else ""),
             ),
         )
         when {
@@ -687,36 +676,17 @@ internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
             )
             level >= SafetyLevel.Careful -> add(Item(Tone.Advice, SPARE_PHONE_TITLE, SPARE_PHONE_SUMMARY, SPARE_PHONE_DETAILS))
         }
-        // In private: always where the words are shown (Restore); from Careful on where they're typed too,
-        // with no app watching either.
-        if (level != null && (flow == Flow.Restore || (flow == Flow.Backup && level.has(SafetyStep.Private)))) {
+        // In private wherever the words are typed or shown; from Careful on, with no app watching either.
+        if (level != null) {
             add(
                 Item(
                     Tone.Advice,
                     "Only do this in private",
-                    (if (flow == Flow.Restore) "The words will be shown on screen. " else "You'll type the seed's words. ") +
-                        "Make sure no one – and no camera – can see the screen" +
+                    "When you type your seed phrase or show it, make sure no one – and no camera – can see the screen" +
                         (if (level.has(SafetyStep.FewerApps)) ", and turn off accessibility apps, screen dimmers, blue-light " +
                             "filters and chat bubbles you don't need: they can see or cover SeedTag's screen." else "."),
-                    "They're hidden again as soon as you leave the app. SeedTag warns about other apps with accessibility " +
-                        "access and about an overlay over its screen at every level.",
-                ),
-            )
-        }
-        add(offline)
-        if (LocalDebugging.current) {
-            add(
-                Item(
-                    Tone.Caution,
-                    "USB or wireless debugging is on",
-                    "A computer this phone was ever allowed to debug can silently replace SeedTag with a look-alike or " +
-                        "turn on an accessibility service" +
-                        (if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) ", and on this Android version it can also " +
-                            "mirror the screen, SeedTag's included" else "") +
-                        ". Don't use this phone for a real seed while debugging is on.",
-                    "In **Developer options**, turn off **USB debugging** and **Wireless debugging**, and tap " +
-                        "**Revoke USB debugging authorizations**.",
-                    "Open Developer options" to LocalOpenDeveloperSettings.current,
+                    "The words are hidden again as soon as you leave the app. SeedTag warns if it detects that any other " +
+                        "app has access to its screen.",
                 ),
             )
         }
@@ -724,47 +694,19 @@ internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
             Item(
                 Tone.Info,
                 "Hold the tag to the phone only when asked",
-                (if (flow == Flow.Backup) "The app will ask for it twice – once now to check it and once at the end to write the backup. " else "The app will ask for it once, after you've typed the password. ") +
-                    "You don't need to hold it while you read or type. When asked, hold it flat over the phone's NFC " +
-                    "spot and keep it still until the app says it's done. The app only reads or writes the tag while " +
-                    "it's held there.",
+                "You don't need to hold it while you read or type. When asked, hold it flat over the phone's NFC spot " +
+                    "and keep it still until the app says it's done. The app only reads or writes the tag while it's " +
+                    "held there.",
                 "The spot is usually near the middle or the top of the back. A thick or metal case can block it. If " +
                     "the tag moves away too early, nothing is lost – just hold it there again. Small tags and rings have a " +
-                    "small NFC symbol on them; put that side right against the spot.",
-                "Find where to hold it" to { vm.page = Page.Antenna },
+                    "small NFC symbol on them; put that side right against the spot. *$FIND_SPOT*, below, shows where it is.",
             ),
         )
-        if (flow != Flow.Verify) add(
-            Item(
-                Tone.Info,
-                "Nothing is kept",
-                "Everything you type or decrypt is cleared as soon as you leave SeedTag, and nothing is ever saved on " +
-                    "the phone. If you leave halfway through, you'll have to type it again.",
-                CLOSE_DETAILS,
-            ),
-        )
-        if (flow == Flow.Verify) {
-            add(
-                Item(
-                    Tone.Info,
-                    "What Verify does",
-                    "It checks that the tag can be read, that your written password opens it and that it holds a valid " +
-                        "seed – without ever showing the words.",
-                    "Type the password from your written copy, not from memory – that checks the copy too. You'll get ✓ " +
-                        "and the seed ID, and right after a backup, it also tells you whether the tag holds the seed you " +
-                        "just wrote. Verify after every backup, before you make the tag read-only and again every now and then (say, " +
-                        "once a year) to make sure the tag still reads.",
-                ),
-            )
-        }
-        if (flow == Flow.Backup) {
-            add(Item(Tone.Advice, "Use at your own risk", "There's no warranty, and it's up to you to make sure this phone is free of malware.", DISCLAIMER))
-        }
+        add(Item(Tone.Advice, "Use at your own risk", "There's no warranty, and it's up to you to make sure this phone is free of malware.", DISCLAIMER))
     }
     Checklist("Before you start", items)
 }
 
-internal enum class Flow { Backup, Verify, Restore }
 
 /**
  * Dialogs are windows of their own, so the activity's guards don't cover them: drop touches that
@@ -796,3 +738,27 @@ internal fun GuardDialogWindow() {
         true
     }
 }
+
+/**
+ * The text's third layer: what an expert wants to know (chips, data formats, encryption, the checks SeedTag runs, the
+ * commands of seedtag.py), in a quiet *Technical* box, only with **Show technical details** on.
+ */
+@Composable
+internal fun TechNote(text: String) {
+    if (!LocalTechnical.current) return
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(TECHNICAL, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(marked(text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+internal const val TECHNICAL = "Technical"
+
+/** **Show technical details** is on: [Fact.technical] facts and [TechNote]s show. */
+internal val LocalTechnical = compositionLocalOf { false }

@@ -94,8 +94,8 @@ internal class ExtraColors(
     val adviceContainer: Color,
     val onAdviceContainer: Color,
     /**
-     * The advice levels' colours, from no advice (red, the error colour) through Basic, Careful and Paranoid to
-     * Maximum (green): warmer means less advice. Each is at least 4.5:1 on the background, and [onLevel] on each.
+     * The advice levels' colours: no advice red (the error colour), then Basic yellow, Careful light green, Paranoid
+     * green and Maximum blue, so the default level doesn't look like a warning. Each is at least 4.5:1 on the background, and [onLevel] on each.
      */
     val levels: List<Color>,
     val onLevel: Color,
@@ -103,12 +103,12 @@ internal class ExtraColors(
 
 private val DarkExtra = ExtraColors(
     Color(0xFF7FD3A0), Color(0xFF16291D), Color(0xFFC9EED6), Color(0xFFE5A54B), Color(0xFF2B2213), Color(0xFFF3DDB5),
-    levels = listOf(Color(0xFFF28B82), Color(0xFFF2A56B), Color(0xFFE6D35C), Color(0xFFA8D97C), Color(0xFF7FD3A0)),
+    levels = listOf(Color(0xFFF28B82), Color(0xFFE6D35C), Color(0xFFA8D97C), Color(0xFF7FD3A0), Color(0xFF8AB4F8)),
     onLevel = Color(0xFF111317),
 )
 private val LightExtra = ExtraColors(
     Color(0xFF1E7B45), Color(0xFFE3F3E8), Color(0xFF0B2E18), Color(0xFF9A5C00), Color(0xFFFBF0DD), Color(0xFF2C1B00),
-    levels = listOf(Color(0xFFB3261E), Color(0xFFA84B00), Color(0xFF7A6500), Color(0xFF3F7A12), Color(0xFF1E7B45)),
+    levels = listOf(Color(0xFFB3261E), Color(0xFF7A6500), Color(0xFF3F7A12), Color(0xFF1E7B45), Color(0xFF1A5FB4)),
     onLevel = Color.White,
 )
 internal val LocalExtra = staticCompositionLocalOf { DarkExtra }

@@ -25,7 +25,7 @@ class SafetyLevelTest {
         for (level in SafetyLevel.entries) {
             for ((old, new) in SafetyStep.REPLACED) assertTrue(!(level.has(old) && level.has(new)))
         }
-        assertEquals(SafetyLevel.Careful, SafetyLevel.DEFAULT)
+        assertEquals(SafetyLevel.Basic, SafetyLevel.DEFAULT)
     }
 
     /** SAFETY-LEVELS.md's table says the same, row for row: the app and the printed sheet never disagree. */

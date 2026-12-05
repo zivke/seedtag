@@ -7,26 +7,39 @@ package rs.zivke.seedtag.core
 sealed interface TagRequest {
     /** First Back up step: find out whether the tag can take a backup, and how big. Writes nothing. */
     data object Check : TagRequest
-    /** Write [text]; refuses to overwrite a non-empty tag unless it's the [overwrite] the user confirmed. */
-    data class Write(val text: String, val overwrite: OverwriteTarget? = null) : TagRequest
-    /** Read the tag back and compare with [expected] (second tap after formatting a blank tag). */
-    data class CheckWritten(val expected: String) : TagRequest
+    /**
+     * Write [text]; refuses to overwrite a non-empty tag unless it's the [overwrite] the user confirmed. [guard]:
+     * protect the tag against changes on the next tap ([TagRequest.Finish]). [unlock]: the secret ([TagKey]) of the
+     * backup on the tag, which switches its protection off first, once the overwrite is confirmed.
+     */
+    data class Write(
+        val text: String, val overwrite: OverwriteTarget? = null, val guard: Guard? = null, val unlock: ByteArray? = null,
+    ) : TagRequest
+    /**
+     * Back up's (and a copy's) last tap: read the tag afresh and check it holds exactly [expected], then, with [guard],
+     * protect it against changes and check that it refuses writes ([TagResult.BackupChecked]).
+     */
+    class Finish(val expected: String, val guard: Guard?) : TagRequest {
+        fun accepting() = Finish(expected, guard?.copy(otherMaker = true))
+    }
     /** Read the tag's text; with [withInfo], also its chip and write protection ([TagInfo]), for Verify. */
     data class Read(val withInfo: Boolean = false) : TagRequest
     /** Make the tag read-only, but only if it holds exactly [expected]. */
     /**
      * Make the tag that holds [expected] read-only. On an NTAG21x layout SeedTag writes the lock itself
-     * ([NtagLock]); [lookalike]: the user accepted the warning for a chip that isn't NXP's.
+     * ([NtagLock]); [lookalike]: the user accepted the warning for a chip that isn't NXP's. [unlock]: the backup's
+     * secret ([TagKey]), which switches its protection against changes off first.
      */
-    data class Lock(val expected: String, val lookalike: Boolean = false) : TagRequest
+    data class Lock(val expected: String, val lookalike: Boolean = false, val unlock: ByteArray? = null) : TagRequest
     /** The Erase tab, first tap: what the tag holds and whether it can be erased. Writes nothing. */
     data object Inspect : TagRequest
     /**
      * Erase [target]: overwrite all of its NDEF data with zeros, then leave it empty. [text]: its first
      * Text record when it was scanned (for a backup, the Base64 blob), so whatever describes that
-     * backup can be cleared once it's gone; tag I/O doesn't use it.
+     * backup can be cleared once it's gone; tag I/O doesn't use it. [unlock]: the backup's secret ([TagKey]), which
+     * switches its protection against changes off first.
      */
-    data class Erase(val target: OverwriteTarget, val text: String? = null) : TagRequest
+    data class Erase(val target: OverwriteTarget, val text: String? = null, val unlock: ByteArray? = null) : TagRequest
     /** Finish [Rest.Interrupted]: clear the old data after the backup, if the tag holds exactly [expected]. */
     data class ClearRest(val expected: String) : TagRequest
     /**
@@ -46,6 +59,34 @@ sealed interface TagRequest {
     }
     /** Switch the write password off again, only if the tag holds exactly [expected]. */
     class Unprotect(val expected: String, val secret: ByteArray) : TagRequest
+}
+
+/**
+ * Protection against changes for a backup being written: the write password from [secret] ([TagKey]), which the
+ * view model owns and zeroes. [otherMaker]: the user chose to protect a chip that isn't NXP's anyway.
+ */
+data class Guard(val secret: ByteArray, val otherMaker: Boolean = false) {
+    override fun equals(other: Any?) = other is Guard && other.secret === secret && other.otherMaker == otherMaker
+    override fun hashCode() = System.identityHashCode(secret) * 31 + otherMaker.hashCode()
+}
+
+/** How a backup's tag ended up, as Back up's last tap found it ([TagResult.BackupChecked]). */
+enum class Guarded {
+    /** Protected against changes, and checked: writes are refused without the password, reading is open. */
+    Protected,
+    /** Left unprotected: the user chose so, on a chip that isn't NXP's or (with technical details) on purpose. */
+    Declined,
+    /** This tag can't take a write password (not an NTAG21x layout, or its settings are frozen). */
+    NotPossible,
+    /** The chip accepted a write without the password, or shows the password: it was switched off again. */
+    NotEnforced,
+    /** As [NotEnforced], but switching it off again didn't go through. */
+    NotEnforcedOn,
+    /**
+     * Not protected yet: SeedTag cleared the password it needed (the app was left, or sat idle) before this tap.
+     * *Check a tag* can protect it.
+     */
+    NotYet,
 }
 
 /**
@@ -120,8 +161,8 @@ enum class TagContent {
  * What the Erase tab's scan found. [ndef]: it's NDEF-formatted (a blank tag has nothing to erase).
  * [text]: the first Text record (for a backup, the Base64 blob: not secret, anyone can read it from
  * the tag), so the password check needs no second scan. [target]: the tag and content an erase is
- * bound to, null if it can't be erased. [protected]: it has a write password SeedTag set, so it can't
- * be erased until that's removed ([target] is null then). [malformed]: its NDEF data can't be parsed, e.g. after
+ * bound to, null if it can't be erased. [protected]: it's protected against changes; only a SeedTag backup can be
+ * erased then, with its password, which removes the protection first ([target] is null otherwise). [malformed]: its NDEF data can't be parsed, e.g. after
  * a write or erase cut short ([content] is [TagContent.Other]); erasing is what fixes it.
  */
 data class EraseCheck(
@@ -143,7 +184,9 @@ data class EraseCheck(
  * [classic]: a MIFARE Classic tag, which many phones can't read at all, so the backup might not be
  * readable when it's needed. [canMakeReadOnly]: whether this phone can make it read-only for good, null
  * for a blank tag (not known before it's formatted). [chip]: which chip it is, for a write password
- * ([TagInfo.identity] null: not one SeedTag can protect), null if that couldn't be checked.
+ * ([TagInfo.identity] null: not one SeedTag can protect), null if that couldn't be checked. [text]: its first Text
+ * record (for a backup, the Base64 blob, not secret), so a protected backup's password can be checked without a
+ * second scan.
  */
 data class TagCheck(
     val supported: Boolean,
@@ -155,9 +198,15 @@ data class TagCheck(
     val classic: Boolean = false,
     val canMakeReadOnly: Boolean? = null,
     val chip: TagInfo? = null,
+    val text: String? = null,
 ) {
     /** It has a write password in force: nothing can be written until it's removed. */
     val protected: Boolean get() = chip?.identity != null && chip.protection != Protection.Off
+    /**
+     * Protected, but by SeedTag, for the backup it holds ([text]): its password removes the protection as the new
+     * backup is written over it.
+     */
+    val replaceable: Boolean get() = protected && chip?.protection == Protection.Write && content == TagContent.Backup && text != null
     /** Longest backup that fits, null if none does or the size is unknown. */
     val maxWords: Int? get() = capacity?.let(SeedBox::maxWordsFor)
     val tooSmall: Boolean get() = capacity != null && maxWords == null
@@ -207,12 +256,23 @@ sealed interface TagResult {
     /**
      * [changedTag]: the tag may already have been changed (a write or an erase was interrupted), so the
      * message matters even when it arrives for a canceled scan. [retry]: the scan stays armed with this
-     * request instead of the same one (Protect going back a step).
+     * request instead of the same one (Protect going back a step). [message] is plain; [detail], if any, is its
+     * technical side (an exception's type, the chip's answer), shown only with technical details on.
      */
-    data class Failed(val message: String, val changedTag: Boolean = false, val retry: TagRequest? = null) : TagResult
+    data class Failed(
+        val message: String, val changedTag: Boolean = false, val retry: TagRequest? = null, val detail: String? = null,
+    ) : TagResult
 
-    /** Protect's first tap: the chip isn't NXP's ([NtagIdentity.genuine]); nothing was written, the user decides. */
+    /**
+     * Protect's first tap, or Back up's last: the chip isn't NXP's ([NtagIdentity.genuine]); no password was written,
+     * the user decides.
+     */
     data class OtherMaker(val chip: NtagChip) : TagResult
+    /**
+     * [TagRequest.Finish]: the tag holds exactly the backup, and [guarded] says how it's protected. [rest]: the old
+     * data after the backup, cleared again on this tap.
+     */
+    data class BackupChecked(val guarded: Guarded, val rest: Rest) : TagResult
     /** Back up's or Erase's scan: set up for NDEF, but no NDEF message in its data area ([TagRequest.Prepare]). */
     class NoNdefData(val uid: ByteArray) : TagResult
     /** [TagRequest.Prepare] wrote the empty message and read it back. */

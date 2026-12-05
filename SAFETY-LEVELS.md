@@ -4,22 +4,22 @@
 # How careful to be: four levels
 
 *Pick a level, print this page, and tick off your level's list. SeedTag has the same levels: set its **Safety advice
-level** slider at the top of **Before you start**, and its checklist, the password step and the **Next steps** after
-writing follow it.*
+level** slider in *Before you start* on the start page (it starts at Basic each time SeedTag opens), and its checklist,
+the password step and the *Next steps* after writing follow it.*
 
 **The levels are advice, nothing more.** SeedTag encrypts, writes and checks the backup exactly the same way at every
 level, and it never blocks anything: what keeps your seed safe is what you do from the list. In the app the slider
-runs from a red **No advice**, which turns the advice off altogether, through orange (Basic) to green (Maximum).
+runs from a red **No advice**, which turns the advice off altogether, through yellow (Basic) and green to blue (Maximum).
 
 Each level includes everything from the levels below it, except two things a higher level does differently: from
-**Paranoid** on, you make your own passphrase instead of the generated one, and you make the tag read-only instead of
-giving it a write password. The red warnings about live problems (not offline, debugging on, another app's overlay,
+**Paranoid** on, you make your own passphrase instead of the generated one, and you make the tag read-only for good
+instead of keeping the protection against changes SeedTag gives every tag it can. The red warnings about live problems (not offline, debugging on, another app's overlay,
 other apps with accessibility access) show at every level: a level never hides those.
 
 | Level | Following it guards against | Assumes |
 |---|---|---|
-| **1. Basic** | A lost or found tag, a forgotten password, a dead phone | Your phone and the SeedTag app are trustworthy |
-| **2. Careful** (the app's default) | Also: snooping apps on your phone, people around you, a tag someone rewrote | The app is genuine |
+| **1. Basic** (the app's default) | A lost or found tag, a tag someone rewrote, a forgotten password, a dead phone | Your phone and the SeedTag app are trustworthy |
+| **2. Careful** | Also: snooping apps on your phone, people around you | The app is genuine |
 | **3. Paranoid** | Also: a fake or tampered SeedTag build, data hidden on the tag, a stranger locking the tag | Your computer can be kept offline |
 | **4. Maximum** | Also: losing a whole place (fire, flood), the app or Android disappearing, mistakes noticed only years later | You'll rehearse the recovery |
 
@@ -44,14 +44,14 @@ other apps with accessibility access) show at every level: a level never hides t
 | The two copies in different places | | | ✓ | ✓ |
 | **The tag** | | | | |
 | An NTAG213 or NTAG215 | ✓ | ✓ | ✓ | ✓ |
-| A genuine NXP chip, not a lookalike | | | ✓ | ✓ |
-| **Protect from writes** (a write password; can be undone) | | ✓ | | |
-| **Make tag read-only** (permanent) | | | ✓ | ✓ |
+| An original NXP chip, not a copy from another maker | | | ✓ | ✓ |
+| Protected against changes, which can be undone (SeedTag does it as it writes the backup) | ✓ | ✓ | | |
+| **Make tag read-only** (permanent; it takes the place of that protection) | | | ✓ | ✓ |
 | A second tag (**Write a copy to another tag**) | | ✓ | ✓ | ✓ |
 | Three tags, in three places | | | | ✓ |
 | **Checking** | | | | |
-| Verify on the phone, with the password from your written copy | ✓ | ✓ | ✓ | ✓ |
-| Restore once and compare the words with your written seed | | ✓ | ✓ | ✓ |
+| Checked right after writing (SeedTag asks for one more tap; the password was typed from your written copy) | ✓ | ✓ | ✓ | ✓ |
+| Show the words once and compare them with your written seed | | ✓ | ✓ | ✓ |
 | The tag check code on the tag's label; it and the seed ID on the heir sheet | | ✓ | ✓ | ✓ |
 | `seedtag.py verify` on an offline computer | | | ✓ | ✓ |
 | A memory dump of the tag, checked with `seedtag.py check` | | | ✓ | ✓ |
@@ -61,7 +61,7 @@ other apps with accessibility access) show at every level: a level never hides t
 | The heir sheet ([HEIR-SHEET.md](HEIR-SHEET.md)) filled in | | ✓ | ✓ | ✓ |
 | `seedtag.py` on two media, its SHA-256 on the heir sheet | | | ✓ | ✓ |
 | **Later** | | | | |
-| Verify every year | | | ✓ | ✓ |
+| Check every tag every year | | | ✓ | ✓ |
 | A full recovery drill on an offline computer | | | | ✓ |
 
 ## 1. Basic
@@ -71,7 +71,10 @@ other apps with accessibility access) show at every level: a level never hides t
 - [ ] Back up with the **generated 7-word passphrase**. Write it down twice, labelled "SeedTag password", and keep
       both copies away from the tag.
 - [ ] An NTAG213 or NTAG215 tag.
-- [ ] **Verify**, typing the password from your written copy: ✓.
+- [ ] The password typed again from your written copy when SeedTag asks (*Repeat password*), so what you wrote
+      down is checked too.
+- [ ] The tag checked and protected against changes: SeedTag does both after writing the backup, with one more tap.
+      Nothing else to check by hand.
 - [ ] A copy of the seed itself on metal or paper, kept somewhere other than the tag.
 
 ## 2. Careful
@@ -82,9 +85,8 @@ Everything in **Basic**, plus:
       SHA-256 in the README, *Signing a release*.
 - [ ] A private place: nobody, and no camera, can see the screen.
 - [ ] Accessibility apps, screen dimmers, blue-light filters and chat bubbles you don't need turned off.
-- [ ] **Restore** once, and every word compared with your written seed.
+- [ ] **Show the seed phrase on a tag** once, and every word compared with your written seed.
 - [ ] The tag check code written on the tag's label; the tag check code and the seed ID on the heir sheet.
-- [ ] **Protect from writes** on the Verify tab, after Verify (it can be undone).
 - [ ] A second tag: **Write a copy to another tag**, kept somewhere else.
 - [ ] The tags in a metal box or shielding sleeve, not carried around.
 - [ ] The [heir sheet](HEIR-SHEET.md) filled in.
@@ -100,21 +102,22 @@ Everything in **Careful**, plus, and with two changes:
 - [ ] **Instead of the generated passphrase:** your own 7 words, chosen with coins or dice (below). A passphrase the
       app generates is only as trustworthy as the app.
 - [ ] The two written copies of the password in two different places.
-- [ ] A genuine NXP chip: the Verify tab says *Chip: NTAG213* (or 215, 216), not *lookalike*.
+- [ ] An original NXP chip: SeedTag says *This isn't an original chip* when it scans one that isn't (with **Show
+      technical details** on, **Check a tag** says *Chip: NTAG213*, 215 or 216, not *lookalike*).
 - [ ] `python3 -I -S seedtag.py verify` on an offline computer, with the tag's text: the same seed ID, the text
       exactly as SeedTag writes it, and salt and nonce *worked out from the seed and password*.
 - [ ] A full memory dump of the tag (NFC Tools: **OTHER › Read memory**, then **Export .nfc**; README, *Recovering
       on a computer*), and `seedtag.py check` on it says nothing else is on the tag.
-- [ ] **Instead of Protect from writes:** **Make tag read-only** on the Verify tab, after all of the above. It's
-      permanent, and it freezes the tag's settings, so nobody can put a password on it later.
+- [ ] **Instead of the protection against changes:** **Make tag read-only** in **Check a tag**, after all of the above.
+      It's permanent, and it freezes the tag's settings, so nobody can put a password on it later.
 - [ ] `seedtag.py` kept on two media (a printout, a USB stick), its SHA-256 on the heir sheet.
-- [ ] Verify again every year.
+- [ ] Every tag checked again every year (**Check a tag**).
 
 ## 4. Maximum
 
 Everything in **Paranoid**, plus:
 
-- [ ] The spare phone never goes online again: it stays in a drawer, offline, for the yearly Verify.
+- [ ] The spare phone never goes online again: it stays in a drawer, offline, for the yearly check.
 - [ ] Three tags, in three different places.
 - [ ] A full recovery drill: on an offline computer, `python3 -I -S seedtag.py decrypt --builtin` with a tag's text
       and your written password gives the words of your written seed. Then close the terminal window.

@@ -83,6 +83,7 @@ test-cross: wrapper-check
 check: test check-workflows
 	python3 tools/check-licenses.py
 	python3 -W error tools/check-marks.py
+	python3 -W error tools/check-plain.py
 	$(GRADLE) :app:lintDebug
 
 ## check-workflows: the GitHub Actions files parse, declare permissions and pin every action by SHA
