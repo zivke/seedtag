@@ -670,7 +670,7 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
                     Tone.Advice,
                     "Use a spare phone",
                     "A factory-reset phone with nothing else installed, used only for this" +
-                        (if (level.has(SafetyStep.NeverOnline)) ", that never goes online again." else "."),
+                        (if (level.has(SafetyStep.NeverOnline)) " – one that never goes online again." else "."),
                     SPARE_PHONE_DETAILS,
                 ),
             )

@@ -173,7 +173,7 @@ sealed interface Dialog {
 
 const val STRAY_SPACES =
     "The password starts or ends with a space, or has two spaces in a row. A written copy rarely shows that, " +
-        "and the tag could only be opened with exactly those spaces. Use single spaces between words only."
+        "and the tag could only be opened with exactly those spaces. Put one space between words, and none at the start or end."
 
 /** Argon2id needs 64 MiB of heap at once; a low-memory phone may not have it. */
 private const val OUT_OF_MEMORY =

@@ -632,7 +632,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                                 "stop someone who gets hold of the tag from making it unreadable, so keep the tag out of " +
                                 "strangers' reach and keep other backups. "
                         }) +
-                        "Only do this after you've successfully verified the backup with your written password.",
+                        "Make sure the password you just checked it with came from your written copy, not from memory.",
                 )
             },
             confirmButton = {
