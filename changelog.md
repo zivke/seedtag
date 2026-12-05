@@ -124,6 +124,14 @@ All notable user-visible changes to SeedTag. The format follows
   a clean NTAG213 looks like, page by page.
 
 ### Changed
+- **Back up finishes by itself, and protects the tag.** After writing, it asks you to take the tag away and hold it
+  once more: SeedTag reads the backup afresh, checks it, and protects the tag against changes with a password made
+  from yours, then checks that the tag refuses changes without it. Nobody can change or erase the backup without
+  your password; any phone can still read it. There's no need to go to **Check a tag** after a backup any more.
+  A copy (**Write a copy to another tag**) is checked and protected the same way. On a chip that isn't an original
+  NXP one, SeedTag asks first: protecting it may ruin such a tag, and leaving it unprotected (*I understand, leave it
+  unprotected*) means anyone could change or erase the backup, which it says before you choose. A tag that can't be
+  protected is said to be so. The protection is now part of every safety level (`SAFETY-LEVELS.md`).
 - The general advice lives on the start page now, once, instead of at the top of Back up, Check a tag and Show the
   seed phrase: the safety advice level and *Before you start* below the tasks, the offline advice under the airplane-mode
   line and the closing advice under *Nothing saved*. Each task keeps only what's about it (what a check does; that the

@@ -180,6 +180,12 @@ object SeedBox {
      */
     fun open(blob: ByteArray, password: CharArray): ByteArray = open(blob, password, PasswordFix.None, false).entropy
 
+    /**
+     * [open], and the tag's write-password secret ([TagKey.secret]) from the same key: Back up's check of what it
+     * sealed gives the password that protects the tag. Caller zeroes [Opened.entropy] and [Opened.tagSecret].
+     */
+    fun openWithTagSecret(blob: ByteArray, password: CharArray): Opened = open(blob, password, PasswordFix.None, true)
+
     private fun open(blob: ByteArray, password: CharArray, fix: PasswordFix, withTagSecret: Boolean): Opened {
         if (blob.isEmpty()) throw SeedTagException.Malformed("empty")
         val version = blob[0].toInt() and 0xFF

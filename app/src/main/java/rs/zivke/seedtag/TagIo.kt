@@ -10,12 +10,16 @@ import android.nfc.Tag
 import android.nfc.TagLostException
 import android.nfc.tech.MifareClassic
 import android.nfc.tech.Ndef
-import android.nfc.tech.NfcA
 import android.nfc.tech.NdefFormatable
+import android.nfc.tech.NfcA
 import android.nfc.tech.NfcV
+import java.io.Closeable
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import rs.zivke.seedtag.core.AfterWrite
 import rs.zivke.seedtag.core.EraseCheck
 import rs.zivke.seedtag.core.EraseFiller
+import rs.zivke.seedtag.core.Guarded
 import rs.zivke.seedtag.core.MifareMad
 import rs.zivke.seedtag.core.NdefText
 import rs.zivke.seedtag.core.NtagChip
@@ -36,9 +40,6 @@ import rs.zivke.seedtag.core.TagResult
 import rs.zivke.seedtag.core.TagStep
 import rs.zivke.seedtag.core.Type2Memory
 import rs.zivke.seedtag.core.Type2Tlv
-import java.io.Closeable
-import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
 
 /** Blocking tag I/O. Call only from the NFC reader-mode callback thread. */
 object TagIo {
@@ -54,7 +55,7 @@ object TagIo {
         when (request) {
             TagRequest.Check -> check(tag)
             is TagRequest.Write -> write(tag, request, report)
-            is TagRequest.CheckWritten -> checkWritten(tag, request.expected)
+            is TagRequest.Finish -> finish(tag, request, report)
             is TagRequest.Read -> read(tag, request.withInfo)
             is TagRequest.Lock -> lock(tag, request, report)
             TagRequest.Inspect -> inspect(tag)
@@ -83,7 +84,7 @@ object TagIo {
     /** No I/O: what [perform] starts with, and how many steps the request takes on this tag. */
     private fun firstStep(tag: Tag, request: TagRequest): TagStep = when (request) {
         TagRequest.Check, TagRequest.Inspect, is TagRequest.Read -> TagStep("Reading the tag")
-        is TagRequest.CheckWritten -> TagStep("Reading the backup back to check it")
+        is TagRequest.Finish -> TagStep("Reading the backup to check it", 1, if (request.guard == null) 1 else PROTECT_STEPS, writes = request.guard != null)
         is TagRequest.Write -> TagStep(CHECKING, 1, if (Ndef.get(tag) == null) WRITE_BLANK_STEPS else WRITE_STEPS, writes = true)
         is TagRequest.Lock -> TagStep(CHECKING, 1, LOCK_STEPS, writes = true)
         is TagRequest.Erase -> TagStep(CHECKING, 1, ERASE_STEPS, writes = true)
@@ -890,6 +891,7 @@ object TagIo {
     private const val PROTECTED = "This tag has a write password, so nothing can be written to it. Nothing was changed."
     /** The view model zeroed the secret (a wipe) after this scan was armed. */
     private const val CLEARED = "SeedTag cleared what it had decrypted in the meantime. Nothing was changed. Verify the tag again."
+    private const val CLEARED_BACKUP = "SeedTag cleared the backup's password in the meantime. The backup is on the tag, unprotected."
     private const val NOT_THIS_TAG = "This isn't the tag you just verified. Nothing was changed."
 
     /**
@@ -993,6 +995,66 @@ object TagIo {
             return TagResult.Failed("Switching the password on didn't go through. Hold the tag still and try again.", changedTag = true)
         }
         return TagResult.ProtectSwitchedOn
+    }
+
+    /**
+     * Back up's last tap ([TagRequest.Finish]), the tag taken away and held again: the backup read afresh and compared,
+     * as after formatting a blank tag ([checkWritten]), then, with a guard, its protection against changes, as Protect's
+     * three taps do it ([store], [switchOn], [confirm]) but each in a new session on this tap: reconnecting selects the
+     * tag anew, which ends any authentication. Each step starts from what the chip holds, so a tap cut short is
+     * finished by the next. A chip that isn't NXP's is protected only if the user said so ([Guard.otherMaker]).
+     */
+    private fun finish(tag: Tag, req: TagRequest.Finish, report: (TagStep) -> Unit): TagResult {
+        val checked = checkWritten(tag, req.expected)
+        if (checked !is TagResult.Written) return checked
+        val rest = checked.rest
+        val guard = req.guard
+        val raw = Type2Raw.of(tag) ?: return TagResult.BackupChecked(Guarded.NotPossible, rest)
+        val pwd = guard?.let { TagKey.ntagPwd(it.secret) }
+        val pack = guard?.let { TagKey.ntagPack(it.secret) }
+        try {
+            raw.use { r ->
+                r.connect()
+                // GET_VERSION too: a copy's tag wasn't scanned before, and NXP's chip or not decides the question.
+                val first = ntagState(r, askVersion = guard != null) ?: return TagResult.BackupChecked(Guarded.NotPossible, rest)
+                if (guard == null || pwd == null || pack == null) return TagResult.BackupChecked(Guarded.Declined, rest)
+                if (pwd.all { it == 0.toByte() } && pack.all { it == 0.toByte() }) return TagResult.Failed(CLEARED_BACKUP)
+                if (first.config.settingsLocked && first.config.protection == Protection.Off) {
+                    return TagResult.BackupChecked(Guarded.NotPossible, rest)
+                }
+                if (!first.identity.genuine && !guard.otherMaker && first.config.protection == Protection.Off) {
+                    return TagResult.OtherMaker(first.identity.chip)
+                }
+                val protect = TagRequest.Protect(req.expected, guard.secret, ProtectStage.Store, guard.otherMaker)
+                fun again(): NtagState {
+                    r.close()
+                    r.connect()
+                    return ntagState(r, askVersion = false) ?: throw TagLostException()
+                }
+                when (val stored = store(r, again(), protect, pwd, pack, report)) {
+                    TagResult.ProtectStored -> {
+                        val state = again()
+                        val on = switchOn(r, state.identity.chip, state.config, protect, pwd, pack, report)
+                        if (on != TagResult.ProtectSwitchedOn) return guarded(on, rest)
+                    }
+                    TagResult.ProtectSwitchedOn -> Unit // on already, with this backup's password: a tap cut short
+                    else -> return guarded(stored, rest)
+                }
+                val state = again()
+                return guarded(confirm(r, state.identity.chip, state.config, protect, pwd, pack, report), rest)
+            }
+        } finally {
+            pwd?.fill(0)
+            pack?.fill(0)
+        }
+    }
+
+    /** What Protect's step [r] means at the end of Back up ([finish]): a failure is tried again from the start. */
+    private fun guarded(r: TagResult, rest: Rest): TagResult = when (r) {
+        TagResult.Protected -> TagResult.BackupChecked(Guarded.Protected, rest)
+        is TagResult.NotEnforced -> TagResult.BackupChecked(if (r.switchedOff) Guarded.NotEnforced else Guarded.NotEnforcedOn, rest)
+        is TagResult.Failed -> TagResult.Failed(r.message, r.changedTag)
+        else -> r
     }
 
     /** Spare-page test pattern ("STAG"): a write the chip must refuse without the password. */

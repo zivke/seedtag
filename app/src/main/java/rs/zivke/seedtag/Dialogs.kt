@@ -14,10 +14,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -27,8 +27,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,12 +38,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
+import rs.zivke.seedtag.core.Guarded
 import rs.zivke.seedtag.core.Passphrase
 import rs.zivke.seedtag.core.Rest
 import rs.zivke.seedtag.core.Stage
@@ -376,10 +377,17 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 GuardDialogWindow()
                 Text(
                     marked("The copy was written and read back. Both tags now hold the same backup, and the same password opens " +
-                        "both. Verify the copy once with your written password, and keep the tags in different places.\n\n" +
-                        "Only the backup was copied: the copy has no write password and isn't read-only, whatever the first " +
-                        "tag has. To protect it too, check it in **Check a tag**, then tap **Protect from writes** or " +
-                        "**Make tag read-only** there." +
+                        "both. Keep the tags in different places.\n\n" +
+                        when (d.guarded) {
+                            Guarded.Protected -> "It was checked on a fresh tap and is protected against changes, like the first."
+                            Guarded.NotPossible -> NOT_PROTECTABLE_PLAIN
+                            Guarded.Declined -> "As you chose, it isn't protected against changes. $UNPROTECTED_MEANS $READ_ONLY_WAY_OUT"
+                            Guarded.NotEnforced -> "This chip can't be protected. $NOT_ENFORCED"
+                            Guarded.NotEnforcedOn -> "This chip can't be protected. $NOT_ENFORCED_ON"
+                            Guarded.NotYet -> "It isn't protected against changes yet. $NOT_YET"
+                            null -> "The scan ended before SeedTag could check the copy on a fresh tap and protect it. Open " +
+                                "**Check a tag**, check the copy with your password and tap **Protect from writes**."
+                        } +
                         when (d.rest) {
                             Rest.Cleared -> ""
                             Rest.Interrupted -> "\n\nWhat the copy held before may still be in its memory after the backup: " +
@@ -628,6 +636,36 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             },
             dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text("Cancel") } },
         )
+        Dialog.ConfirmUnprotected -> SeedTagDialog(
+            onDismissRequest = { vm.dialog = null },
+            icon = { WarningIcon() },
+            title = { Text("This isn't an original chip") },
+            text = {
+                GuardDialogWindow()
+                Text(
+                    "This tag works like an original NXP chip, but someone else made it. SeedTag protects every tag it " +
+                        "can against changes, so nobody can change or erase your backup. On a chip like this, it can't be " +
+                        "sure how that goes: protecting it may ruin the tag. Protect it only if you have another copy of " +
+                        "your seed phrase, or use an original tag.\n\nIf you leave it unprotected: $UNPROTECTED_MEANS",
+                )
+            },
+            confirmButton = { TextButton(onClick = vm::protectAnyway) { Text("Protect it") } },
+            dismissButton = { TextButton(onClick = vm::leaveUnprotected) { Text(LEAVE_UNPROTECTED) } },
+        )
+        Dialog.ConfirmNoProtection -> SeedTagDialog(
+            onDismissRequest = { vm.dialog = null },
+            icon = { WarningIcon() },
+            title = { Text("Leave the tag unprotected?") },
+            text = {
+                GuardDialogWindow()
+                Text(
+                    "SeedTag protects every tag it can against changes as it writes the backup. Without it: " +
+                        "$UNPROTECTED_MEANS\n\nTurn it off only if you know why you need to.",
+                )
+            },
+            confirmButton = { TextButton(onClick = { vm.dialog = null }) { Text("Keep it protected") } },
+            dismissButton = { TextButton(onClick = vm::confirmNoProtection) { DangerText(LEAVE_UNPROTECTED) } },
+        )
         is Dialog.ConfirmProtect -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { if (d.otherMaker) WarningIcon() },
@@ -661,3 +699,6 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
         )
     }
 }
+
+/** The answer that leaves a tag without protection against changes: only once what that means was said. */
+internal const val LEAVE_UNPROTECTED = "I understand, leave it unprotected"

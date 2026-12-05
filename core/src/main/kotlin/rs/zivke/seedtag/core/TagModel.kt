@@ -7,10 +7,18 @@ package rs.zivke.seedtag.core
 sealed interface TagRequest {
     /** First Back up step: find out whether the tag can take a backup, and how big. Writes nothing. */
     data object Check : TagRequest
-    /** Write [text]; refuses to overwrite a non-empty tag unless it's the [overwrite] the user confirmed. */
-    data class Write(val text: String, val overwrite: OverwriteTarget? = null) : TagRequest
-    /** Read the tag back and compare with [expected] (second tap after formatting a blank tag). */
-    data class CheckWritten(val expected: String) : TagRequest
+    /**
+     * Write [text]; refuses to overwrite a non-empty tag unless it's the [overwrite] the user confirmed. [guard]:
+     * protect the tag against changes on the next tap ([TagRequest.Finish]).
+     */
+    data class Write(val text: String, val overwrite: OverwriteTarget? = null, val guard: Guard? = null) : TagRequest
+    /**
+     * Back up's (and a copy's) last tap: read the tag afresh and check it holds exactly [expected], then, with [guard],
+     * protect it against changes and check that it refuses writes ([TagResult.BackupChecked]).
+     */
+    class Finish(val expected: String, val guard: Guard?) : TagRequest {
+        fun accepting() = Finish(expected, guard?.copy(otherMaker = true))
+    }
     /** Read the tag's text; with [withInfo], also its chip and write protection ([TagInfo]), for Verify. */
     data class Read(val withInfo: Boolean = false) : TagRequest
     /** Make the tag read-only, but only if it holds exactly [expected]. */
@@ -46,6 +54,34 @@ sealed interface TagRequest {
     }
     /** Switch the write password off again, only if the tag holds exactly [expected]. */
     class Unprotect(val expected: String, val secret: ByteArray) : TagRequest
+}
+
+/**
+ * Protection against changes for a backup being written: the write password from [secret] ([TagKey]), which the
+ * view model owns and zeroes. [otherMaker]: the user chose to protect a chip that isn't NXP's anyway.
+ */
+data class Guard(val secret: ByteArray, val otherMaker: Boolean = false) {
+    override fun equals(other: Any?) = other is Guard && other.secret === secret && other.otherMaker == otherMaker
+    override fun hashCode() = System.identityHashCode(secret) * 31 + otherMaker.hashCode()
+}
+
+/** How a backup's tag ended up, as Back up's last tap found it ([TagResult.BackupChecked]). */
+enum class Guarded {
+    /** Protected against changes, and checked: writes are refused without the password, reading is open. */
+    Protected,
+    /** Left unprotected: the user chose so, on a chip that isn't NXP's or (with technical details) on purpose. */
+    Declined,
+    /** This tag can't take a write password (not an NTAG21x layout, or its settings are frozen). */
+    NotPossible,
+    /** The chip accepted a write without the password, or shows the password: it was switched off again. */
+    NotEnforced,
+    /** As [NotEnforced], but switching it off again didn't go through. */
+    NotEnforcedOn,
+    /**
+     * Not protected yet: SeedTag cleared the password it needed (the app was left, or sat idle) before this tap.
+     * *Check a tag* can protect it.
+     */
+    NotYet,
 }
 
 /**
@@ -211,8 +247,16 @@ sealed interface TagResult {
      */
     data class Failed(val message: String, val changedTag: Boolean = false, val retry: TagRequest? = null) : TagResult
 
-    /** Protect's first tap: the chip isn't NXP's ([NtagIdentity.genuine]); nothing was written, the user decides. */
+    /**
+     * Protect's first tap, or Back up's last: the chip isn't NXP's ([NtagIdentity.genuine]); no password was written,
+     * the user decides.
+     */
     data class OtherMaker(val chip: NtagChip) : TagResult
+    /**
+     * [TagRequest.Finish]: the tag holds exactly the backup, and [guarded] says how it's protected. [rest]: the old
+     * data after the backup, cleared again on this tap.
+     */
+    data class BackupChecked(val guarded: Guarded, val rest: Rest) : TagResult
     /** Back up's or Erase's scan: set up for NDEF, but no NDEF message in its data area ([TagRequest.Prepare]). */
     class NoNdefData(val uid: ByteArray) : TagResult
     /** [TagRequest.Prepare] wrote the empty message and read it back. */

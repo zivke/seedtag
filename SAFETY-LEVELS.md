@@ -12,14 +12,14 @@ level, and it never blocks anything: what keeps your seed safe is what you do fr
 runs from a red **No advice**, which turns the advice off altogether, through orange (Basic) to green (Maximum).
 
 Each level includes everything from the levels below it, except two things a higher level does differently: from
-**Paranoid** on, you make your own passphrase instead of the generated one, and you make the tag read-only instead of
-giving it a write password. The red warnings about live problems (not offline, debugging on, another app's overlay,
+**Paranoid** on, you make your own passphrase instead of the generated one, and you make the tag read-only for good
+instead of keeping the protection against changes SeedTag gives every tag it can. The red warnings about live problems (not offline, debugging on, another app's overlay,
 other apps with accessibility access) show at every level: a level never hides those.
 
 | Level | Following it guards against | Assumes |
 |---|---|---|
-| **1. Basic** (the app's default) | A lost or found tag, a forgotten password, a dead phone | Your phone and the SeedTag app are trustworthy |
-| **2. Careful** | Also: snooping apps on your phone, people around you, a tag someone rewrote | The app is genuine |
+| **1. Basic** (the app's default) | A lost or found tag, a tag someone rewrote, a forgotten password, a dead phone | Your phone and the SeedTag app are trustworthy |
+| **2. Careful** | Also: snooping apps on your phone, people around you | The app is genuine |
 | **3. Paranoid** | Also: a fake or tampered SeedTag build, data hidden on the tag, a stranger locking the tag | Your computer can be kept offline |
 | **4. Maximum** | Also: losing a whole place (fire, flood), the app or Android disappearing, mistakes noticed only years later | You'll rehearse the recovery |
 
@@ -45,12 +45,12 @@ other apps with accessibility access) show at every level: a level never hides t
 | **The tag** | | | | |
 | An NTAG213 or NTAG215 | ✓ | ✓ | ✓ | ✓ |
 | A genuine NXP chip, not a lookalike | | | ✓ | ✓ |
-| **Protect from writes** (a write password; can be undone) | | ✓ | | |
-| **Make tag read-only** (permanent) | | | ✓ | ✓ |
+| Protected against changes, which can be undone (SeedTag does it as it writes the backup) | ✓ | ✓ | | |
+| **Make tag read-only** (permanent; it takes the place of that protection) | | | ✓ | ✓ |
 | A second tag (**Write a copy to another tag**) | | ✓ | ✓ | ✓ |
 | Three tags, in three places | | | | ✓ |
 | **Checking** | | | | |
-| Verify on the phone, with the password from your written copy | ✓ | ✓ | ✓ | ✓ |
+| Checked right after writing (SeedTag asks for one more tap, with the password typed from your written copy) | ✓ | ✓ | ✓ | ✓ |
 | Restore once and compare the words with your written seed | | ✓ | ✓ | ✓ |
 | The tag check code on the tag's label; it and the seed ID on the heir sheet | | ✓ | ✓ | ✓ |
 | `seedtag.py verify` on an offline computer | | | ✓ | ✓ |
@@ -71,7 +71,8 @@ other apps with accessibility access) show at every level: a level never hides t
 - [ ] Back up with the **generated 7-word passphrase**. Write it down twice, labelled "SeedTag password", and keep
       both copies away from the tag.
 - [ ] An NTAG213 or NTAG215 tag.
-- [ ] **Verify**, typing the password from your written copy: ✓.
+- [ ] The tag checked and protected against changes: SeedTag does both when it writes the backup, with one more tap.
+      Type the password again from your written copy when it asks, so the check covers what you wrote down.
 - [ ] A copy of the seed itself on metal or paper, kept somewhere other than the tag.
 
 ## 2. Careful
@@ -84,7 +85,6 @@ Everything in **Basic**, plus:
 - [ ] Accessibility apps, screen dimmers, blue-light filters and chat bubbles you don't need turned off.
 - [ ] **Restore** once, and every word compared with your written seed.
 - [ ] The tag check code written on the tag's label; the tag check code and the seed ID on the heir sheet.
-- [ ] **Protect from writes** on the Verify tab, after Verify (it can be undone).
 - [ ] A second tag: **Write a copy to another tag**, kept somewhere else.
 - [ ] The tags in a metal box or shielding sleeve, not carried around.
 - [ ] The [heir sheet](HEIR-SHEET.md) filled in.
@@ -105,8 +105,8 @@ Everything in **Careful**, plus, and with two changes:
       exactly as SeedTag writes it, and salt and nonce *worked out from the seed and password*.
 - [ ] A full memory dump of the tag (NFC Tools: **OTHER › Read memory**, then **Export .nfc**; README, *Recovering
       on a computer*), and `seedtag.py check` on it says nothing else is on the tag.
-- [ ] **Instead of Protect from writes:** **Make tag read-only** on the Verify tab, after all of the above. It's
-      permanent, and it freezes the tag's settings, so nobody can put a password on it later.
+- [ ] **Instead of the protection against changes:** **Make tag read-only** in **Check a tag**, after all of the above.
+      It's permanent, and it freezes the tag's settings, so nobody can put a password on it later.
 - [ ] `seedtag.py` kept on two media (a printout, a USB stick), its SHA-256 on the heir sheet.
 - [ ] Verify again every year.
 

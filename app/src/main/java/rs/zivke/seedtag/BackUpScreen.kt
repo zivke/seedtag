@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -28,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,6 +40,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -49,6 +52,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import rs.zivke.seedtag.core.Bip39
+import rs.zivke.seedtag.core.Guarded
 import rs.zivke.seedtag.core.Rest
 import rs.zivke.seedtag.core.SafetyLevel
 import rs.zivke.seedtag.core.SafetyStep
@@ -152,7 +156,7 @@ internal fun TagStep(vm: SeedTagViewModel) {
             )
             NfcSpotLink(vm)
         }
-        if (check != null) ScrollToResult { TagCheckResult(check) }
+        if (check != null) ScrollToResult { TagCheckResult(check, vm.otherMakerAnswer) }
     }
 }
 
@@ -164,7 +168,7 @@ internal fun NfcSpotLink(vm: SeedTagViewModel) {
 
 /** The result of the first Back up step: can this tag take a backup, and how many words. */
 @Composable
-private fun TagCheckResult(c: TagCheck) {
+private fun TagCheckResult(c: TagCheck, otherMakerAnswer: Boolean?) {
     val (title, hint) = when {
         !c.supported -> "This tag can't be used" to
             "It doesn't support NDEF, the standard way of storing data on NFC tags. Use another tag (an NTAG215 or NTAG216, for example)."
@@ -199,9 +203,9 @@ private fun TagCheckResult(c: TagCheck) {
                             if (c.tooSmall) Tone.Caution else null,
                         ),
                     )
-                    add(Fact("State", if (c.ndef) "Read without problems" else "Blank – it's formatted when the backup is written, then a second tap reads it back"))
+                    add(Fact("State", if (c.ndef) "Read without problems" else "Blank – it's formatted when the backup is written"))
                     add(readOnlyFact(c))
-                    add(writePasswordFact(c))
+                    add(protectionFact(c, otherMakerAnswer))
                     when (c.content) {
                         TagContent.Backup -> add(Fact("Holds", "A SeedTag backup. A new backup would replace it (the app asks first).", Tone.Caution))
                         TagContent.NewerBackup -> add(
@@ -228,25 +232,30 @@ private fun readOnlyFact(c: TagCheck): Fact = when (c.canMakeReadOnly) {
     null -> Fact("Read-only", "Not known yet: the tag is blank. Check it again once the backup is written.")
 }
 
-/** Back up's tag check: whether SeedTag can give the tag a write password (done on the Verify tab). */
-private fun writePasswordFact(c: TagCheck): Fact {
+/**
+ * Back up's tag check: whether SeedTag will protect the tag against changes as it writes the backup. [otherMakerAnswer]:
+ * the user's answer for a chip that isn't NXP's ([Dialog.ConfirmUnprotected]).
+ */
+private fun protectionFact(c: TagCheck, otherMakerAnswer: Boolean?): Fact {
     val chip = c.chip
     val id = chip?.identity
     return when {
-        chip == null && !c.ndef -> Fact("Write password", "Not known yet: the tag is blank. Check it again once the backup is written.")
-        chip == null -> Fact("Write password", "Not known: the chip couldn't be checked. Verify shows it once the backup is written.")
-        id == null -> Fact("Write password", NOT_PROTECTABLE)
-        c.protected -> Fact("Write password", "On (see above)", Tone.Caution)
-        chip.settingsLocked -> Fact("Write password", "Not possible: this tag's settings are frozen for good", Tone.Caution)
-        !id.genuine -> Fact(
-            "Write password",
-            "Possible, at your own risk: it's an NTAG21x lookalike, which SeedTag doesn't officially support, and " +
-                "setting one may destroy the tag. Set in **Check a tag** once the backup is verified.",
-            Tone.Caution,
-        )
-        else -> Fact("Write password", "Possible (${id.chip.label}): set in **Check a tag** once the backup is verified")
+        chip == null && !c.ndef -> Fact(PROTECTION, "Known once the backup is written: the tag is blank")
+        chip == null -> Fact(PROTECTION, "Known once the backup is written: the chip couldn't be checked")
+        id == null -> Fact(PROTECTION, "Not possible on this tag. It works; keep it somewhere safe.")
+        c.protected -> Fact(PROTECTION, "On already (see above)", Tone.Caution)
+        chip.settingsLocked -> Fact(PROTECTION, "Not possible: this tag's settings are frozen for good", Tone.Caution)
+        !id.genuine -> when (otherMakerAnswer) {
+            true -> Fact(PROTECTION, "Yes, as you chose, though it isn't an original chip", Tone.Caution)
+            false -> Fact(PROTECTION, "No, as you chose: anyone could change or erase the backup", Tone.Caution)
+            null -> Fact(PROTECTION, "Not an original chip: SeedTag asks before it protects it", Tone.Caution)
+        }
+        else -> Fact(PROTECTION, "Yes: SeedTag protects it as it writes the backup")
     }
 }
+
+/** The fact and the switch about [TagRequest.Finish]'s protection. */
+internal const val PROTECTION = "Protection against changes"
 
 /** How much a tag holds, in words of backup. [estimated]: a blank tag's size, from its chip. */
 internal fun capacityText(bytes: Int, estimated: Boolean): String {
@@ -517,12 +526,13 @@ private fun PasswordStep(vm: SeedTagViewModel) {
             Tone.Caution,
             "This password is the only key",
             "Anyone who finds the tag can try passwords offline, without limit. And if you lose the password, nothing can " +
-                "decrypt the tag – not this app, not seedtag.py, not the developer, nobody.",
+                "decrypt the tag – not this app, not seedtag.py, not the developer, nobody. Nor can SeedTag change or erase " +
+                "it any more: its protection against changes comes from this password.",
             (if (vm.adviceLevel?.has(SafetyStep.OwnPassphrase) == true) "A 7-word passphrase (≈77 bits) is strongly recommended: at " +
                 "this level, one you made yourself with coins or dice. " else "A generated 7-word passphrase (≈77 bits) is " +
                 "strongly recommended. ") +
-                "Write it down twice, label it \"SeedTag password\" and store the copies apart from the tag" +
-                (if (vm.adviceLevel?.has(SafetyStep.CopiesApart) == true) ", in two different places" else "") +
+                "Write it down twice, label it \"SeedTag password\" and keep the copies and the tag in different places" +
+                (if (vm.adviceLevel?.has(SafetyStep.CopiesApart) == true) " (the two copies apart from each other too)" else "") +
                 ". There's no reset and no recovery, so keep the written copies safe and keep another backup of the seed itself.",
         )
         // Paranoid and Maximum (SAFETY-LEVELS.md): a passphrase no app had a hand in.
@@ -612,8 +622,32 @@ private fun PasswordStep(vm: SeedTagViewModel) {
         if (vm.passwordLength(PwField.Password) > 0 && vm.passwordSharesSeedWords) {
             Notice(Tone.Caution, "The password uses words from your seed", "Anyone who sees the password learns part of the seed. Choose different words.")
         }
+        if (vm.showTechnical) ProtectSwitch(vm)
     }
 }
+
+/** Technical details only: Back up's protection against changes, on by default; off asks first. */
+@Composable
+private fun ProtectSwitch(vm: SeedTagViewModel) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(vm.protectBackup, role = Role.Switch, onValueChange = vm::switchProtectBackup),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(PROTECT_SWITCH, style = MaterialTheme.typography.titleSmall)
+            Text(
+                "A write password (NTAG21x PWD and PACK, AUTH0 from page 3, writes only) from the backup's key, switched on " +
+                    "and tested on the last tap. Reading stays open.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = vm.protectBackup, onCheckedChange = null)
+    }
+}
+
+internal const val PROTECT_SWITCH = "Protect the tag against changes"
 
 /**
  * Three bars and a line. Only the generated passphrase ([generated]) is called strong: for a typed
@@ -651,14 +685,30 @@ private fun StrengthMeter(bits: Int, generated: Boolean, dice: Boolean) {
 
 @Composable
 private fun DoneStep(vm: SeedTagViewModel) {
+    val guarded = vm.backupGuarded
     StepScreen(
         bottom = {
-            PrimaryButton("Check the tag now", { vm.openTask(Screen.Verify) })
+            if (guarded == null) PrimaryButton(CHECK_BACKUP, vm::checkBackup)
             SecondaryButton(COPY_BUTTON, vm::copyBackup, enabled = vm.writtenText != null)
             SecondaryButton("Back up another seed", vm::startOver)
         },
     ) {
-        Hero(Tone.Success, "Backup written", "Written to the tag and checked by reading it back.")
+        when (guarded) {
+            null -> Hero(
+                Tone.Caution,
+                "Backup written, not checked yet",
+                "It's on the tag and was read back, but the last tap didn't happen. Tap **$CHECK_BACKUP** and hold the same " +
+                    "tag to the phone: SeedTag reads it again and protects it against changes.",
+            )
+            Guarded.Protected -> Hero(
+                Tone.Success,
+                "Backup done",
+                "Written, checked on a fresh tap, and protected against changes: nobody can change or erase it without " +
+                    "your password. Any phone with SeedTag can read it.",
+            )
+            else -> Hero(Tone.Success, "Backup done", "Written, and checked on a fresh tap: your password opens it.")
+        }
+        guarded?.let { GuardedNotice(it) }
         when (vm.backupRest) {
             Rest.Interrupted -> {
                 Notice(
@@ -700,13 +750,7 @@ private fun DoneStep(vm: SeedTagViewModel) {
                 )
             }
         }
-        Notice(
-            Tone.Caution,
-            "Not finished yet",
-            "Verify the tag with the password from your written copy before you rely on it or make it read-only. Keep another " +
-                "copy of the seed somewhere else, too – NFC chips can fail.",
-        )
-        // No advice: no next steps (the notice above still says to Verify).
+        // No advice: no next steps.
         vm.adviceLevel?.let { level ->
             SectionLabel("Next steps · ${level.title}")
             Steps(nextSteps(level))
@@ -718,7 +762,6 @@ private fun DoneStep(vm: SeedTagViewModel) {
 /** Done's next steps for [level], in the order to do them (SAFETY-LEVELS.md has the same, to tick off). */
 private fun nextSteps(level: SafetyLevel): List<String> = buildList {
     fun has(step: SafetyStep) = level.has(step)
-    add("Open **Check a tag** and check the tag by typing the password from your written copy.")
     if (has(SafetyStep.RestoreAndCompare)) {
         add(
             "Once, in **Show the seed phrase on a tag**, show the words and compare them with your written seed again: that checks the whole " +
@@ -726,7 +769,7 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
         )
     }
     if (has(SafetyStep.GenuineNxp)) {
-        add("On the check's result, check that *Chip* says NTAG213, 215 or 216, not lookalike: this level asks for a genuine NXP chip.")
+        add("In **Check a tag**, check that *Chip* says NTAG213, 215 or 216, not lookalike: this level asks for a genuine NXP chip.")
     }
     if (has(SafetyStep.SeedtagPyVerify)) {
         add(
@@ -740,11 +783,8 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
     if (has(SafetyStep.NoteCodes)) {
         add("Write the tag check code on the tag's label, and the tag check code and the seed ID on the heir sheet (HEIR-SHEET.md).")
     }
-    when {
-        has(SafetyStep.MakeReadOnly) ->
-            add("Only after all that, tap **Make tag read-only** in **Check a tag**. It's permanent, and nobody can put a password on the tag later.")
-        has(SafetyStep.ProtectFromWrites) ->
-            add("Then, in **Check a tag**, tap **Protect from writes**: nobody can rewrite or erase the tag without the password. It can be undone.")
+    if (has(SafetyStep.MakeReadOnly)) {
+        add("Only after all that, tap **Make tag read-only** in **Check a tag**. It's permanent, and nobody can put a password on the tag later.")
     }
     when {
         has(SafetyStep.ThreeTags) -> add("Make two more tags with **$COPY_BUTTON**, and keep the three in three different places.")
@@ -772,6 +812,42 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
         )
     }
 }
+
+/** What Back up's last tap found, when the tag isn't protected: why, and what that means. */
+@Composable
+private fun GuardedNotice(g: Guarded) {
+    when (g) {
+        Guarded.Protected -> Unit
+        Guarded.NotPossible -> Notice(Tone.Info, "Not protected against changes", NOT_PROTECTABLE_PLAIN)
+        Guarded.Declined -> Notice(Tone.Caution, "Not protected against changes", "As you chose. $UNPROTECTED_MEANS $READ_ONLY_WAY_OUT")
+        Guarded.NotEnforced -> Notice(Tone.Caution, "This chip can't be protected", NOT_ENFORCED)
+        Guarded.NotEnforcedOn -> Notice(Tone.Caution, "This chip can't be protected", NOT_ENFORCED_ON)
+        Guarded.NotYet -> Notice(Tone.Caution, "Not protected against changes yet", NOT_YET)
+    }
+}
+
+internal const val CHECK_BACKUP = "Check the tag"
+
+/** What a tag left unprotected means. Said only where the user chose that ([Guarded.Declined], the two questions). */
+internal const val UNPROTECTED_MEANS =
+    "Anyone who holds a phone to the tag can change or erase your backup, or put their own password on the tag so that " +
+        "you can't change it any more. Reading it still works."
+
+internal const val READ_ONLY_WAY_OUT = "To rule that out for good, make the tag read-only: **Check a tag**, then **Make tag read-only**."
+
+internal const val NOT_PROTECTABLE_PLAIN = "This tag can't be protected against changes. It works; keep it somewhere safe."
+
+internal const val NOT_ENFORCED =
+    "It accepted a change without the password, or shows the password to anyone, so protecting it would do nothing. " +
+        "SeedTag switched the protection off again. The tag works; keep it somewhere safe."
+
+internal const val NOT_ENFORCED_ON =
+    "It accepted a change without the password, and SeedTag couldn't switch the protection off again. Open **Check a tag**, " +
+        "check this tag and tap **Remove write password**."
+
+internal const val NOT_YET =
+    "SeedTag cleared the password it needed before the last tap (you left SeedTag or Back up, or it sat idle). Open " +
+        "**Check a tag**, type your password and tap **Protect from writes**."
 
 /** Close SeedTag where a procedure ends: Done, and the Verify and Restore results. */
 @Composable

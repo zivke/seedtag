@@ -4,6 +4,8 @@
 package rs.zivke.seedtag
 
 import android.nfc.Tag
+import android.nfc.tech.Ndef
+import android.nfc.tech.NdefFormatable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -11,6 +13,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -20,6 +24,8 @@ import kotlinx.coroutines.withContext
 import rs.zivke.seedtag.core.BackAction
 import rs.zivke.seedtag.core.Bip39
 import rs.zivke.seedtag.core.EraseCheck
+import rs.zivke.seedtag.core.Guard
+import rs.zivke.seedtag.core.Guarded
 import rs.zivke.seedtag.core.Haptic
 import rs.zivke.seedtag.core.NtagChip
 import rs.zivke.seedtag.core.Passphrase
@@ -28,20 +34,16 @@ import rs.zivke.seedtag.core.Pending
 import rs.zivke.seedtag.core.Rest
 import rs.zivke.seedtag.core.SafetyLevel
 import rs.zivke.seedtag.core.ScanPrompt
+import rs.zivke.seedtag.core.Sealed
 import rs.zivke.seedtag.core.SecretChars
 import rs.zivke.seedtag.core.SeedBox
 import rs.zivke.seedtag.core.SeedTagException
-import rs.zivke.seedtag.core.Sealed
 import rs.zivke.seedtag.core.TagCheck
 import rs.zivke.seedtag.core.TagContent
 import rs.zivke.seedtag.core.TagEffect
 import rs.zivke.seedtag.core.TagFlow
 import rs.zivke.seedtag.core.TagInfo
 import rs.zivke.seedtag.core.TagNotice
-import android.nfc.tech.Ndef
-import android.nfc.tech.NdefFormatable
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
 
 /**
  * The four tasks, opened from the start page one at a time. [label]: the start page's button, which the app's text
@@ -107,7 +109,14 @@ sealed interface Dialog {
     data class Info(val title: String, val message: String) : Dialog
     data class ConfirmOverwrite(val looksLikeSeedTag: Boolean) : Dialog
     /** A copy of the backup [text] is on another tag ([TagNotice.CopyWritten]); [rest]: its old data after it. */
-    data class CopyWritten(val text: String, val rest: Rest) : Dialog
+    data class CopyWritten(val text: String, val rest: Rest, val guarded: Guarded?) : Dialog
+    /**
+     * The backup's tag (or a copy's) is a chip that isn't NXP's ([TagNotice.ConfirmUnprotected]): protect it anyway, or
+     * leave it unprotected, knowing what that means.
+     */
+    data object ConfirmUnprotected : Dialog
+    /** Back up's protection switch turned off (technical details): what that means, first. */
+    data object ConfirmNoProtection : Dialog
     /**
      * Make the verified tag read-only. [ntag]: Verify found an NTAG21x layout, which SeedTag locks itself, data
      * and settings; [lookalike]: one not made by NXP, so the question carries a warning.
@@ -223,6 +232,7 @@ class SeedTagViewModel : ViewModel() {
             Screen.Backup -> {
                 wipeBackup()
                 if (step == BackupStep.Words || step == BackupStep.Review || step == BackupStep.Password) step = BackupStep.Length
+                apply(flow.forgetGuard())
             }
             null -> {}
         }
@@ -422,6 +432,7 @@ class SeedTagViewModel : ViewModel() {
         val before = flow
         flow = next.flow
         if (next.flow.pending !== before.pending) pending.set(next.flow.pending)
+        if (next.flow.guard == null) setGuardSecret(null)
         next.effects.forEach { effect ->
             when (effect) {
                 is TagEffect.Buzz -> _haptics.tryEmit(effect.haptic)
@@ -701,21 +712,83 @@ class SeedTagViewModel : ViewModel() {
                 try {
                     val text = SeedBox.toBase64(SeedBox.seal(entropy, pw))
                     // Decrypt exactly what will be written, with a second, independent key derivation,
-                    // so a fault on this device can't produce a backup nobody can open.
-                    if (decryptsTo(text, pw, entropy)) text to SeedBox.fingerprint(entropy) else null
+                    // so a fault on this device can't produce a backup nobody can open. Its key also gives the
+                    // password that protects the tag ([TagKey]).
+                    decryptsTo(text, pw, entropy)?.let { secret -> Encrypted(Sealed(text, SeedBox.fingerprint(entropy)), secret) }
                 } finally { entropy.fill(0) }
             },
-        ) { sealed ->
-            if (sealed == null) {
+            dropped = { it?.secret?.fill(0) },
+        ) { encrypted ->
+            if (encrypted == null) {
                 showError(
                     "Self-check failed – the encrypted backup didn't decrypt again. Nothing was written to the tag. " +
                         "Try again, and if it keeps failing, don't make backups on this phone.",
                 )
             } else {
-                apply(flow.write(Sealed(sealed.first, sealed.second)))
+                setGuardSecret(encrypted.secret)
+                apply(flow.write(encrypted.sealed, if (protectBackup) Guard(encrypted.secret) else null))
             }
         }
     }
+
+    /** What Back up's encryption hands to the tag flow: the backup, and the secret its protection comes from. */
+    private class Encrypted(val sealed: Sealed, val secret: ByteArray)
+
+    /**
+     * The secret the backup's protection against changes comes from ([TagKey.secret]), while Back up may still need it
+     * (its last tap, a copy). Zeroed as soon as the tag flow lets go of it ([apply]), so a scan still holding it is
+     * refused by tag I/O.
+     */
+    private var guardSecret: ByteArray? = null
+
+    private fun setGuardSecret(secret: ByteArray?) {
+        if (guardSecret !== secret) guardSecret?.fill(0)
+        guardSecret = secret
+    }
+
+    /**
+     * Back up protects the tag against changes ([TagRequest.Finish]). On by default; only technical details show the
+     * switch, and turning it off asks first ([Dialog.ConfirmNoProtection]). Not stored: back on at every wipe.
+     */
+    var protectBackup by mutableStateOf(true)
+        private set
+
+    fun switchProtectBackup(on: Boolean) {
+        if (on) protectBackup = true else dialog = Dialog.ConfirmNoProtection
+    }
+
+    /** *I understand, leave it unprotected* in [Dialog.ConfirmNoProtection]. */
+    fun confirmNoProtection() {
+        dialog = null
+        protectBackup = false
+    }
+
+    /** *Protect it* in [Dialog.ConfirmUnprotected]. */
+    fun protectAnyway() {
+        dialog = null
+        apply(flow.protectAnyway())
+    }
+
+    /** *I understand, leave it unprotected* in [Dialog.ConfirmUnprotected]. */
+    fun leaveUnprotected() {
+        dialog = null
+        apply(flow.leaveUnprotected())
+    }
+
+    /** Done's *Check the tag*: the last tap, when it didn't happen. */
+    fun checkBackup() = apply(flow.checkBackup())
+
+    /** How Back up's last tap left the tag; null until it's done. */
+    val backupGuarded: Guarded? get() = flow.backupGuarded
+
+    /** The answer about the checked tag, a chip that isn't NXP's: protect it (true) or not (false); null, not asked. */
+    val otherMakerAnswer: Boolean? get() = flow.otherMakerAnswer
+
+    /**
+     * Show technical details: off at every start, at every level, and only the user turns it on. Not stored. (Its
+     * switch on the start page comes with the three-layer text.)
+     */
+    var showTechnical by mutableStateOf(false)
 
     /**
      * Runs [work] (Argon2id, 64 MiB) off the main thread, never two at once, with [label] in the
@@ -762,11 +835,15 @@ class SeedTagViewModel : ViewModel() {
         }
     }
 
-    private fun decryptsTo(text: String, pw: CharArray, entropy: ByteArray): Boolean = try {
-        val back = SeedBox.open(SeedBox.fromBase64(text), pw)
-        try { back.contentEquals(entropy) } finally { back.fill(0) }
+    /** [text] opens with [pw] and gives [entropy]: then the tag's protection secret, which the caller zeroes; else null. */
+    private fun decryptsTo(text: String, pw: CharArray, entropy: ByteArray): ByteArray? = try {
+        val back = SeedBox.openWithTagSecret(SeedBox.fromBase64(text), pw)
+        val secret = back.tagSecret
+        try {
+            if (back.entropy.contentEquals(entropy)) secret else { secret?.fill(0); null }
+        } finally { back.entropy.fill(0) }
     } catch (e: SeedTagException) {
-        false
+        null
     }
 
     fun confirmOverwrite() {
@@ -808,7 +885,9 @@ class SeedTagViewModel : ViewModel() {
             tab == Screen.Backup && step == BackupStep.Done -> flow.writtenText?.let { Sealed(it, flow.backupFingerprint ?: "") }
             else -> null
         } ?: return showError("Write or verify the tag first.")
-        apply(flow.copyTo(sealed))
+        // A copy is protected like the backup's tag: with the secret from Verify's decrypt, or Back up's.
+        val guard = if (verified?.tagText != null) tagSecret?.let(::Guard) else flow.guard
+        apply(flow.copyTo(sealed, guard))
     }
 
     /** *Clear old data* in the copy's dialog. */
@@ -956,18 +1035,13 @@ class SeedTagViewModel : ViewModel() {
     /** The words for a dialog the tag flow asks for. */
     private fun dialogFor(n: TagNotice): Dialog = when (n) {
         is TagNotice.ConfirmOverwrite -> Dialog.ConfirmOverwrite(n.looksLikeSeedTag)
-        is TagNotice.CopyWritten -> Dialog.CopyWritten(n.text, n.rest)
+        is TagNotice.CopyWritten -> Dialog.CopyWritten(n.text, n.rest, n.guarded)
+        is TagNotice.ConfirmUnprotected -> Dialog.ConfirmUnprotected
         // Its message may say to tap again, but no scan is waiting any more.
         is TagNotice.LateFailure -> Dialog.Info(
             "The tag may have changed",
             n.message + "\n\nThis happened after the scan had ended (you left the app, or tapped **Cancel**). Holding the tag " +
                 "to the phone does nothing until you start that step again.",
-        )
-        TagNotice.WrittenUnchecked -> Dialog.Info(
-            "Written, not checked",
-            "The backup was written to the blank tag, but the scan was canceled before it could be read back. " +
-                "Tap **Encrypt & write tag** again and hold the same tag: the app asks before overwriting it, then " +
-                "writes and checks it.",
         )
         is TagNotice.Locked -> if (n.checked) {
             Dialog.Info(
@@ -1099,7 +1173,7 @@ class SeedTagViewModel : ViewModel() {
         get() {
             prefixEdits; passwordEdits
             return words.isNotEmpty() || !prefixBuf.isEmpty() || !password.isEmpty() || !passwordRepeat.isEmpty() ||
-                !readPassword.isEmpty() || !erasePassword.isEmpty() || restoredWords != null
+                !readPassword.isEmpty() || !erasePassword.isEmpty() || restoredWords != null || flow.guard != null
         }
 
     private val backAction: BackAction?
@@ -1186,6 +1260,7 @@ class SeedTagViewModel : ViewModel() {
         wipeBackup()
         clearPasswords(PwField.Read); restoredWords = null
         setTagSecret(null)
+        protectBackup = true
         clearEraseState() // its scan went with the flow's wipe
         // Every question goes, so nobody picking up the phone later can answer one. Messages stay.
         idle = false
@@ -1193,7 +1268,7 @@ class SeedTagViewModel : ViewModel() {
         if (d is Dialog.ConfirmOverwrite || d is Dialog.ConfirmWeakPassword || d is Dialog.ConfirmNewPassphrase || d == Dialog.ConfirmOwnPassword ||
             d is Dialog.ConfirmBack || d is Dialog.ConfirmSettings || d is Dialog.ConfirmLink || d is Dialog.ConfirmLeaveTask ||
             d is Dialog.ConfirmClearWords || d is Dialog.ConfirmErase || d is Dialog.ConfirmLock || d is Dialog.ConfirmProtect ||
-            d == Dialog.ConfirmClose
+            d == Dialog.ConfirmUnprotected || d == Dialog.ConfirmNoProtection || d == Dialog.ConfirmClose
         ) below = null
     }
 

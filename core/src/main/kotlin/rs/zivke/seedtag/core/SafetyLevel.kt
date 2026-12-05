@@ -12,13 +12,12 @@ package rs.zivke.seedtag.core
 enum class SafetyLevel(val title: String, val summary: String) {
     Basic(
         "Basic",
-        "Its advice guards against a lost or found tag, a forgotten password and a dead phone. Assumes this phone and SeedTag " +
-            "are trustworthy.",
+        "Its advice guards against a lost or found tag, a tag someone rewrote, a forgotten password and a dead phone. Assumes " +
+            "this phone and SeedTag are trustworthy.",
     ),
     Careful(
         "Careful",
-        "Its advice also guards against snooping apps on this phone, people around you and a tag someone rewrote. Assumes " +
-            "SeedTag is genuine.",
+        "Its advice also guards against snooping apps on this phone and people around you. Assumes SeedTag is genuine.",
     ),
     Paranoid(
         "Paranoid",
@@ -67,7 +66,7 @@ enum class SafetyStep(val from: SafetyLevel, val until: SafetyLevel = SafetyLeve
     // The tag
     Ntag(SafetyLevel.Basic),
     GenuineNxp(SafetyLevel.Paranoid),
-    ProtectFromWrites(SafetyLevel.Careful, SafetyLevel.Careful),
+    ProtectFromWrites(SafetyLevel.Basic, SafetyLevel.Careful),
     MakeReadOnly(SafetyLevel.Paranoid),
     SecondTag(SafetyLevel.Careful),
     ThreeTags(SafetyLevel.Maximum),

@@ -29,6 +29,10 @@ class TagKeyTest {
             assertEquals(ulcPages, TagKey.ultralightCKeyPages(TagKey.ultralightCKey(secret)).hex())
             assertEquals(pwd, TagKey.ntagPwd(secret).hex())
             assertEquals(pack, TagKey.ntagPack(secret).hex())
+            // Back up's check of what it sealed gives the same secret (the exact password, no retries).
+            val sealed = SeedBox.openWithTagSecret(SeedBox.fromBase64(b64), String(hex(pw), Charsets.UTF_8).toCharArray())
+            assertEquals(secret.hex(), sealed.tagSecret!!.hex())
+            assertEquals(opened.entropy.hex(), sealed.entropy.hex())
         }
     }
 
