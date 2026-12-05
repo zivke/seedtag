@@ -31,6 +31,7 @@ import rs.zivke.seedtag.core.NtagChip
 import rs.zivke.seedtag.core.Passphrase
 import rs.zivke.seedtag.core.PasswordFix
 import rs.zivke.seedtag.core.Pending
+import rs.zivke.seedtag.core.Protection
 import rs.zivke.seedtag.core.Rest
 import rs.zivke.seedtag.core.SafetyLevel
 import rs.zivke.seedtag.core.ScanPrompt
@@ -66,7 +67,7 @@ data class ProbeResult(val count: Int, val ndef: Boolean, val formatable: Boolea
 /** [Tag]: scan the tag first, to see whether it can take a backup, and how many words. */
 enum class BackupStep { Tag, Length, Words, Review, Password, Done }
 /** The password fields: the new password and its repeat (Back up), Verify / Restore, and the Erase tag check. */
-enum class PwField { Password, Repeat, Read, Erase }
+enum class PwField { Password, Repeat, Read, Erase, Old }
 
 sealed interface MnemonicStatus {
     data class Incomplete(val count: Int) : MnemonicStatus
@@ -119,9 +120,10 @@ sealed interface Dialog {
     data object ConfirmNoProtection : Dialog
     /**
      * Make the verified tag read-only. [ntag]: Verify found an NTAG21x layout, which SeedTag locks itself, data
-     * and settings; [lookalike]: one not made by NXP, so the question carries a warning.
+     * and settings; [lookalike]: one not made by NXP, so the question carries a warning; [protected]: it has the backup's write
+     * password on, which comes off first.
      */
-    data class ConfirmLock(val ntag: Boolean, val lookalike: Boolean) : Dialog
+    data class ConfirmLock(val ntag: Boolean, val lookalike: Boolean, val protected: Boolean = false) : Dialog
     /**
      * Give the verified tag a write password. [otherMaker]: Verify found a chip that answers like [chip] but
      * isn't NXP's, so the question carries a warning.
@@ -214,7 +216,7 @@ class SeedTagViewModel : ViewModel() {
         val password = when (from) {
             Screen.Verify, Screen.Restore -> !readPassword.isEmpty()
             Screen.Erase -> !erasePassword.isEmpty()
-            Screen.Backup -> !this.password.isEmpty() || !passwordRepeat.isEmpty()
+            Screen.Backup -> !this.password.isEmpty() || !passwordRepeat.isEmpty() || !oldPassword.isEmpty()
         }
         if (words || password) dialog = Dialog.ConfirmLeaveTask(to, words, password, backup = from == Screen.Backup) else switchTask(to)
     }
@@ -305,6 +307,8 @@ class SeedTagViewModel : ViewModel() {
     private val passwordRepeat = SecretChars()
     private val readPassword = SecretChars()
     private val erasePassword = SecretChars()
+    /** Back up's first step: the password of the protected backup on the tag, to replace it. */
+    private val oldPassword = SecretChars()
     /** Bumped on every password change, so Compose redraws what depends on the buffers. */
     private var passwordEdits by mutableIntStateOf(0)
 
@@ -313,6 +317,7 @@ class SeedTagViewModel : ViewModel() {
         PwField.Repeat -> passwordRepeat
         PwField.Read -> readPassword
         PwField.Erase -> erasePassword
+        PwField.Old -> oldPassword
     }
 
     fun passwordLength(f: PwField): Int { passwordEdits; return buffer(f).length }
@@ -433,6 +438,7 @@ class SeedTagViewModel : ViewModel() {
         flow = next.flow
         if (next.flow.pending !== before.pending) pending.set(next.flow.pending)
         if (next.flow.guard == null) setGuardSecret(null)
+        if (next.flow.unlock == null) setUnlockSecret(null)
         next.effects.forEach { effect ->
             when (effect) {
                 is TagEffect.Buzz -> _haptics.tryEmit(effect.haptic)
@@ -445,8 +451,13 @@ class SeedTagViewModel : ViewModel() {
                 is TagEffect.MadeReadOnly -> verifyResult?.let { r ->
                     val info = r.tagInfo
                     if (r.tagText == effect.text && info != null) {
+                        // Locked by SeedTag on an NTAG21x layout: its protection against changes came off first.
+                        val frozen = effect.frozen && info.identity != null
                         verifyResult = r.copy(
-                            tagInfo = info.copy(readOnly = true, settingsLocked = info.settingsLocked || (effect.frozen && info.identity != null)),
+                            tagInfo = info.copy(
+                                readOnly = true, settingsLocked = info.settingsLocked || frozen,
+                                protection = if (frozen) Protection.Off else info.protection,
+                            ),
                         )
                     }
                 }
@@ -564,10 +575,62 @@ class SeedTagViewModel : ViewModel() {
     /** Word counts the checked tag has room for (all of them if its size is unknown). */
     fun fitsTag(n: Int): Boolean = tagCheck?.maxWords?.let { n <= it } ?: true
 
-    fun scanToCheck() = apply(flow.scanToCheck())
+    fun scanToCheck() {
+        cancelOldPassword()
+        apply(flow.scanToCheck())
+    }
 
     fun continueAfterCheck() {
-        if (tagCheck?.usable == true) step = BackupStep.Length
+        if (tagCheck?.usable == true || oldBackupUnlocked) step = BackupStep.Length
+    }
+
+    // ---- replacing a protected backup -------------------------------------------
+    /** Back up's first step: the password of the protected backup on the checked tag is being typed. */
+    var typingOldPassword by mutableStateOf(false)
+        private set
+
+    /** The checked tag's protected backup may be replaced: its password gave the secret ([TagFlow.unlock]). */
+    val oldBackupUnlocked: Boolean get() = tagCheck?.replaceable == true && flow.unlock != null
+
+    /** That secret, while the tag flow holds it; zeroed as soon as it doesn't ([apply]). */
+    private var unlockSecret: ByteArray? = null
+
+    private fun setUnlockSecret(secret: ByteArray?) {
+        if (unlockSecret !== secret) unlockSecret?.fill(0)
+        unlockSecret = secret
+    }
+
+    fun typeOldPassword() { if (tagCheck?.replaceable == true) typingOldPassword = true }
+
+    fun cancelOldPassword() {
+        typingOldPassword = false
+        clearPasswords(PwField.Old)
+    }
+
+    /** Decrypts the protected backup the scan read (no second scan): its password removes the protection later. */
+    fun checkOldPassword() {
+        val check = tagCheck?.takeIf { it.replaceable } ?: return
+        val text = check.text ?: return
+        if (oldPassword.isEmpty()) return showError("Enter the password first.")
+        val pw = oldPassword.copy()
+        runKdf(
+            "Checking the password… (Argon2id takes a few seconds, longer if the password needs a second try)", pw,
+            current = { tagCheck === check && typingOldPassword },
+            wrongPassword = Dialog.WrongPassword(Passphrase.nonWordPositions(pw), erase = false),
+            work = {
+                val opened = SeedBox.openForgiving(SeedBox.fromBase64(text), pw, withTagSecret = true)
+                opened.entropy.fill(0)
+                opened.tagSecret
+            },
+            dropped = { it?.fill(0) },
+        ) { secret ->
+            if (secret != null) {
+                setUnlockSecret(secret)
+                apply(flow.unlocked(secret))
+            }
+            cancelOldPassword()
+            _haptics.tryEmit(Haptic.Success)
+        }
     }
 
     /** "Check another tag" / "Change tag": back to the first step. */
@@ -863,12 +926,15 @@ class SeedTagViewModel : ViewModel() {
     fun requestLock() {
         if (flow.lockTarget == null) return showError("Write or verify the tag first.")
         val identity = verifyResult?.tagInfo?.identity
-        dialog = Dialog.ConfirmLock(ntag = identity != null, lookalike = identity?.genuine == false)
+        val protected = identity != null && verifyResult?.tagInfo?.protection == Protection.Write
+        dialog = Dialog.ConfirmLock(ntag = identity != null, lookalike = identity?.genuine == false, protected = protected)
     }
 
     fun confirmLock(lookalike: Boolean) {
         dialog = null
-        apply(flow.lock(lookalike))
+        // Protected: the decrypt's secret switches the protection off first (tag I/O ignores it otherwise).
+        val protected = verifyResult?.tagInfo?.let { it.identity != null && it.protection != Protection.Off } == true
+        apply(flow.lock(lookalike, tagSecret.takeIf { protected }))
     }
 
     /** Done's "Clear old data", after [Rest.Interrupted]: only the tag that holds the backup just written. */
@@ -909,25 +975,36 @@ class SeedTagViewModel : ViewModel() {
     /** Decrypts the backup the scan read (no second scan), to be sure it's the one to erase. */
     fun checkErasePassword() {
         val text = eraseCheck?.text ?: return
+        val protected = eraseCheck?.protected == true
         if (erasePassword.isEmpty()) return showError("Enter the password first.")
         val pw = erasePassword.copy()
         val session = eraseSession
         runKdf(
             "Checking the password… (Argon2id takes a few seconds, longer if the password needs a second try)", pw,
             current = { session == eraseSession },
-            wrongPassword = Dialog.WrongPassword(Passphrase.nonWordPositions(pw), erase = true),
+            // A protected tag can't be erased without its password: the general advice, not "erase without checking".
+            wrongPassword = Dialog.WrongPassword(Passphrase.nonWordPositions(pw), erase = !protected),
             work = {
-                val opened = SeedBox.openForgiving(SeedBox.fromBase64(text), pw)
+                // A protected tag: its password also gives the secret that removes the protection before erasing.
+                val opened = SeedBox.openForgiving(SeedBox.fromBase64(text), pw, withTagSecret = protected)
                 try {
-                    Triple(Bip39.entropyToWords(opened.entropy).size, SeedBox.fingerprint(opened.entropy), opened.fix)
+                    ErasePassword(Bip39.entropyToWords(opened.entropy).size, SeedBox.fingerprint(opened.entropy), opened.fix, opened.tagSecret)
                 } finally { opened.entropy.fill(0) }
             },
-        ) { (count, fp, fix) ->
-            eraseVerified = VerifyResult(count, fp, backupFingerprint?.let { it == fp }, backupFingerprint, fix)
+            dropped = { it.secret?.fill(0) },
+        ) { r ->
+            eraseVerified = VerifyResult(r.count, r.fingerprint, backupFingerprint?.let { it == r.fingerprint }, backupFingerprint, r.fix)
+            eraseSecret?.fill(0)
+            eraseSecret = r.secret
             clearPasswords(PwField.Erase)
             _haptics.tryEmit(Haptic.Success)
         }
     }
+
+    private class ErasePassword(val count: Int, val fingerprint: String, val fix: PasswordFix, val secret: ByteArray?)
+
+    /** The checked backup's secret ([TagKey]), for a protected tag: Erase switches its protection off with it. */
+    private var eraseSecret: ByteArray? = null
 
     fun requestErase() {
         val c = eraseCheck ?: return
@@ -937,7 +1014,7 @@ class SeedTagViewModel : ViewModel() {
 
     fun confirmErase() {
         dialog = null
-        apply(flow.erase())
+        apply(flow.erase(eraseSecret))
     }
 
     /** Back to the start of Erase: nothing scanned, no password, and its scan canceled. */
@@ -950,6 +1027,7 @@ class SeedTagViewModel : ViewModel() {
     private fun clearEraseState() {
         eraseSession++
         eraseVerified = null; eraseWithPassword = false
+        eraseSecret?.fill(0); eraseSecret = null
         clearPasswords(PwField.Erase)
         if (below is Dialog.ConfirmErase) below = null
     }
@@ -1173,7 +1251,8 @@ class SeedTagViewModel : ViewModel() {
         get() {
             prefixEdits; passwordEdits
             return words.isNotEmpty() || !prefixBuf.isEmpty() || !password.isEmpty() || !passwordRepeat.isEmpty() ||
-                !readPassword.isEmpty() || !erasePassword.isEmpty() || restoredWords != null || flow.guard != null
+                !readPassword.isEmpty() || !erasePassword.isEmpty() || !oldPassword.isEmpty() || restoredWords != null ||
+                flow.guard != null || flow.unlock != null
         }
 
     private val backAction: BackAction?
@@ -1250,6 +1329,7 @@ class SeedTagViewModel : ViewModel() {
     private fun wipeBackup() {
         words.clear(); clearPrefix(); clearPasswords(PwField.Password, PwField.Repeat); hideWords = true; wordCount = 24
         generatedPassphrase = false
+        cancelOldPassword()
     }
 
     /** Called when the app leaves the foreground: drop every secret from the UI state. */

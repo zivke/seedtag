@@ -146,8 +146,8 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 Text(
                     "Write this backup to another tag too, to keep somewhere else: the same text, so the same password " +
                         "opens it. No words or password needed. An identical copy gives away nothing more than one tag does. " +
-                        "Only the backup is copied, not a write password or the read-only state: verify the copy, then " +
-                        "protect it or make it read-only on its own, as below.",
+                        "SeedTag checks the copy on one more tap and protects it against changes, as after a backup; it " +
+                        "isn't made read-only.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -167,7 +167,7 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (info.identity != null && info.protection == Protection.Off) LockButton(vm)
+                    if (info.identity != null && info.protection != Protection.ReadWrite) LockButton(vm)
                 } else {
                     Text(
                         "Once you're sure, you can make the tag read-only. That's permanent: its data can never be rewritten or " +
@@ -182,9 +182,9 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (protection == null || protection == Protection.Off) LockButton(vm)
+                    if (protection != Protection.ReadWrite) LockButton(vm)
                     else Text(
-                        "The tag has a write password: remove it first, then make the tag read-only.",
+                        "Another app set a password on this tag for reading too, so SeedTag can't make it read-only.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -253,8 +253,8 @@ private fun WritePasswordSection(vm: SeedTagViewModel, info: TagInfo) {
             }
             Protection.Write -> {
                 Text(
-                    "Writing to the tag needs its write password. To rewrite or erase the tag, or make it read-only, remove it first. " +
-                        "Only this backup's password can remove it.",
+                    "Writing to the tag needs its write password. Only this backup's password can remove it, and SeedTag " +
+                        "does that by itself when you erase the tag, write a new backup over it or make it read-only.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -168,6 +168,11 @@ data class TagFlow(
     val copyRest: Rest? = null,
     /** How the copy being written is protected ([copyTo]), kept for [overwrite]. */
     val copyGuard: Guard? = null,
+    /**
+     * The secret of the protected backup on the checked tag ([TagCheck.replaceable]), from its password: the backup's
+     * write switches that protection off once the overwrite is confirmed. The view model owns it.
+     */
+    val unlock: ByteArray? = null,
 ) {
     data class Next(val flow: TagFlow, val effects: List<TagEffect> = emptyList())
 
@@ -180,10 +185,13 @@ data class TagFlow(
 
     // ---- what the user starts ---------------------------------------------------
 
-    fun scanToCheck() = copy(tagCheck = null, otherMakerAnswer = null).arm(TagRequest.Check, Purpose.Check, "Hold the tag you'll use to the back of the phone")
+    fun scanToCheck() = copy(tagCheck = null, otherMakerAnswer = null, unlock = null).arm(TagRequest.Check, Purpose.Check, "Hold the tag you'll use to the back of the phone")
 
     /** "Check another tag" / "Change tag". */
-    fun checkAnotherTag() = copy(tagCheck = null, otherMakerAnswer = null).next()
+    fun checkAnotherTag() = copy(tagCheck = null, otherMakerAnswer = null, unlock = null).next()
+
+    /** The password of the protected backup on the checked tag gave [secret]: the new backup may replace it. */
+    fun unlocked(secret: ByteArray) = if (tagCheck?.replaceable == true) copy(unlock = secret).next() else next()
 
     /**
      * [sealed] was encrypted and checked: write it to the next tag, then (the last tap) check it and protect it with
@@ -196,7 +204,7 @@ data class TagFlow(
             null -> guard
         }
         return copy(toWrite = sealed, copying = false, guard = guard, backupGuard = own, protectWanted = guard != null, backupGuarded = null).arm(
-            TagRequest.Write(sealed.text, guard = own), Purpose.BackupWrite, "Hold the same tag to the back of the phone to write the backup",
+            TagRequest.Write(sealed.text, guard = own, unlock = unlock), Purpose.BackupWrite, "Hold the same tag to the back of the phone to write the backup",
             fingerprint = sealed.fingerprint, stage = Stage(WRITE_STAGES, 0),
         )
     }
@@ -218,7 +226,7 @@ data class TagFlow(
         val sealed = toWrite ?: return next()
         val target = overwriteTarget ?: return next()
         return arm(
-            TagRequest.Write(sealed.text, target, if (copying) copyGuard else backupGuard),
+            TagRequest.Write(sealed.text, target, if (copying) copyGuard else backupGuard, if (copying) null else unlock),
             if (copying) Purpose.Copy else Purpose.BackupWrite,
             "Hold the same tag again to overwrite it", fingerprint = sealed.fingerprint, stage = Stage(WRITE_STAGES, 0),
         )
@@ -295,10 +303,10 @@ data class TagFlow(
         return arm(TagRequest.Unprotect(target, secret), Purpose.Unprotect, "Hold the same tag to remove its write password")
     }
 
-    /** Lock [lockTarget]; nothing if there's none. [lookalike]: as [TagRequest.Lock]. */
-    fun lock(lookalike: Boolean = false): Next {
+    /** Lock [lockTarget]; nothing if there's none. [lookalike], [unlock]: as [TagRequest.Lock]. */
+    fun lock(lookalike: Boolean = false, unlock: ByteArray? = null): Next {
         val target = lockTarget ?: return next()
-        return arm(TagRequest.Lock(target, lookalike), Purpose.Lock, "Hold the same tag to make it permanently read-only")
+        return arm(TagRequest.Lock(target, lookalike, unlock), Purpose.Lock, "Hold the same tag to make it permanently read-only")
     }
 
     /** Done's "Clear old data", after [Rest.Interrupted]: only the tag that holds the backup just written. */
@@ -312,11 +320,15 @@ data class TagFlow(
     /** Erase, first tap: see what the tag holds. Nothing is written. */
     fun scanToErase() = resetErase().flow.arm(TagRequest.Inspect, Purpose.Inspect, "Hold the tag to the phone to see what it holds")
 
-    /** Erase the tag [eraseCheck] found; nothing if it can't be erased. */
-    fun erase(): Next {
+    /**
+     * Erase the tag [eraseCheck] found; nothing if it can't be erased. A protected one needs [unlock], its backup's
+     * secret, which switches the protection off first.
+     */
+    fun erase(unlock: ByteArray? = null): Next {
         val check = eraseCheck ?: return next()
         val target = check.target ?: return next()
-        return arm(TagRequest.Erase(target, check.text), Purpose.Erase, "Hold the same tag to erase it")
+        if (check.protected && unlock == null) return next()
+        return arm(TagRequest.Erase(target, check.text, unlock.takeIf { check.protected }), Purpose.Erase, "Hold the same tag to erase it")
     }
 
     /** Back to the start of Erase: nothing scanned, and its scan canceled. */
@@ -329,7 +341,7 @@ data class TagFlow(
     fun startOver() = (if (pending != null) cancel().flow else this).copy(
         tagCheck = null, toWrite = null, copying = false, overwriteTarget = null, backupFingerprint = null, writtenText = null,
         backupRest = null, lockTarget = null, guard = null, backupGuard = null, protectWanted = false, backupGuarded = null, finishing = null,
-        otherMakerAnswer = null, copyRest = null, copyGuard = null,
+        otherMakerAnswer = null, copyRest = null, copyGuard = null, unlock = null,
     ).next()
 
     /**
@@ -338,14 +350,14 @@ data class TagFlow(
      */
     fun wiped() = cancel().flow.copy(
         toWrite = null, copying = false, overwriteTarget = null, eraseCheck = null, prepareTarget = null, guard = null, backupGuard = null,
-        finishing = null, copyGuard = null,
+        finishing = null, copyGuard = null, unlock = null,
     ).next()
 
     /**
-     * The view model zeroes the backup's protection secret (Back up was left): a last tap or copy from now on can't
-     * protect, and says so ([Guarded.NotYet]).
+     * The view model zeroes the backup's protection secrets (Back up was left): a last tap or copy from now on can't
+     * protect, and says so ([Guarded.NotYet]); an old protected backup can't be replaced until its password is typed again.
      */
-    fun forgetGuard() = copy(guard = null, backupGuard = null, copyGuard = null).next()
+    fun forgetGuard() = copy(guard = null, backupGuard = null, copyGuard = null, unlock = null).next()
 
     /** The tag's [text] was decrypted (Verify, Restore): Lock now applies to it. */
     fun opened(text: String) = copy(lockTarget = text).next()
@@ -381,7 +393,7 @@ data class TagFlow(
         if (stale && r.onlyAsks) return next()
         return when (r) {
             is TagResult.Checked -> {
-                val f = copy(prompt = null, tagCheck = r.check, otherMakerAnswer = null)
+                val f = copy(prompt = null, tagCheck = r.check, otherMakerAnswer = null, unlock = null)
                 val identity = r.check.chip?.identity
                 // A chip that isn't NXP's: protect it or not is the user's choice, asked before anything is typed.
                 if (r.check.usable && !r.check.classic && identity != null && !identity.genuine) {
@@ -413,7 +425,7 @@ data class TagFlow(
                 } else {
                     val f = closed.copy(
                         // The fingerprint comes with the scan: the app may have wiped what was waiting meanwhile.
-                        backupFingerprint = p.fingerprint, toWrite = null, overwriteTarget = null,
+                        backupFingerprint = p.fingerprint, toWrite = null, overwriteTarget = null, unlock = null,
                         lockTarget = text, writtenText = text, backupRest = rest, backupGuarded = null,
                     )
                     if (stale) f.next(buzz(Haptic.Tick), TagEffect.BackupWritten)

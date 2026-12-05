@@ -132,6 +132,12 @@ All notable user-visible changes to SeedTag. The format follows
   NXP one, SeedTag asks first: protecting it may ruin such a tag, and leaving it unprotected (*I understand, leave it
   unprotected*) means anyone could change or erase the backup, which it says before you choose. A tag that can't be
   protected is said to be so. The protection is now part of every safety level (`SAFETY-LEVELS.md`).
+- **The protection comes off by itself** when something needs it, with the backup's password: **Erase a tag** on a
+  protected backup asks for its password (there's no erasing it without), removes the protection and leaves the tag
+  empty and unprotected; **Back up my seed phrase** on a tag with a protected backup asks for that backup's password
+  (**Type its password**) and replaces it, protecting the tag again with the new one; **Make tag read-only** removes
+  it first. No more *remove the write password first*. A tag whose password is lost can't be erased or reused by
+  SeedTag: the password step and Erase say so.
 - The general advice lives on the start page now, once, instead of at the top of Back up, Check a tag and Show the
   seed phrase: the safety advice level and *Before you start* below the tasks, the offline advice under the airplane-mode
   line and the closing advice under *Nothing saved*. Each task keeps only what's about it (what a check does; that the

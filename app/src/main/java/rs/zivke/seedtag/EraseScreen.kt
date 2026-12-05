@@ -38,9 +38,18 @@ internal fun EraseScreen(vm: SeedTagViewModel) {
                     SecretField("Password", vm, PwField.Erase, revealDefault = false, active = true) {}
                     PasswordKeyboard(vm, PwField.Erase)
                     PrimaryButton("Check password", vm::checkErasePassword, enabled = vm.passwordLength(PwField.Erase) > 0)
-                    TextButton(onClick = vm::skipErasePassword, modifier = Modifier.fillMaxWidth()) {
-                        Text("Don't check the password")
+                    // A protected tag can't be erased without it.
+                    if (c.protected) {
+                        TextButton(onClick = vm::scanToErase, modifier = Modifier.fillMaxWidth()) { Text("Scan another tag") }
+                    } else {
+                        TextButton(onClick = vm::skipErasePassword, modifier = Modifier.fillMaxWidth()) {
+                            Text("Don't check the password")
+                        }
                     }
+                }
+                backup && verified == null && c.protected -> {
+                    PrimaryButton("Type its password", vm::checkErasePasswordFirst)
+                    SecondaryButton("Scan another tag", vm::scanToErase)
                 }
                 backup && verified == null -> {
                     PrimaryButton("Check the password first", vm::checkErasePasswordFirst)
@@ -109,10 +118,20 @@ private fun EraseCheckResult(c: EraseCheck, verified: VerifyResult?) {
             "This tag is read-only. If it was made read-only for good, nothing can rewrite or erase it. To get rid of " +
                 "what it holds, destroy the tag (cut through its antenna and chip).",
         )
+        c.protected && c.target == null -> Triple(
+            Tone.Caution, "Can't be erased",
+            "It's protected against changes with a password SeedTag can't work out, so it can't be erased.",
+        )
+        c.protected && verified != null -> Triple(
+            Tone.Success, "Password checked",
+            "Your password decrypts this tag to a valid ${verified.wordCount}-word seed. Erasing removes the tag's " +
+                "protection against changes first, then leaves it empty and unprotected, ready to use again.",
+        )
         c.protected -> Triple(
-            Tone.Caution, "Has a write password",
-            "SeedTag gave this tag a write password, so it can't be erased. Open it in **Check a tag** with its " +
-                "backup's password and tap **Remove write password**, then erase it here.",
+            Tone.Caution, "A protected SeedTag backup",
+            "Nobody can change or erase it without its password. Type it, and SeedTag removes the protection as it " +
+                "erases the tag. If the password is lost, SeedTag can't erase this tag: only destroying it gets rid of the " +
+                "backup (cut through its antenna and chip).",
         )
         verified != null -> Triple(Tone.Success, "Password checked", "Your password decrypts this tag to a valid ${verified.wordCount}-word seed.")
         c.content == TagContent.Backup -> Triple(
@@ -149,7 +168,8 @@ private fun EraseCheckResult(c: EraseCheck, verified: VerifyResult?) {
                     add(
                         when {
                             !c.writable -> Fact("State", "Read-only", Tone.Caution)
-                            c.protected -> Fact("State", "Write password on", Tone.Caution)
+                            c.protected && c.target != null -> Fact("State", "Protected against changes: its password removes that", Tone.Caution)
+                            c.protected -> Fact("State", "Protected against changes", Tone.Caution)
                             else -> Fact("State", "Can be erased")
                         },
                     )

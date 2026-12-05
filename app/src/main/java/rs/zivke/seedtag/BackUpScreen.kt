@@ -136,6 +136,20 @@ internal fun TagStep(vm: SeedTagViewModel) {
         bottom = {
             when {
                 check == null -> PrimaryButton("Scan tag", vm::scanToCheck)
+                vm.typingOldPassword -> {
+                    SecretField("Its password", vm, PwField.Old, revealDefault = false, active = true) {}
+                    PasswordKeyboard(vm, PwField.Old)
+                    PrimaryButton("Check password", vm::checkOldPassword, enabled = vm.passwordLength(PwField.Old) > 0)
+                    TextButton(onClick = vm::cancelOldPassword, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+                }
+                check.replaceable && !vm.oldBackupUnlocked -> {
+                    PrimaryButton(TYPE_OLD_PASSWORD, vm::typeOldPassword)
+                    SecondaryButton("Check another tag", vm::scanToCheck)
+                }
+                check.replaceable -> {
+                    PrimaryButton("Continue with this tag", vm::continueAfterCheck)
+                    SecondaryButton("Check another tag", vm::scanToCheck)
+                }
                 check.usable && check.classic -> {
                     PrimaryButton("Check another tag", vm::scanToCheck)
                     SecondaryButton("Use this tag anyway", vm::continueAfterCheck)
@@ -156,7 +170,7 @@ internal fun TagStep(vm: SeedTagViewModel) {
             )
             NfcSpotLink(vm)
         }
-        if (check != null) ScrollToResult { TagCheckResult(check, vm.otherMakerAnswer) }
+        if (check != null && !vm.typingOldPassword) ScrollToResult { TagCheckResult(check, vm.otherMakerAnswer, vm.oldBackupUnlocked) }
     }
 }
 
@@ -168,14 +182,20 @@ internal fun NfcSpotLink(vm: SeedTagViewModel) {
 
 /** The result of the first Back up step: can this tag take a backup, and how many words. */
 @Composable
-private fun TagCheckResult(c: TagCheck, otherMakerAnswer: Boolean?) {
+private fun TagCheckResult(c: TagCheck, otherMakerAnswer: Boolean?, unlocked: Boolean) {
     val (title, hint) = when {
         !c.supported -> "This tag can't be used" to
             "It doesn't support NDEF, the standard way of storing data on NFC tags. Use another tag (an NTAG215 or NTAG216, for example)."
         !c.writable -> "This tag can't be used" to "It's read-only, so nothing can be written to it. Use another tag."
-        c.protected -> "This tag has a write password" to
-            "SeedTag gave it a write password, so nothing can be written to it. To use it for a new backup, open it in " +
-            "**Check a tag** with its backup's password and tap **Remove write password**, then check it here again."
+        c.replaceable && unlocked -> "Password checked" to
+            "The new backup replaces the one on this tag (SeedTag asks once more before it does), and SeedTag protects the " +
+            "tag again, with the new password."
+        c.replaceable -> "This tag holds a protected backup" to
+            "Nobody can change it without its password. To write a new backup over it, tap **$TYPE_OLD_PASSWORD** and " +
+            "type that backup's password: SeedTag then removes the protection as it writes. Without it, use another tag."
+        c.protected -> "This tag can't be used" to
+            "It's protected against changes with a password SeedTag can't work out, so nothing can be written to it. Use " +
+            "another tag."
         c.tooSmall -> "This tag is too small" to "Use a bigger tag (an NTAG215 or NTAG216, for example)."
         c.classic -> "Better use another tag" to
             "This is a MIFARE Classic tag. Many phones can't read MIFARE Classic at all, so a backup on it may not be " +
@@ -183,7 +203,7 @@ private fun TagCheckResult(c: TagCheck, otherMakerAnswer: Boolean?) {
             "has been tested with, for example), or use this one only to practise."
         else -> "This tag works" to null
     }
-    val good = c.usable && !c.classic
+    val good = (c.usable && !c.classic) || (c.replaceable && unlocked)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val t = colorsOf(if (good) Tone.Success else Tone.Caution)
@@ -827,6 +847,9 @@ private fun GuardedNotice(g: Guarded) {
 }
 
 internal const val CHECK_BACKUP = "Check the tag"
+
+/** Back up's first step, for a protected backup on the tag: its password lets the new backup replace it. */
+internal const val TYPE_OLD_PASSWORD = "Type its password"
 
 /** What a tag left unprotected means. Said only where the user chose that ([Guarded.Declined], the two questions). */
 internal const val UNPROTECTED_MEANS =

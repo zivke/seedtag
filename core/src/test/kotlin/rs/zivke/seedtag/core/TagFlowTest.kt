@@ -137,6 +137,33 @@ class TagFlowTest {
     }
 
     @Test
+    fun aProtectedBackupIsReplacedWithItsPassword() {
+        val protectedBackup = usable.copy(
+            content = TagContent.Backup, text = text, chip = TagInfo(NtagIdentity(NtagChip.Ntag213, genuine = true), Protection.Write),
+        )
+        assertTrue(protectedBackup.replaceable)
+        assertTrue(!protectedBackup.copy(content = TagContent.Other).replaceable)
+        assertTrue(!protectedBackup.copy(chip = TagInfo(NtagIdentity(NtagChip.Ntag213, genuine = true), Protection.ReadWrite)).replaceable)
+        val unlock = ByteArray(32) { 7 }
+        val checked = TagFlow().scanToCheck().tap(TagResult.Checked(protectedBackup)).flow
+        // Only for a tag that can be replaced.
+        assertNull(TagFlow().scanToCheck().tap(TagResult.Checked(usable)).flow.unlocked(unlock).flow.unlock)
+        val unlocked = checked.unlocked(unlock).flow
+        assertSame(unlock, unlocked.unlock)
+        // The write carries it, and so does the overwrite the user confirms; a copy never does.
+        val write = unlocked.write(sealed, guard)
+        assertSame(unlock, (write.flow.pending!!.request as TagRequest.Write).unlock)
+        val over = write.tap(TagResult.NotEmpty(text, target)).flow.overwrite()
+        assertSame(unlock, (over.flow.pending!!.request as TagRequest.Write).unlock)
+        assertNull((unlocked.copyTo(sealed).flow.pending!!.request as TagRequest.Write).unlock)
+        // Written: the old backup is gone, and so is its secret. Another tag, a wipe or leaving Back up: gone too.
+        assertNull(over.tap(TagResult.Written(text, Rest.Cleared)).flow.unlock)
+        for (f in listOf(unlocked.checkAnotherTag(), unlocked.scanToCheck(), unlocked.wiped(), unlocked.forgetGuard(), unlocked.startOver())) {
+            assertNull(f.flow.unlock)
+        }
+    }
+
+    @Test
     fun overwriteKeepsTheGuard() {
         val asked = TagFlow().write(sealed, guard).tap(TagResult.NotEmpty(text, target))
         assertEquals(TagRequest.Write(text, target, guard), asked.flow.overwrite().flow.pending!!.request)
@@ -407,6 +434,8 @@ class TagFlowTest {
         val armed = opened.lock()
         assertEquals(TagRequest.Lock(text), armed.flow.pending!!.request)
         assertEquals(TagRequest.Lock(text, lookalike = true), opened.lock(lookalike = true).flow.pending!!.request)
+        val secret = ByteArray(32) { 9 }
+        assertSame(secret, (opened.lock(unlock = secret).flow.pending!!.request as TagRequest.Lock).unlock)
         val locked = armed.tap(TagResult.Locked(checked = true))
         assertEquals(listOf(TagNotice.Locked(checked = true)), locked.notices)
         assertEquals(Haptic.Success, locked.buzzes.last())
@@ -446,6 +475,12 @@ class TagFlowTest {
             .tap(TagResult.Erased(Rest.NotPossible))
         assertEquals("other", other.flow.lockTarget)
         assertNull(TagFlow().scanToErase().tap(TagResult.Inspected(check.copy(target = null))).flow.erase().flow.pending)
+        // A protected backup: only with its secret, which goes with the request; an unprotected tag never gets one.
+        val secret = ByteArray(32) { 9 }
+        val prot = TagFlow().scanToErase().tap(TagResult.Inspected(check.copy(protected = true))).flow
+        assertNull(prot.erase().flow.pending)
+        assertSame(secret, (prot.erase(secret).flow.pending!!.request as TagRequest.Erase).unlock)
+        assertNull((inspected.flow.erase(secret).flow.pending!!.request as TagRequest.Erase).unlock)
     }
 
     @Test
