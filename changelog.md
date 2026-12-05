@@ -124,6 +124,11 @@ All notable user-visible changes to SeedTag. The format follows
   a clean NTAG213 looks like, page by page.
 
 ### Changed
+- The general advice lives on the start page now, once, instead of at the top of Back up, Check a tag and Show the
+  seed phrase: the safety advice level and *Before you start* below the tasks, the offline advice under the airplane-mode
+  line and the closing advice under *Nothing saved*. Each task keeps only what's about it (what a check does; that the
+  words will be shown). **Basic** is the default level. *USB or wireless debugging is on* is a warning on every screen,
+  like the other live problems.
 - SeedTag opens on a start page instead of four tabs: what it does, that it can't go online and saves nothing, whether
   airplane mode is on, the four tasks (**Back up my seed phrase**, **Check a tag**, **Show the seed phrase on a tag**,
   **Erase a tag**) and the NFC-spot finder, which folds open right there. A task opens on its own, with its name and

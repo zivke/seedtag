@@ -29,8 +29,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 
 /**
- * The start page: what SeedTag is, what it promises (no internet, nothing saved), the four tasks, and the NFC-spot
- * finder, folded away. It holds no secrets: a task opens over it, and going back to it clears the task's.
+ * The start page: what SeedTag is, what it promises (no internet, nothing saved) and whether the phone is offline, the
+ * four tasks, *Before you start* (the safety advice level and its advice), and the NFC-spot finder, folded away. It holds no secrets: a task opens over it, and going back to it clears the task's.
  */
 @Composable
 internal fun HomeScreen(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings: () -> Unit) {
@@ -59,6 +59,7 @@ internal fun HomeScreen(vm: SeedTagViewModel, nfcState: NfcState, openNfcSetting
             SectionLabel("Done with a tag?")
             TaskCard(Screen.Erase, "Remove a backup from a tag for good.", danger = true) { vm.openTask(Screen.Erase) }
         }
+        HomeChecklist(vm)
         FinderFold(vm, nfcState, openNfcSettings)
         Link("About SeedTag") { vm.page = Page.About }
     }
@@ -75,25 +76,48 @@ private fun Promises(airplaneMode: Boolean) {
         Column {
             Promise(Tone.Success, "No internet", "SeedTag can't go online at all: Android doesn't even give it access.")
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Promise(Tone.Success, "Nothing saved", "Nothing is ever saved on the phone. What you type is cleared when you leave SeedTag.")
+            Promise(
+                Tone.Success,
+                "Nothing saved",
+                "Nothing is ever saved on the phone. What you type or see is cleared when you leave SeedTag; if you leave " +
+                    "halfway through, you'll have to type it again.",
+                CLOSE_DETAILS,
+            )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             if (airplaneMode) {
-                Promise(Tone.Success, "Airplane mode is on", "Other apps on this phone can't go online either.")
+                Promise(
+                    Tone.Success,
+                    "Airplane mode is on",
+                    "Check that Wi-Fi and Bluetooth are off too – they can be on even in airplane mode.",
+                    "When you're done, $RESTART_ADVICE",
+                )
             } else {
-                Promise(Tone.Caution, "Airplane mode is off", "Other apps on this phone can still go online. Turn it on before you start.")
+                Promise(
+                    Tone.Caution,
+                    "Airplane mode is off",
+                    "SeedTag can't go online, but other apps on this phone can – and malware could send out whatever you " +
+                        "type or see here. Turn on airplane mode before you start.",
+                    "On a spare phone that's never online, nothing can be sent out anyway. On your everyday phone, the " +
+                        "following reduces the risk but can't remove it completely: restart the phone, turn on airplane " +
+                        "mode and check that Wi-Fi and Bluetooth are off (NFC normally stays on). When you're done, " +
+                        "$RESTART_ADVICE That stops malware that sends data out right away, but not malware that survives " +
+                        "the restart and sends what it caught later: only a phone that's never online protects against that.",
+                )
             }
         }
     }
 }
 
 @Composable
-private fun Promise(tone: Tone, title: String, text: String) {
+private fun Promise(tone: Tone, title: String, text: String, details: String? = null) {
     val t = colorsOf(tone)
+    val c = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(iconOf(tone), null, tint = t.accent, modifier = Modifier.size(20.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = if (tone == Tone.Caution) c.error else Color.Unspecified)
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+            details?.let { Expandable(it, c.onSurfaceVariant, c.primary) }
         }
     }
 }

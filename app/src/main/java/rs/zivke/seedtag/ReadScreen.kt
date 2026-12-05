@@ -45,7 +45,24 @@ private fun ReadPasswordStep(vm: SeedTagViewModel, reveal: Boolean) {
             )
             NfcSpotLink(vm)
         }
-        Preflight(vm, if (reveal) Flow.Restore else Flow.Verify)
+        if (reveal) {
+            Notice(
+                Tone.Advice,
+                "Only do this in private",
+                "The words will be shown on screen. Make sure no one – and no camera – can see it.",
+            )
+        } else {
+            Notice(
+                Tone.Info,
+                "What a check does",
+                "It checks that the tag can be read, that your written password opens it and that it holds a valid " +
+                    "seed – without ever showing the words.",
+                "Type the password from your written copy, not from memory – that checks the copy too. You'll get ✓ " +
+                    "and the seed ID, and right after a backup, it also tells you whether the tag holds the seed you " +
+                    "just wrote. Check after every backup, before you make the tag read-only and again every now and " +
+                    "then (say, once a year) to make sure the tag still reads.",
+            )
+        }
     }
 }
 

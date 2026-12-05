@@ -44,7 +44,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -161,8 +160,6 @@ fun SeedTagApp(
     Box(if (veiled) Modifier.clearAndSetSemantics {}.then(if (blurs) Modifier.blur(20.dp) else Modifier) else Modifier) {
         CompositionLocalProvider(
             LocalAirplaneMode provides airplaneMode,
-            LocalDebugging provides debugging,
-            LocalOpenDeveloperSettings provides { settings(SettingsPage.Developer) },
             LocalActionsDone provides actionsDone,
         ) {
             Scaffold(
@@ -190,6 +187,8 @@ fun SeedTagApp(
                         { settings(SettingsPage.Accessibility) }, hideAccessibilityBanner,
                         speaking = accessibilityOn && !accessibilityNoticeHidden && accessibilityApps.isEmpty() && wordsOnScreen,
                         hideSpeaking = hideAccessibilityNotice,
+                        debugging = debugging,
+                        openDeveloperSettings = { settings(SettingsPage.Developer) },
                     )
                     when (page) {
                         Page.Antenna -> AntennaPage(vm, nfcState, openNfcSettings)
@@ -244,12 +243,8 @@ private fun IdleWatch(vm: SeedTagViewModel) {
     }
 }
 
-/** Whether airplane mode is on, for [Preflight]. */
+/** Whether airplane mode is on, for the start page. */
 internal val LocalAirplaneMode = compositionLocalOf { false }
-
-/** USB or wireless debugging is on (read from Settings.Global, no permission). */
-internal val LocalDebugging = compositionLocalOf { false }
-internal val LocalOpenDeveloperSettings = staticCompositionLocalOf<() -> Unit> { {} }
 
 /** Counts closed prompts and dialogs; [StepScreen] scrolls to the top when it changes. */
 internal val LocalActionsDone = compositionLocalOf { 0 }
@@ -323,8 +318,10 @@ private fun Banners(
     hideAccessibilityBanner: () -> Unit,
     speaking: Boolean = false,
     hideSpeaking: () -> Unit = {},
+    debugging: Boolean = false,
+    openDeveloperSettings: () -> Unit = {},
 ) {
-    val any = nfcState != NfcState.Ready || overlayDetected || accessibilityApps.isNotEmpty() || speaking
+    val any = nfcState != NfcState.Ready || overlayDetected || accessibilityApps.isNotEmpty() || speaking || debugging
     if (!any) return
     Column(Modifier.padding(horizontal = Gutter, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (nfcState != NfcState.Ready) {
@@ -343,6 +340,21 @@ private fun Banners(
                 "SeedTag ignores your taps while it's there. Close it, or turn off apps such as screen dimmers or " +
                     "chat bubbles, then try again. If you don't know which app it is, don't enter your seed.",
             )
+        }
+        if (debugging) {
+            Notice(
+                Tone.Caution,
+                "USB or wireless debugging is on",
+                "A computer this phone was ever allowed to debug can silently replace SeedTag with a look-alike or " +
+                    "turn on an accessibility service" +
+                    (if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) ", and on this Android version it can also " +
+                        "mirror the screen, SeedTag's included" else "") +
+                    ". Don't use this phone for a real seed while debugging is on.",
+                "In **Developer options**, turn off **USB debugging** and **Wireless debugging**, and tap " +
+                    "**Revoke USB debugging authorizations**.",
+            ) {
+                Link("Open Developer options", onClick = openDeveloperSettings)
+            }
         }
         if (accessibilityApps.isNotEmpty()) AccessibilityBanner(accessibilityApps, openAccessibilitySettings, hideAccessibilityBanner)
         // Preinstalled services the banner above leaves out: neutral, since they're the phone's own (board B23).

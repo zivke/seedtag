@@ -38,7 +38,7 @@ enum class SafetyLevel(val title: String, val summary: String) {
     val steps: List<SafetyStep> get() = SafetyStep.entries.filter(::has)
 
     companion object {
-        val DEFAULT = Careful
+        val DEFAULT = Basic
     }
 }
 

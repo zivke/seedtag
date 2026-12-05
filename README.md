@@ -317,8 +317,8 @@ list says.
 
 | Level | Following it guards against | Assumes |
 |---|---|---|
-| **1. Basic** | A lost or found tag, a forgotten password, a dead phone | Your phone and the SeedTag app are trustworthy |
-| **2. Careful** (the app's default) | Also: snooping apps on your phone, people around you, a tag someone rewrote | The app is genuine |
+| **1. Basic** (the app's default) | A lost or found tag, a forgotten password, a dead phone | Your phone and the SeedTag app are trustworthy |
+| **2. Careful** | Also: snooping apps on your phone, people around you, a tag someone rewrote | The app is genuine |
 | **3. Paranoid** | Also: a fake or tampered SeedTag build, data hidden on the tag, a stranger locking the tag | Your computer can be kept offline |
 | **4. Maximum** | Also: losing a whole place (fire, flood), the app or Android disappearing, mistakes noticed only years later | You'll rehearse the recovery |
 

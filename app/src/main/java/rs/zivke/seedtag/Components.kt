@@ -216,7 +216,7 @@ internal fun wrongPasswordText(d: Dialog.WrongPassword): String {
 
 /** "Learn more" that reveals [text] in place. */
 @Composable
-private fun ColumnScope.Expandable(text: String, textColor: Color, linkColor: Color) {
+internal fun ColumnScope.Expandable(text: String, textColor: Color, linkColor: Color) {
     var open by remember { mutableStateOf(false) }
     AnimatedVisibility(open) { Text(marked(text), style = MaterialTheme.typography.bodyMedium, color = textColor) }
     Link(if (open) "Show less" else "Learn more", color = linkColor) { open = !open }
@@ -614,39 +614,17 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
 }
 
 /**
- * What to know before a procedure, as one checklist: going offline (live airplane-mode state),
- * having the tag ready, reading carefully, the procedure's own point, and the disclaimer. The fixed
- * advice follows the advice level, and goes with No advice; the live warnings (offline, debugging), what the steps
- * are and the disclaimer always show.
+ * The start page's *Before you start*: the level picker and the advice for that level, the same for every task. The
+ * fixed advice follows the level and goes with No advice; how to hold the tag and the disclaimer always show. The live
+ * problems (offline, debugging, overlays, accessibility apps, NFC) are the start page's promises and every screen's
+ * banners, not items here.
  */
 @Composable
-internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
+internal fun HomeChecklist(vm: SeedTagViewModel) {
     val level = vm.adviceLevel
     SafetyLevelPicker(vm)
-    val restart = "tap **Close SeedTag** (**✕**, top right) and restart the phone before it goes back online. Some spyware " +
-        "doesn't survive a restart and loses whatever it captured."
-    val offline = if (LocalAirplaneMode.current) {
-        Item(
-            Tone.Info,
-            "Airplane mode is on",
-            "Check that Wi-Fi and Bluetooth are off too – they can be turned on even in airplane mode.",
-            "When you're done, $restart",
-        )
-    } else {
-        Item(
-            Tone.Caution,
-            "Go offline first",
-            "SeedTag can't go online, but other apps on this phone can – and malware could send out whatever you type or see here.",
-            "On a spare phone that's never online, nothing can be sent out anyway. On your everyday phone, the " +
-                "following reduces the risk but can't remove it completely: restart the phone, turn on airplane mode and check that Wi-Fi " +
-                "and Bluetooth are off (NFC normally stays on). When you're done, $restart That stops malware that " +
-                "sends data out right away, but not malware that survives the restart and sends what it caught later: " +
-                "only a phone that's never online protects against that.",
-        )
-    }
     val items = buildList {
-        // Verify shows no words and asks before anything that can't be undone: a shorter list (board B31).
-        if (flow != Flow.Verify && level != null) add(
+        if (level != null) add(
             Item(
                 Tone.Advice,
                 "Read every screen carefully",
@@ -656,7 +634,7 @@ internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
             ),
         )
         // Which SeedTag: where it came from, and from Careful on, checked (board: security levels).
-        if (flow != Flow.Verify && level != null) add(
+        if (level != null) add(
             Item(
                 Tone.Advice,
                 if (level >= SafetyLevel.Careful) "Only a SeedTag you've checked" else "Only the official SeedTag",
@@ -687,36 +665,17 @@ internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
             )
             level >= SafetyLevel.Careful -> add(Item(Tone.Advice, SPARE_PHONE_TITLE, SPARE_PHONE_SUMMARY, SPARE_PHONE_DETAILS))
         }
-        // In private: always where the words are shown (Restore); from Careful on where they're typed too,
-        // with no app watching either.
-        if (level != null && (flow == Flow.Restore || (flow == Flow.Backup && level.has(SafetyStep.Private)))) {
+        // In private wherever the words are typed or shown; from Careful on, with no app watching either.
+        if (level != null) {
             add(
                 Item(
                     Tone.Advice,
                     "Only do this in private",
-                    (if (flow == Flow.Restore) "The words will be shown on screen. " else "You'll type the seed's words. ") +
-                        "Make sure no one – and no camera – can see the screen" +
+                    "When you type your seed phrase or show it, make sure no one – and no camera – can see the screen" +
                         (if (level.has(SafetyStep.FewerApps)) ", and turn off accessibility apps, screen dimmers, blue-light " +
                             "filters and chat bubbles you don't need: they can see or cover SeedTag's screen." else "."),
-                    "They're hidden again as soon as you leave the app. SeedTag warns about other apps with accessibility " +
-                        "access and about an overlay over its screen at every level.",
-                ),
-            )
-        }
-        add(offline)
-        if (LocalDebugging.current) {
-            add(
-                Item(
-                    Tone.Caution,
-                    "USB or wireless debugging is on",
-                    "A computer this phone was ever allowed to debug can silently replace SeedTag with a look-alike or " +
-                        "turn on an accessibility service" +
-                        (if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) ", and on this Android version it can also " +
-                            "mirror the screen, SeedTag's included" else "") +
-                        ". Don't use this phone for a real seed while debugging is on.",
-                    "In **Developer options**, turn off **USB debugging** and **Wireless debugging**, and tap " +
-                        "**Revoke USB debugging authorizations**.",
-                    "Open Developer options" to LocalOpenDeveloperSettings.current,
+                    "The words are hidden again as soon as you leave the app. SeedTag warns about other apps with " +
+                        "accessibility access and about an overlay over its screen at every level.",
                 ),
             )
         }
@@ -724,47 +683,23 @@ internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
             Item(
                 Tone.Info,
                 "Hold the tag to the phone only when asked",
-                (if (flow == Flow.Backup) "The app will ask for it twice – once now to check it and once at the end to write the backup. " else "The app will ask for it once, after you've typed the password. ") +
-                    "You don't need to hold it while you read or type. When asked, hold it flat over the phone's NFC " +
-                    "spot and keep it still until the app says it's done. The app only reads or writes the tag while " +
-                    "it's held there.",
+                "You don't need to hold it while you read or type. When asked, hold it flat over the phone's NFC spot " +
+                    "and keep it still until the app says it's done. The app only reads or writes the tag while it's " +
+                    "held there.",
                 "The spot is usually near the middle or the top of the back. A thick or metal case can block it. If " +
                     "the tag moves away too early, nothing is lost – just hold it there again. Small tags and rings have a " +
-                    "small NFC symbol on them; put that side right against the spot.",
-                "Find where to hold it" to { vm.page = Page.Antenna },
+                    "small NFC symbol on them; put that side right against the spot. *$FIND_SPOT*, below, shows where it is.",
             ),
         )
-        if (flow != Flow.Verify) add(
-            Item(
-                Tone.Info,
-                "Nothing is kept",
-                "Everything you type or decrypt is cleared as soon as you leave SeedTag, and nothing is ever saved on " +
-                    "the phone. If you leave halfway through, you'll have to type it again.",
-                CLOSE_DETAILS,
-            ),
-        )
-        if (flow == Flow.Verify) {
-            add(
-                Item(
-                    Tone.Info,
-                    "What a check does",
-                    "It checks that the tag can be read, that your written password opens it and that it holds a valid " +
-                        "seed – without ever showing the words.",
-                    "Type the password from your written copy, not from memory – that checks the copy too. You'll get ✓ " +
-                        "and the seed ID, and right after a backup, it also tells you whether the tag holds the seed you " +
-                        "just wrote. Verify after every backup, before you make the tag read-only and again every now and then (say, " +
-                        "once a year) to make sure the tag still reads.",
-                ),
-            )
-        }
-        if (flow == Flow.Backup) {
-            add(Item(Tone.Advice, "Use at your own risk", "There's no warranty, and it's up to you to make sure this phone is free of malware.", DISCLAIMER))
-        }
+        add(Item(Tone.Advice, "Use at your own risk", "There's no warranty, and it's up to you to make sure this phone is free of malware.", DISCLAIMER))
     }
     Checklist("Before you start", items)
 }
 
-internal enum class Flow { Backup, Verify, Restore }
+/** Closing SeedTag and restarting the phone: after any task, from the start page's offline advice. */
+internal const val RESTART_ADVICE =
+    "tap **Close SeedTag** (**✕**, top right) and restart the phone before it goes back online. Some spyware " +
+        "doesn't survive a restart and loses whatever it captured."
 
 /**
  * Dialogs are windows of their own, so the activity's guards don't cover them: drop touches that
