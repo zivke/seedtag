@@ -91,19 +91,19 @@ internal const val SPARE_PHONE_SUMMARY =
     "Use SeedTag on a spare phone that's never online, not on the phone you use every day."
 internal const val SPARE_PHONE_DETAILS =
     "SeedTag itself can't go online, but other apps on the same phone can. If one of them is malware, it could " +
-        "capture the words you type in **Back up**, see them on the **Restore** screen, or catch the password you type in " +
-        "**Verify** – and the password plus the tag is the seed. An everyday phone has many apps and accounts and is " +
+        "capture the words you type for a backup, see them when they're shown, or catch the password you type to check a " +
+        "tag – and the password plus the tag is the seed. An everyday phone has many apps and accounts and is " +
         "online almost all the time, so that risk can't be ruled out there.\n\n" +
         "A spare phone that's never online removes that risk: whatever might be on it has no way to send anything out. Any " +
         "old Android phone will do, though Android 12 and later hide other apps' overlays and Android 14 and later " +
         "also shut out accessibility services. To prepare it, while it can still go online: install all system " +
         "updates, then factory-reset it. In setup, skip Wi-Fi and don't add an account, and take the SIM out. Copy " +
         "SeedTag over by USB or an SD card instead of downloading it on the phone, and leave **Developer options** off. " +
-        "From then on it never goes online. Keep it in a drawer for the yearly **Verify**, and factory-reset it before it " +
+        "From then on it never goes online. Keep it in a drawer for the yearly check, and factory-reset it before it " +
         "ever goes online again or is given away.\n\n" +
         "If you don't have a spare phone, you can use your everyday phone after making sure it's offline, but be " +
-        "aware that it is a less safe option. For more details, read *Go offline first*, in the checklist on **Back up**, " +
-        "**Verify** and **Restore**."
+        "aware that it is a less safe option. For more details, read *Go offline first*, in *Before you start* on " +
+        "the start page."
 
 internal const val CLOSE_SEEDTAG = "Close SeedTag"
 
@@ -113,7 +113,7 @@ internal const val CLOSE_DETAILS =
         "as text while **Show** is on, text already drawn on the screen, the memory used to turn the password into a " +
         "key, and copies of the key inside Android's encryption. They stay in SeedTag's memory until Android ends " +
         "SeedTag, which can take hours or days.\n\n" +
-        "**Close SeedTag** (**✕** at the top right, and at the end of **Back up**, **Verify** and **Restore**) ends it at once, so they go " +
+        "**Close SeedTag** (**✕** at the top right, and at the end of each task) ends it at once, so they go " +
         "with it. Even then, copies outside SeedTag, such as the screen's graphics memory, and freed memory until " +
         "it's used again, can't be cleared by any app: restart the phone before it goes back online."
 
@@ -121,8 +121,8 @@ internal const val DISCLAIMER =
     "SeedTag comes without any warranty, and its developer is not responsible for any loss or damage resulting from " +
         "its use, including a lost seed or lost funds. You use it at your own risk.\n\n" +
         "SeedTag is beta software, still in development. It has only been tested with NXP NTAG21x tags (NTAG213 and NTAG215): other " +
-        "tag brands and types may not work as described. Before relying on a tag, back up to it, then **Verify** and " +
-        "**Restore** it (and ideally decrypt it with seedtag.py), and keep another copy of your seed.\n\n" +
+        "tag brands and types may not work as described. Before relying on a tag, back up to it, then check it and " +
+        "show its words once (and ideally decrypt it with seedtag.py), and keep another copy of your seed.\n\n" +
         "Before you enter a seed, it's up to you to make sure this phone is free of malware. SeedTag defends against " +
         "some attacks by other apps, but it can't cover every possible one. If the phone is compromised, your seed may be too."
 
@@ -158,7 +158,7 @@ internal fun TagStep(vm: SeedTagViewModel) {
     }
 }
 
-/** The way to the NFC-spot finder, under the first step's heading on every tab. */
+/** The way to the NFC-spot finder, under the first step's heading of each task. */
 @Composable
 internal fun NfcSpotLink(vm: SeedTagViewModel) {
     Link("Not sure where to hold the tag? Find your NFC spot") { vm.page = Page.Antenna }
@@ -172,8 +172,8 @@ private fun TagCheckResult(c: TagCheck) {
             "It doesn't support NDEF, the standard way of storing data on NFC tags. Use another tag (an NTAG215 or NTAG216, for example)."
         !c.writable -> "This tag can't be used" to "It's read-only, so nothing can be written to it. Use another tag."
         c.protected -> "This tag has a write password" to
-            "SeedTag gave it a write password, so nothing can be written to it. To use it for a new backup, verify it on " +
-            "the **Verify** tab with its backup's password and tap **Remove write password**, then check it here again."
+            "SeedTag gave it a write password, so nothing can be written to it. To use it for a new backup, open it in " +
+            "**Check a tag** with its backup's password and tap **Remove write password**, then check it here again."
         c.tooSmall -> "This tag is too small" to "Use a bigger tag (an NTAG215 or NTAG216, for example)."
         c.classic -> "Better use another tag" to
             "This is a MIFARE Classic tag. Many phones can't read MIFARE Classic at all, so a backup on it may not be " +
@@ -225,7 +225,7 @@ private fun TagCheckResult(c: TagCheck) {
 
 /** Back up's tag check: whether the tag can be made read-only for good (done on the Verify tab). */
 private fun readOnlyFact(c: TagCheck): Fact = when (c.canMakeReadOnly) {
-    true -> Fact("Read-only", "Can be made read-only for good, on the **Verify** tab once the backup is verified")
+    true -> Fact("Read-only", "Can be made read-only for good, in **Check a tag** once the backup is verified")
     false -> Fact("Read-only", "Can't be made read-only from this phone")
     null -> Fact("Read-only", "Not known yet: the tag is blank. Check it again once the backup is written.")
 }
@@ -243,10 +243,10 @@ private fun writePasswordFact(c: TagCheck): Fact {
         !id.genuine -> Fact(
             "Write password",
             "Possible, at your own risk: it's an NTAG21x lookalike, which SeedTag doesn't officially support, and " +
-                "setting one may destroy the tag. Set on the **Verify** tab once the backup is verified.",
+                "setting one may destroy the tag. Set in **Check a tag** once the backup is verified.",
             Tone.Caution,
         )
-        else -> Fact("Write password", "Possible (${id.chip.label}): set on the **Verify** tab once the backup is verified")
+        else -> Fact("Write password", "Possible (${id.chip.label}): set in **Check a tag** once the backup is verified")
     }
 }
 
@@ -409,8 +409,8 @@ private fun ReviewStep(vm: SeedTagViewModel) {
             "Why check them?",
             "The phrase's checksum catches most typos, but not all: a wrong word that's another BIP39 word gets " +
                 "through about once in 16 times with 12 words, once in 256 with 24.",
-            "If one does, the backup holds a different seed. Every check after this would still pass, because **Verify** " +
-                "and **Restore** compare the tag with what you entered here, so you'd only find out when you need the seed. " +
+            "If one does, the backup holds a different seed. Every check after this would still pass, because **Check a tag** " +
+                "and **Show the seed phrase on a tag** compare the tag with what you entered here, so you'd only find out when you need the seed. " +
                 "**Fix a word** goes back to the keypad with every word kept: **⌫** removes the last one.",
         )
     }
@@ -655,7 +655,7 @@ private fun StrengthMeter(bits: Int, generated: Boolean, dice: Boolean) {
 private fun DoneStep(vm: SeedTagViewModel) {
     StepScreen(
         bottom = {
-            PrimaryButton("Verify now", { vm.selectTab(Screen.Verify) })
+            PrimaryButton("Check the tag now", { vm.openTask(Screen.Verify) })
             SecondaryButton(COPY_BUTTON, vm::copyBackup, enabled = vm.writtenText != null)
             SecondaryButton("Back up another seed", vm::startOver)
         },
@@ -692,7 +692,7 @@ private fun DoneStep(vm: SeedTagViewModel) {
                     ),
                 )
                 Text(
-                    marked("Neither is secret. If the backup is intact, **Verify** (here or in seedtag.py) shows the same seed ID. " +
+                    marked("Neither is secret. If the backup is intact, **Check a tag** (here or seedtag.py) shows the same seed ID. " +
                         "It's SeedTag's own, not the fingerprint a wallet shows. The tag check code is the tag's text's: " +
                         "write it on the tag's label or with your written password. If someone " +
                         "ever types the text into seedtag.py, it prints the code before asking for the password, and a " +
@@ -720,15 +720,15 @@ private fun DoneStep(vm: SeedTagViewModel) {
 /** Done's next steps for [level], in the order to do them (SAFETY-LEVELS.md has the same, to tick off). */
 private fun nextSteps(level: SafetyLevel): List<String> = buildList {
     fun has(step: SafetyStep) = level.has(step)
-    add("Go to **Verify** and decrypt the tag by typing the password from your written copy.")
+    add("Open **Check a tag** and check the tag by typing the password from your written copy.")
     if (has(SafetyStep.RestoreAndCompare)) {
         add(
-            "Once, on the **Restore** tab, show the words and compare them with your written seed again: that checks the whole " +
+            "Once, in **Show the seed phrase on a tag**, show the words and compare them with your written seed again: that checks the whole " +
                 "round trip, tag included.",
         )
     }
     if (has(SafetyStep.GenuineNxp)) {
-        add("On the **Verify** result, check that *Chip* says NTAG213, 215 or 216, not lookalike: this level asks for a genuine NXP chip.")
+        add("On the check's result, check that *Chip* says NTAG213, 215 or 216, not lookalike: this level asks for a genuine NXP chip.")
     }
     if (has(SafetyStep.SeedtagPyVerify)) {
         add(
@@ -744,9 +744,9 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
     }
     when {
         has(SafetyStep.MakeReadOnly) ->
-            add("Only after all that, tap **Make tag read-only** on the **Verify** tab. It's permanent, and nobody can put a password on the tag later.")
+            add("Only after all that, tap **Make tag read-only** in **Check a tag**. It's permanent, and nobody can put a password on the tag later.")
         has(SafetyStep.ProtectFromWrites) ->
-            add("Then, on the **Verify** tab, tap **Protect from writes**: nobody can rewrite or erase the tag without the password. It can be undone.")
+            add("Then, in **Check a tag**, tap **Protect from writes**: nobody can rewrite or erase the tag without the password. It can be undone.")
     }
     when {
         has(SafetyStep.ThreeTags) -> add("Make two more tags with **$COPY_BUTTON**, and keep the three in three different places.")
@@ -766,7 +766,7 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
         )
     }
     if (has(SafetyStep.YearlyVerify)) add("Verify every tag again once a year.")
-    if (has(SafetyStep.NeverOnline)) add("Keep this phone offline in a drawer, with SeedTag on it, for the yearly **Verify**.")
+    if (has(SafetyStep.NeverOnline)) add("Keep this phone offline in a drawer, with SeedTag on it, for the yearly check.")
     if (has(SafetyStep.RecoveryDrill)) {
         add(
             "Rehearse the recovery once: on an offline computer, python3 -I -S seedtag.py decrypt --builtin with a tag's " +

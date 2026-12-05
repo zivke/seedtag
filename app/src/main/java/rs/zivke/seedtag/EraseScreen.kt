@@ -92,7 +92,7 @@ internal fun EraseScreen(vm: SeedTagViewModel) {
     }
 }
 
-/** The Erase tab's password check is up, with its keyboard: the tab row makes room for it (board B46). */
+/** Erase's password check is up, with its keyboard (board B46). */
 internal val SeedTagViewModel.typingErasePassword: Boolean
     get() {
         val c = eraseCheck
@@ -111,7 +111,7 @@ private fun EraseCheckResult(c: EraseCheck, verified: VerifyResult?) {
         )
         c.protected -> Triple(
             Tone.Caution, "Has a write password",
-            "SeedTag gave this tag a write password, so it can't be erased. Verify it on the **Verify** tab with its " +
+            "SeedTag gave this tag a write password, so it can't be erased. Open it in **Check a tag** with its " +
                 "backup's password and tap **Remove write password**, then erase it here.",
         )
         verified != null -> Triple(Tone.Success, "Password checked", "Your password decrypts this tag to a valid ${verified.wordCount}-word seed.")

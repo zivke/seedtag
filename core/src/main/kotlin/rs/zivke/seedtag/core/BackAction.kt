@@ -13,6 +13,8 @@ enum class BackAction {
     BackToWords,
     /** The Password step's own Back: to Check your words (it asks first if that clears a password). */
     BackToReview,
+    /** From a task to the start page (it asks first if that clears anything). */
+    ToHome,
     /** Ask before leaving the app, which would wipe what's in memory. */
     AskToLeave;
 
@@ -23,12 +25,14 @@ enum class BackAction {
             onWordsStep: Boolean,
             onReviewStep: Boolean,
             onPasswordStep: Boolean,
+            onTask: Boolean,
             holdsSecrets: Boolean,
         ): BackAction? = when {
             pageOpen -> ClosePage
             onWordsStep -> BackToLength
             onReviewStep -> BackToWords
             onPasswordStep -> BackToReview
+            onTask -> ToHome
             holdsSecrets -> AskToLeave
             else -> null
         }

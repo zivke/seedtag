@@ -104,12 +104,16 @@ class TagModelTest {
 
     @Test
     fun backAction() {
-        assertEquals(BackAction.ClosePage, BackAction.of(pageOpen = true, onWordsStep = true, onReviewStep = false, onPasswordStep = false, holdsSecrets = true))
-        assertEquals(BackAction.BackToLength, BackAction.of(false, onWordsStep = true, onReviewStep = false, onPasswordStep = false, holdsSecrets = true))
-        assertEquals(BackAction.BackToWords, BackAction.of(false, false, onReviewStep = true, onPasswordStep = false, holdsSecrets = true))
-        assertEquals(BackAction.BackToReview, BackAction.of(false, false, false, onPasswordStep = true, holdsSecrets = false))
-        assertEquals(BackAction.AskToLeave, BackAction.of(false, false, false, false, holdsSecrets = true))
-        assertNull(BackAction.of(false, false, false, false, false))
+        assertEquals(BackAction.ClosePage, BackAction.of(pageOpen = true, onWordsStep = true, onReviewStep = false, onPasswordStep = false, onTask = true, holdsSecrets = true))
+        assertEquals(BackAction.BackToLength, BackAction.of(false, onWordsStep = true, onReviewStep = false, onPasswordStep = false, onTask = true, holdsSecrets = true))
+        assertEquals(BackAction.BackToWords, BackAction.of(false, false, onReviewStep = true, onPasswordStep = false, onTask = true, holdsSecrets = true))
+        assertEquals(BackAction.BackToReview, BackAction.of(false, false, false, onPasswordStep = true, onTask = true, holdsSecrets = false))
+        // Any other step of a task: back to the start page, which asks first if that clears anything.
+        assertEquals(BackAction.ToHome, BackAction.of(false, false, false, false, onTask = true, holdsSecrets = true))
+        assertEquals(BackAction.ToHome, BackAction.of(false, false, false, false, onTask = true, holdsSecrets = false))
+        // On the start page: leave the app, asking first only if something would be lost.
+        assertEquals(BackAction.AskToLeave, BackAction.of(false, false, false, false, onTask = false, holdsSecrets = true))
+        assertNull(BackAction.of(false, false, false, false, false, false))
     }
 
     @Test

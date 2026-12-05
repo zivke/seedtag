@@ -39,7 +39,7 @@ private fun ReadPasswordStep(vm: SeedTagViewModel, reveal: Boolean) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             StepHeader(
                 1, 2,
-                if (reveal) "Restore a seed" else "Verify a tag",
+                if (reveal) "Show the seed phrase" else "Check the tag",
                 if (reveal) "Type the password, then scan the tag. The words will be shown on screen." else
                     "Type the password from your written copy, then scan the tag. The words stay hidden.",
             )
@@ -56,7 +56,7 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
     // dialog and changes its own section: the screen stays there rather than jumping back to the top.
     StepScreen(
         scrollToTop = false,
-        bottom = { SecondaryButton(if (reveal) "Restore another tag" else "Verify another tag", vm::readAnother) },
+        bottom = { SecondaryButton(if (reveal) "Show another tag" else "Check another tag", vm::readAnother) },
     ) {
         Hero(
             if (differs) Tone.Caution else Tone.Success,

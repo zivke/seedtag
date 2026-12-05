@@ -136,7 +136,7 @@ object TagIo {
         ndef.use {
             it.connect()
             if (!it.isWritable) return TagResult.Failed("This tag is read-only.")
-            if (isProtected(tag, it)) return TagResult.Failed(PROTECTED + " Verify it, remove the write password, then write the backup.")
+            if (isProtected(tag, it)) return TagResult.Failed(PROTECTED + " Open it in **Check a tag**, remove the write password, then write the backup.")
             if (message.byteArrayLength > it.maxSize) {
                 return TagResult.Failed(tooSmall(req.text, message.byteArrayLength, it.maxSize, estimated = false))
             }
@@ -320,7 +320,7 @@ object TagIo {
                 )
             }
             if (!it.isWritable) return TagResult.Failed("This tag is read-only: it can't be erased.")
-            if (isProtected(tag, it)) return TagResult.Failed(PROTECTED + " Verify it, remove the write password, then erase it.")
+            if (isProtected(tag, it)) return TagResult.Failed(PROTECTED + " Open it in **Check a tag**, remove the write password, then erase it.")
             val filler = fillerFor(it.maxSize)
             val zeros = filler.toByteArray()
             report(TagStep("Overwriting it with zeros", 2, ERASE_STEPS, writes = true))
@@ -828,7 +828,7 @@ object TagIo {
                 val chip = state.identity.chip
                 if (state.config.protection != Protection.Off) {
                     return TagResult.Failed(
-                        "This tag has a write password. Remove it first (**Verify** the tag, then **Remove write password**), " +
+                        "This tag has a write password. Remove it first (**Check a tag**, then **Remove write password**), " +
                             "then make it read-only. Nothing was changed.",
                     )
                 }

@@ -747,7 +747,7 @@ internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
             add(
                 Item(
                     Tone.Info,
-                    "What Verify does",
+                    "What a check does",
                     "It checks that the tag can be read, that your written password opens it and that it holds a valid " +
                         "seed – without ever showing the words.",
                     "Type the password from your written copy, not from memory – that checks the copy too. You'll get ✓ " +

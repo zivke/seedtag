@@ -41,23 +41,37 @@ import androidx.compose.ui.unit.dp
 
 // ======================================================= find NFC spot ===
 
+/** The NFC-spot finder as a page of its own, opened from a task's first step ([NfcSpotLink]). */
 @Composable
 internal fun AntennaPage(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings: () -> Unit) {
-    DisposableEffect(vm) {
-        vm.startProbe()
-        onDispose { vm.stopProbe() }
-    }
     StepScreen {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Find your phone's NFC spot", style = MaterialTheme.typography.headlineSmall)
             Text(
-                "Every phone reads tags at one small spot on its back. Find it now so you know where to hold the tag " +
-                    "when the app asks. Nothing is written to the tag and its contents aren't read.",
+                FINDER_INTRO,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        NfcFinder(vm, nfcState, openNfcSettings)
+    }
+}
 
+internal const val FINDER_INTRO =
+    "Every phone reads tags at one small spot on its back. Find it now so you know where to hold the tag when the " +
+        "app asks. Nothing is written to the tag and its contents aren't read."
+
+/**
+ * The finder itself, on its page and folded open on the start page: while it's on screen, every tag held to the phone
+ * is only counted and described from what Android reports when it finds it ([SeedTagViewModel.probe]).
+ */
+@Composable
+internal fun NfcFinder(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings: () -> Unit) {
+    DisposableEffect(vm) {
+        vm.startProbe()
+        onDispose { vm.stopProbe() }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionLabel("1 · Check that NFC is on")
             when (nfcState) {
@@ -198,8 +212,8 @@ internal fun AboutPage() {
             Text("Version ${version ?: "unknown"} · beta", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 marked("SeedTag is free, open-source software. It stores a password-encrypted BIP39 seed phrase on an NFC " +
-                    "tag and reads it back. **Back up** writes it, **Verify** checks it without showing the words and **Restore** " +
-                    "shows them."),
+                    "tag and reads it back. **Back up my seed phrase** writes it, **Check a tag** checks it without showing " +
+                    "the words, and **Show the seed phrase on a tag** shows them."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

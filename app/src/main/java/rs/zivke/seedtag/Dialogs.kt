@@ -378,7 +378,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                     marked("The copy was written and read back. Both tags now hold the same backup, and the same password opens " +
                         "both. Verify the copy once with your written password, and keep the tags in different places.\n\n" +
                         "Only the backup was copied: the copy has no write password and isn't read-only, whatever the first " +
-                        "tag has. To protect it too, verify it on the **Verify** tab, then tap **Protect from writes** or " +
+                        "tag has. To protect it too, check it in **Check a tag**, then tap **Protect from writes** or " +
                         "**Make tag read-only** there." +
                         when (d.rest) {
                             Rest.Cleared -> ""
@@ -438,10 +438,10 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 GuardDialogWindow()
                 val lost = buildList {
                     vm.backupFingerprint?.let {
-                        add("the seed ID of the backup you just wrote ($it: note it first if you need it), and **Verify** " +
+                        add("the seed ID of the backup you just wrote ($it: note it first if you need it), and **Check a tag** " +
                             "won't be able to say whether a tag holds that backup")
                     }
-                    vm.verifyResult?.let { add(if (it.restored) "the **Restore** result" else "the **Verify** result") }
+                    vm.verifyResult?.let { add(if (it.restored) "the words shown" else "the check's result") }
                     if (vm.restoredWords != null) add("the restored words")
                 }
                 Text(
@@ -525,39 +525,38 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             confirmButton = { TextButton(onClick = vm::confirmClearWords) { DangerText("Clear words") } },
             dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text(if (d.count == 1) "Keep it" else "Keep them") } },
         )
-        is Dialog.ConfirmTab -> SeedTagDialog(
+        is Dialog.ConfirmLeaveTask -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { WarningIcon() },
             title = {
                 Text(
                     when {
                         d.backup && d.words -> "Clear the words?"
-                        d.words -> "Hide the restored words?"
+                        d.words -> "Hide the words?"
                         else -> "Clear the password?"
                     },
                 )
             },
             text = {
                 GuardDialogWindow()
+                val leaving = d.to?.let { "Opening ${it.label}" } ?: "Going back to the start"
                 Text(
                     when {
                         d.backup && d.words ->
-                            "Switching to ${d.to.title} clears the words you typed for the backup" +
+                            "$leaving clears the words you typed for the backup" +
                                 (if (d.password) " and its password" else "") + ". They aren't kept anywhere: to back " +
                                 "up, you'll have to type them again."
                         d.words && d.password ->
-                            "Switching to ${d.to.title} hides the restored words and clears the password you typed. " +
-                                "Neither is kept anywhere: to see the words again, restore the tag once more."
+                            "$leaving hides the words and clears the password you typed. Neither is kept anywhere: " +
+                                "to see the words again, scan the tag once more."
                         d.words ->
-                            "Switching to ${d.to.title} hides the restored words. They aren't kept anywhere: to see " +
-                                "them again, restore the tag once more."
+                            "$leaving hides the words. They aren't kept anywhere: to see them again, scan the tag once more."
                         else ->
-                            "Switching to ${d.to.title} clears the password you typed. It isn't kept anywhere: " +
-                                "you'll have to type it again."
+                            "$leaving clears the password you typed. It isn't kept anywhere: you'll have to type it again."
                     },
                 )
             },
-            confirmButton = { TextButton(onClick = { vm.confirmTab(d.to) }) { DangerText("Clear and switch") } },
+            confirmButton = { TextButton(onClick = { vm.confirmLeaveTask(d.to) }) { DangerText("Clear and leave") } },
             dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text("Stay") } },
         )
         Dialog.StillThere -> SeedTagDialog(
@@ -651,7 +650,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                     } else "") +
                         "The tag will refuse every write (rewriting, erasing, making it read-only) without the password. " +
                         "Reading stays open to any phone, as now. The password is made from your backup's password, so " +
-                        "whoever can decrypt the tag can remove it: SeedTag (**Verify**, then **Remove write password**) or " +
+                        "whoever can decrypt the tag can remove it: SeedTag (**Check a tag**, then **Remove write password**) or " +
                         "seedtag.py tag-key.\n\nIt takes three taps: hold the tag to the phone, take it away and hold " +
                         "it again when asked. The write password goes to the tag unencrypted, now and whenever it's " +
                         "removed, so do this where nobody could be listening in with a radio receiver nearby."),

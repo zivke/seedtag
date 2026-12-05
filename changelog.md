@@ -124,6 +124,10 @@ All notable user-visible changes to SeedTag. The format follows
   a clean NTAG213 looks like, page by page.
 
 ### Changed
+- SeedTag opens on a start page instead of four tabs: what it does, that it can't go online and saves nothing, whether
+  airplane mode is on, the four tasks (**Back up my seed phrase**, **Check a tag**, **Show the seed phrase on a tag**,
+  **Erase a tag**) and the NFC-spot finder, which folds open right there. A task opens on its own, with its name and
+  **←** at the top; **←** or Back goes back to the start page, asking first if that would clear anything.
 - Wherever the app's text names something, it stands out: buttons, tabs, links and settings to tap in semi-bold (tap
   **Scan tag**, the **Verify** tab), screen and dialog titles and labels to look for in italics (*Tag detected*), as
   in the README. Screen readers read the same words as before.

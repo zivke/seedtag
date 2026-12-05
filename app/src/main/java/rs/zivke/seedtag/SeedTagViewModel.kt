@@ -43,8 +43,17 @@ import android.nfc.tech.NdefFormatable
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
-enum class Screen(val title: String) { Backup("Back up"), Verify("Verify"), Restore("Restore"), Erase("Erase") }
-/** Pages shown instead of the tabs: the NFC-spot finder (a link on every tab's first step) and About (the top bar's ⓘ). */
+/**
+ * The four tasks, opened from the start page one at a time. [label]: the start page's button, which the app's text
+ * names; [title]: the top bar's, shorter.
+ */
+enum class Screen(val label: String, val title: String) {
+    Backup("Back up my seed phrase", "Back up"),
+    Verify("Check a tag", "Check a tag"),
+    Restore("Show the seed phrase on a tag", "Show seed phrase"),
+    Erase("Erase a tag", "Erase a tag"),
+}
+/** Pages shown over the start page or a task: the NFC-spot finder (a link on each task's first step) and About (ⓘ). */
 enum class Page(val title: String) {
     Antenna("Where to hold the tag"),
     About("About"),
@@ -134,7 +143,8 @@ sealed interface Dialog {
      * Switching to tab [to] would hide the restored [words] and/or clear a typed [password]; from Back up
      * ([backup]), [words] are the seed words typed for the backup.
      */
-    data class ConfirmTab(val to: Screen, val words: Boolean, val password: Boolean, val backup: Boolean = false) : Dialog
+    /** Leaving a task for [to] (null: the start page) clears what's listed. */
+    data class ConfirmLeaveTask(val to: Screen?, val words: Boolean, val password: Boolean, val backup: Boolean = false) : Dialog
     /** Nothing was touched for [IDLE_WARN_MS] while secrets are in memory: they're wiped [IDLE_GRACE_MS] later. */
     data object StillThere : Dialog
     /**
@@ -168,40 +178,45 @@ const val IDLE_GRACE_MS = 60_000L
 
 class SeedTagViewModel : ViewModel() {
 
-    /** The tab shown; changed with [selectTab]. */
-    var tab by mutableStateOf(Screen.Backup)
+    /** The task open, or null for the start page; changed with [openTask] and [goHome]. */
+    var tab by mutableStateOf<Screen?>(null)
         private set
 
+    /** A task on the start page was tapped. */
+    fun openTask(to: Screen) = leaveTask(to)
+
+    /** The top bar's ← or system Back on a task: to the start page. */
+    fun goHome() = leaveTask(null)
+
     /**
-     * A tab was tapped. Leaving a tab clears its secrets: Back up loses the words and password typed for
-     * the backup, Verify and Restore lose the typed password, Restore hides the restored words, Erase loses
-     * its password (and starts afresh: scan canceled, result gone). If any of that is in memory, ask first
-     * ([Dialog.ConfirmTab]).
+     * Leaving a task, for [to] (null: the start page), clears its secrets: Back up loses the words and password typed
+     * for the backup, Check a tag and Show the seed phrase lose the typed password and hide the words, Erase loses its
+     * password (and starts afresh: scan canceled, result gone). If any of that is in memory, ask first
+     * ([Dialog.ConfirmLeaveTask]).
      */
-    fun selectTab(to: Screen) {
-        if (to == tab) return
-        // The tab bar is hidden while words or a password are typed, but Back from the Words step leads
-        // to the word count, where it's shown and the words are still kept.
-        val words = when (tab) {
+    private fun leaveTask(to: Screen?) {
+        val from = tab ?: run { tab = to; return }
+        if (to == from) return
+        val words = when (from) {
             Screen.Restore -> restoredWords != null
             Screen.Backup -> words.isNotEmpty() || !prefixBuf.isEmpty()
             else -> false
         }
-        val password = when (tab) {
+        val password = when (from) {
             Screen.Verify, Screen.Restore -> !readPassword.isEmpty()
             Screen.Erase -> !erasePassword.isEmpty()
             Screen.Backup -> !this.password.isEmpty() || !passwordRepeat.isEmpty()
         }
-        if (words || password) dialog = Dialog.ConfirmTab(to, words, password, backup = tab == Screen.Backup) else switchTab(to)
+        if (words || password) dialog = Dialog.ConfirmLeaveTask(to, words, password, backup = from == Screen.Backup) else switchTask(to)
     }
 
-    /** "Clear and switch" in [Dialog.ConfirmTab]. */
-    fun confirmTab(to: Screen) {
+    /** *Clear and leave* in [Dialog.ConfirmLeaveTask]. */
+    fun confirmLeaveTask(to: Screen?) {
         dialog = null
-        switchTab(to)
+        switchTask(to)
     }
 
-    private fun switchTab(to: Screen) {
+    private fun switchTask(to: Screen?) {
         when (tab) {
             Screen.Verify, Screen.Restore -> { clearPasswords(PwField.Read); restoredWords = null }
             Screen.Erase -> resetErase()
@@ -209,6 +224,7 @@ class SeedTagViewModel : ViewModel() {
                 wipeBackup()
                 if (step == BackupStep.Words || step == BackupStep.Review || step == BackupStep.Password) step = BackupStep.Length
             }
+            null -> {}
         }
         tab = to
     }
@@ -861,7 +877,7 @@ class SeedTagViewModel : ViewModel() {
 
     fun hideRestored() { restoredWords = null }
 
-    /** "Verify another tag" / "Restore another tag": back to the password step, nothing kept. */
+    /** "Check another tag" / "Show another tag": back to the password step, nothing kept. */
     fun readAnother() {
         verifyResult = null; restoredWords = null; clearPasswords(PwField.Read); setTagSecret(null)
     }
@@ -991,7 +1007,7 @@ class SeedTagViewModel : ViewModel() {
             "Write password on",
             "The tag now refuses every write without its password, and SeedTag checked that on a fresh tap. Reading it " +
                 "works as before, on any phone, with no password.\n\nThe write password comes from your backup's " +
-                "password, so only someone who knows that can remove it: SeedTag (**Verify**, then **Remove write password**) " +
+                "password, so only someone who knows that can remove it: SeedTag (**Check a tag**, then **Remove write password**) " +
                 "or seedtag.py tag-key. Erasing, rewriting or making the tag read-only all need it removed first.",
         )
         is TagNotice.NotEnforced -> Dialog.Info(
@@ -999,13 +1015,13 @@ class SeedTagViewModel : ViewModel() {
             "It accepted a write without the password, or shows the password to anyone who reads it, so a password " +
                 "would protect nothing. " +
                 (if (n.switchedOff) "SeedTag left it switched off: the tag works as before." else
-                    "SeedTag couldn't switch it off again. Verify the tag and tap **Remove write password**.") +
+                    "SeedTag couldn't switch it off again. Check the tag in **Check a tag** and tap **Remove write password**.") +
                 " The backup on it is unchanged.",
         )
         TagNotice.ProtectUnchecked -> Dialog.Info(
             "Write password on, not checked",
             "The write password was switched on, but the scan ended before SeedTag could check that the tag refuses " +
-                "writes without it. Verify the tag and tap **Protect from writes** again to check it.",
+                "writes without it. Check the tag in **Check a tag** and tap **Protect from writes** again to check it.",
         )
         TagNotice.ConfirmPrepare -> Dialog.ConfirmPrepare
         TagNotice.Prepared -> Dialog.Info(
@@ -1092,6 +1108,7 @@ class SeedTagViewModel : ViewModel() {
             onWordsStep = tab == Screen.Backup && step == BackupStep.Words,
             onReviewStep = tab == Screen.Backup && step == BackupStep.Review,
             onPasswordStep = tab == Screen.Backup && step == BackupStep.Password,
+            onTask = tab != null,
             holdsSecrets = holdsSecrets,
         )
 
@@ -1108,6 +1125,7 @@ class SeedTagViewModel : ViewModel() {
             BackAction.BackToLength -> backToLength()
             BackAction.BackToWords -> backToWords()
             BackAction.BackToReview -> requestBackToReview()
+            BackAction.ToHome -> goHome()
             BackAction.AskToLeave -> dialog = Dialog.ConfirmBack(toReview = false)
             null -> Unit
         }
@@ -1173,7 +1191,7 @@ class SeedTagViewModel : ViewModel() {
         idle = false
         val d = below
         if (d is Dialog.ConfirmOverwrite || d is Dialog.ConfirmWeakPassword || d is Dialog.ConfirmNewPassphrase || d == Dialog.ConfirmOwnPassword ||
-            d is Dialog.ConfirmBack || d is Dialog.ConfirmSettings || d is Dialog.ConfirmLink || d is Dialog.ConfirmTab ||
+            d is Dialog.ConfirmBack || d is Dialog.ConfirmSettings || d is Dialog.ConfirmLink || d is Dialog.ConfirmLeaveTask ||
             d is Dialog.ConfirmClearWords || d is Dialog.ConfirmErase || d is Dialog.ConfirmLock || d is Dialog.ConfirmProtect ||
             d == Dialog.ConfirmClose
         ) below = null

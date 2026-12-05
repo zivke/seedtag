@@ -16,12 +16,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,9 +32,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -47,7 +41,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -59,14 +52,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -148,10 +139,6 @@ fun SeedTagApp(
     val backStaysInApp by remember(vm) { derivedStateOf { vm.backStaysInApp } } // not every keystroke
     BackHandler(enabled = backStaysInApp) { vm.back() }
     IdleWatch(vm)
-    // While words or a password are being typed or checked, the mode switch is hidden: one task on screen.
-    val typing = vm.tab == Screen.Backup && vm.step in setOf(BackupStep.Words, BackupStep.Review, BackupStep.Password) ||
-        // Erase's password check: its keyboard and buttons leave little room on a small phone (board B46).
-        vm.tab == Screen.Erase && vm.typingErasePassword
     // Each time the last prompt or dialog closes, the screen behind it scrolls back to the top, so
     // what changed (a tag check result, an error's context) is in view.
     val prompting = vm.busy != null || vm.scanPrompt != null || vm.dialog != null
@@ -166,7 +153,7 @@ fun SeedTagApp(
     val veiled = pausedVeil || vm.busy != null || vm.scanPrompt != null ||
         vm.dialog.let {
             it == Dialog.StillThere || it is Dialog.ConfirmBack || it is Dialog.ConfirmSettings || it is Dialog.ConfirmLink ||
-                it is Dialog.ConfirmTab ||
+                it is Dialog.ConfirmLeaveTask ||
                 it is Dialog.ConfirmClearWords
         }
     val blurs = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -183,7 +170,8 @@ fun SeedTagApp(
                 topBar = {
                     Header(
                         page = page,
-                        onBack = { vm.page = null },
+                        task = vm.tab,
+                        onBack = { if (page != null) vm.page = null else vm.goHome() },
                         onAbout = { vm.page = Page.About },
                         onClose = vm::requestClose,
                         closeEnabled = !vm.tagWorking,
@@ -191,7 +179,6 @@ fun SeedTagApp(
                 },
             ) { pad ->
                 Column(Modifier.padding(pad).fillMaxSize()) {
-                    if (page == null && !typing) ModeSwitch(vm)
                     // The NFC spot page says it itself, as its first step.
                     // Where the words are on screen: entered, checked, or restored (board B23).
                     val wordsOnScreen = page == null && (
@@ -208,6 +195,7 @@ fun SeedTagApp(
                         Page.Antenna -> AntennaPage(vm, nfcState, openNfcSettings)
                         Page.About -> AboutPage()
                         null -> when (vm.tab) {
+                            null -> HomeScreen(vm, nfcState, openNfcSettings)
                             Screen.Backup -> BackupScreen(vm)
                             Screen.Verify -> ReadScreen(vm, reveal = false)
                             Screen.Restore -> ReadScreen(vm, reveal = true)
@@ -271,13 +259,14 @@ private fun TextStyle.centered() =
     copy(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both))
 
 /**
- * The top bar: one row, so the icon, the title, ⓘ and ✕ Close SeedTag (or the back arrow, a page's title
- * and ✕) all share the same vertical center. The NFC-spot finder is a link on each tab ([NfcSpotLink]).
+ * The top bar: one row, so the icon, the title, ⓘ and ✕ Close SeedTag (or the back arrow, a task's or page's title
+ * and ✕) all share the same vertical center. ← goes from a page to what's under it, and from a task to the start page.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Header(
     page: Page?,
+    task: Screen?,
     onBack: () -> Unit,
     onAbout: () -> Unit,
     onClose: () -> Unit,
@@ -291,7 +280,7 @@ private fun Header(
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (page != null) {
+        if (page != null || task != null) {
             IconButton(onClick = onBack) { Icon(ImageVector.vectorResource(R.drawable.ic_arrow_back), "Back") }
             Spacer(Modifier.width(4.dp))
         } else {
@@ -300,13 +289,13 @@ private fun Header(
             Spacer(Modifier.width(10.dp))
         }
         Text(
-            page?.title ?: "SeedTag",
+            page?.title ?: task?.title ?: "SeedTag",
             style = MaterialTheme.typography.titleLarge.centered(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (page == null) {
+        if (page == null && task == null) {
             IconButton(onClick = onAbout) { Icon(iconOf(Tone.Info), Page.About.title) }
         }
         IconButton(onClick = onClose, enabled = closeEnabled) {
@@ -320,58 +309,6 @@ private fun Header(
 private fun AppIcon() {
     Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF121418)), contentAlignment = Alignment.Center) {
         Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(30.dp).scale(1.45f))
-    }
-}
-
-/**
- * The four tabs. In one row while every label fits on one line; with a large font (or a narrow screen) in two rows of
- * two, so a label never wraps or breaks in the middle of a word, and the text keeps the size the user chose.
- */
-@Composable
-private fun ModeSwitch(vm: SeedTagViewModel) {
-    val style = MaterialTheme.typography.labelLarge
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 4.dp)) {
-        // Tried in one row first; a label that doesn't fit on one line there switches to two (once per width and
-        // font size, so turning the phone or changing the font size tries one row again).
-        var twoRows by remember(maxWidth, LocalDensity.current.fontScale) { mutableStateOf(false) }
-        if (twoRows) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (row in Screen.entries.chunked(2)) TabRow(vm, row, style, onOverflow = null)
-            }
-        } else {
-            TabRow(vm, Screen.entries, style, onOverflow = { twoRows = true })
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TabRow(vm: SeedTagViewModel, tabs: List<Screen>, style: TextStyle, onOverflow: (() -> Unit)?) {
-    // Same height for all, should a label still wrap on a very narrow screen.
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-        tabs.forEachIndexed { i, t ->
-            SegmentedButton(
-                selected = vm.tab == t,
-                onClick = { vm.selectTab(t) },
-                shape = SegmentedButtonDefaults.itemShape(i, tabs.size),
-                modifier = Modifier.fillMaxHeight(),
-                icon = {},
-                colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    activeContentColor = MaterialTheme.colorScheme.onSurface,
-                    inactiveContainerColor = Color.Transparent,
-                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    activeBorderColor = MaterialTheme.colorScheme.outline,
-                    inactiveBorderColor = MaterialTheme.colorScheme.outline,
-                ),
-            ) {
-                if (onOverflow != null) {
-                    Text(t.title, style = style, maxLines = 1, softWrap = false, onTextLayout = { if (it.hasVisualOverflow) onOverflow() })
-                } else {
-                    Text(t.title, style = style, textAlign = TextAlign.Center)
-                }
-            }
-        }
     }
 }
 
