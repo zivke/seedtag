@@ -7,492 +7,319 @@ All notable user-visible changes to SeedTag. The format follows
 ## [Unreleased]
 
 ### Added
-- **Four security levels** (Basic, Careful, Paranoid, Maximum): `SAFETY-LEVELS.md` says what each protects against and
+- **A start page** instead of the tabs. SeedTag opens on what it does, its two promises (no internet: it can't go
+  online at all; nothing saved), whether airplane mode is on and why that matters (malware could send out the seed
+  phrase or password the moment it's typed; NFC keeps working), and *What do you want to do?*: **Back up my seed
+  phrase**, **Check a tag** (was Verify), **Show the seed phrase on a tag** (was Restore) and, set apart, **Erase a
+  tag**. Below them: the safety advice level and *Before you start*, the NFC-spot finder (*Find where to hold the
+  tag*, folding open right there; each task's first step also links to it), **Show technical details** and About. A
+  task opens on its own, with its name and **←** at the top; **←** or Back returns to the start page, asking first
+  if that would clear words or a password, and then clears them. The general advice is said once, here, not at the
+  top of every task, and the warnings about a problem right now (not offline, debugging on, another app's overlay,
+  apps with accessibility access, NFC off) show on every screen.
+- **Four safety levels** (Basic, Careful, Paranoid, Maximum): `SAFETY-LEVELS.md` says what each protects against and
   what to do at it, with a printable tick-list per level and how to make your own passphrase with coins or dice;
-  README *How careful to be*. In the app, set the *Safety advice level* slider at the top of *Before you start*
-  (Careful at first, not kept), from a red *No advice* that turns the advice off through orange to green, with a link
-  to each level in detail on GitHub. The levels are advice only: SeedTag works the same at every level and blocks
-  nothing. The checklist gives that level's advice, the password step from Paranoid on recommends a passphrase made
-  with coins or dice and rates BIP39 words that way, and *Backup written* lists the level's next steps. Warnings about
-  what's wrong right now show at every level.
-- `seedtag.py decrypt` reminds you to close the terminal window once the words are written down: they stay in its
-  scrollback until then. The heir sheet says so too.
-- `seedtag.py encrypt` warns, and asks before going on, when the app couldn't type the password (a character its
-  keyboard doesn't have, or more than 128 characters): such a backup would open only on a computer. It never
-  shows which characters. `keyboard-chars.tsv` lists what the keyboard types, for both test suites.
+  README *How careful to be*. In the app, the *Safety advice level* slider in *Before you start* (Basic at first, not
+  kept) runs from a red *No advice*, which turns the advice off, through yellow (Basic) and green to blue (Maximum),
+  with a link to each level in detail on GitHub. The levels are advice only: SeedTag works the same at every level,
+  blocks nothing, and always warns you when something is wrong. The checklist gives that level's advice (checking the
+  app's certificate from Careful on, SeedTag on a computer only from Paranoid on), the password step from Paranoid on
+  recommends a passphrase made with coins or dice and rates BIP39 words that way, and *Backup done* lists the
+  level's next steps.
+- **Back up checks its own work and protects the tag.** After writing, it asks you to take the tag away and hold it
+  once more. On that tap SeedTag reads the backup afresh and compares it, clears the old data after it, and protects
+  the tag against changes: a write password made from your backup's password (so it isn't stored anywhere), switched
+  on and tested, so that no phone can change or erase the backup, make the tag read-only or put a password of its own
+  on it without yours. Any phone can still read it. There's nothing left to check by hand after a backup: *Backup
+  done* says what was checked and whether the tag is protected. It works on NTAG213, 215 and 216 tags and chips from
+  other makers that work like them; on one of those, SeedTag says *This isn't an original chip* at the first scan:
+  protecting it may ruin it, and leaving it unprotected (*I understand, leave it unprotected*) is explained before
+  you choose. A chip that turns out not to enforce the password has it switched off again, and says so.
+- **The protection comes off by itself** when an action needs it, with the backup's password: **Erase a tag** asks
+  for it, **Back up** over a protected backup asks for that backup's password (**Type its password**) and protects the
+  tag again with the new one, and **Make tag read-only** removes it first. **Check a tag** offers **Protect it
+  against changes** for a tag that isn't protected (one written by 0.4.2, say). A tag whose password is lost can't be
+  erased or reused by SeedTag; the password step and Erase say so. `seedtag.py tag-key` gives the write password
+  (`FORMAT.md` section 6), to remove it without SeedTag, and `seedtag.py check` accepts it.
+- **Show technical details** (on the start page, never saved): the chip, the data format, the tag's
+  write-password settings, sizes in bytes, what stays in memory until SeedTag ends, how erasing overwrites a tag, how
+  SeedTag guards its screen, the `seedtag.py` commands for the level and what went wrong in a failed tap's own terms
+  show only with it on, as extra facts or in a quiet *Technical* box. Switching the protection off for a backup and
+  **Remove write password** are there too. Without it, every result says what matters in plain words.
+- **Erase a tag**: scan a tag to see what it holds, then erase it. For a SeedTag backup you can first check its
+  password, to be sure it's the backup you mean, or erase it without checking (a protected backup needs it). It asks
+  first, and only erases the same tag, with the same content, that was scanned; tapping the same tag again finishes
+  an erase cut short. The tag's whole data area is overwritten with zeros and read back before it's left empty and
+  unprotected, not just its first few bytes, and on Type 2 tags checked page by page. Erasing clears only the tag: if
+  someone copied the backup earlier, they can still open their copy with your password, so if that may have happened
+  and the password may be known or isn't strong, move your funds to a new seed. You don't have to erase an old backup
+  to write a new one: Back up overwrites it, after asking you.
+- **Check your words**, a step in Back up between the words and the password: the whole phrase, to compare with your
+  written seed before it's encrypted, then **They match** (only while the words are shown) or **Fix a word**. The
+  checksum lets about one wrong word in 16 through with 12 words, and nothing after this step could catch it. From
+  Careful on, *Backup done* also suggests showing the words once on the tag.
+- **Write a copy to another tag**, on *Backup done* and under a **Check a tag** result: the same backup on a second
+  tag, without typing the words again (retyping a generated passphrase as your own password would also have rated it
+  Weak). It writes the tag's text unchanged, so the same password opens both; the copy gets the same last tap as a
+  backup (checked, old data cleared, protected), and a tag that already holds this backup is recognised.
+- **Close SeedTag**: the ✕ at the top right (every screen but About) and a button at the end of each task. It clears
+  everything, ends SeedTag at once and takes it out of Recents, after asking; the question says what goes with it
+  (the backup's seed ID, a result on screen) and to restart the phone afterwards. It waits while a tag is being read
+  or written. With technical details on, it also says which copies only ending SeedTag clears (the password as text
+  while **Show** is on, the memory Argon2id used, copies of the key), and which no app can.
+- A **tag check code** for each backup (`1a2b-3c4d`), shown on *Backup done*, under a **Check a tag** result and in
+  **Erase a tag**'s scan (no password needed there; from Careful on, or with technical details), and printed by
+  `seedtag.py decrypt` and `verify` before they ask for the password, and by `encrypt` and `check`. If the text was
+  typed in with a mistake, the code differs, so a typo no longer looks like a wrong password. It isn't secret;
+  `FORMAT.md` describes it, `check-codes.tsv` has its vectors.
+- **Check a tag** and **Show the seed phrase on a tag** say whether the tag's message is exactly what SeedTag writes
+  (one Text record, language `en`, the exact Base64 text, and on Type 2 tags the record as stored in memory), and if
+  not, what's different, when that's fine (a tag written with another app), and what to do otherwise. After writing,
+  the read-back compares the whole message, not only the text.
+- As soon as the phone finds the tag, it buzzes once and the scan window says *Tag found*, with what's being done
+  and, for writing, erasing, protecting or making a tag read-only, which step it's on, until it's done or fails. So
+  you know you've found the NFC spot and to keep the tag there. While a tag is being written, the window has no
+  Cancel: the write can't be stopped halfway.
+- Back up warns when the tag you check is MIFARE Classic: many phones can't read it at all, so a backup on it might
+  not be readable on the phone you have when you need it. It suggests another tag; **Use this tag anyway** still goes
+  on (for practice, say).
 - Screen-reader support (TalkBack): every keypad key is a named button (*Delete*, *Shift* with its state, *Digits
-  and symbols*, …), a result (*Verified*, *Backup written*) and the word count are announced, and the idle
-  timeout restarts while you explore the screen by touch. A hidden password is read only as its length and a
-  hidden word as *hidden*; announcements never carry a word, a password or a code; behind a question, nothing
-  else can be read. README, *With a screen reader*: use headphones, and what the speech engine hears.
-- `seedtag.py verify` says whether a tag's salt and nonce are the ones worked out from the seed and password
-  (*worked out*: nothing can be hidden in them) or random (a tag from 0.4.2 or earlier), and fails if only the
-  nonce is, which no honest writer makes. `derived-vectors.tsv` has the vectors.
-- README, *What the tag is for*: what losing a tag, the password, the seed's copy or a whole place means and what
-  to do (two copies of the password, never with a tag), and that nothing helps against coercion. A printable
-  `HEIR-SHEET.md` to fill in by hand: what the tag is, where the pieces are, the fingerprint and check codes, the
-  wallet and its passphrase, and the exact recovery steps, with no secret on it.
-- *About › Open-source licences*: what SeedTag includes by others (AndroidX, Compose, Kotlin, Material Symbols
-  icons under Apache-2.0; Bouncy Castle and the BIP39 wordlist under MIT), and the full text of each licence and of
-  the GPL, as those licences ask. In the repository: `LICENSES/` and `THIRD-PARTY.md`.
-- A tests-only GitHub Actions workflow (`test.yml`) on every branch push: `make test`, `make test-cross`, and
-  `seedtag.py` with the `cryptography` package on the runner's Python and the newest one it has, with `-W error`.
+  and symbols*, …), a result (*Verified*, *Backup done*) and the word count are announced, and the idle timeout
+  restarts while you explore the screen by touch. A hidden password is read only as its length and a hidden word as
+  *hidden*; announcements never carry a word, a password or a code; behind a question, nothing else can be read.
+  README, *With a screen reader*: use headphones, and what the speech engine hears.
 - A neutral *Accessibility is on* notice while seed words are on screen (Back up's words and *Check your words*,
-  Restore) when the phone's own screen reader or another preinstalled accessibility feature is on: it may read
-  the words aloud through a text-to-speech app. The red banner still names installed apps with that access.
+  **Show the seed phrase on a tag**) when the phone's own screen reader or another preinstalled accessibility feature
+  is on: it may read the words aloud through a text-to-speech app. **Hide** puts it away. The red banner still names
+  installed apps with that access.
 - A known-answer self-test before the first backup of each run: a fixed test backup is sealed and must come out
   exactly as `seedtag.py` makes it, then open again. A fault in this phone's Argon2id or AES that's the same both
   ways would pass the decrypt-before-write check and give a tag that opens nowhere else; now SeedTag refuses to
   write and says not to make backups on this phone. The first backup takes one more Argon2id run.
-- A **check code** for each backup (`1a2b-3c4d`), shown on Done, under a Verify result and in the Erase tab's scan
-  (no password needed there), and printed by `seedtag.py decrypt` and `verify` before they ask for the password,
-  and by `encrypt` and `check`. If the text was typed in with a mistake, the code differs, so a typo no longer
-  looks like a wrong password. It isn't secret; `FORMAT.md` describes it, `check-codes.tsv` has its vectors.
-- **Write a copy to another tag**, on Back up's Done screen and under a Verify result: the same backup on a
-  second tag, without typing the words or the password again (retyping a generated passphrase as your own
-  password would also have rated it Weak). It writes the tag's text unchanged, so the same password opens both;
-  the copy is read back, its old data cleared, and a tag that already holds this backup is recognised.
-- **Check your words**, a new step in Back up between the words and the password: the whole phrase, to compare
-  with your written seed before it's encrypted, then **They match** (only while the words are shown) or **Fix a
-  word**. The checksum lets about one wrong word in 16 through with 12 words, and nothing after this step could
-  catch it. Back up now has five steps; Done also suggests comparing the words once on the Restore tab.
-- **Close SeedTag**: the ✕ at the top right, on every screen, and a button at the end of Back up, Verify and
-  Restore. Leaving SeedTag clears what was typed or decrypted, but some copies an app can't clear (the password as
-  text while Show is on, text already drawn, the memory Argon2id used, copies of the key) stay in memory until
-  Android ends SeedTag, which can take days. Close SeedTag ends it at once, after asking: the question says what
-  goes with it (the backup's fingerprint, a Verify or Restore result) and what no app can clear, so you still
-  restart the phone. It also takes SeedTag out of Recents, and waits while a tag is being read or written. The
-  checklist's *Nothing is kept* and the About page explain it.
-- **Protect from writes**, on the Verify tab once a backup is verified: gives an NTAG213, 215 or 216 a write password,
-  so no phone can rewrite or erase the tag, or make it read-only, without it, and nobody can set a read password of
-  their own. Reading stays open to any phone. The password comes from the backup's password, so it isn't stored
-  anywhere; **Remove write password** takes it off again. Three taps: store it, switch it on, then check that the tag
-  really refuses writes without it, and switch it off again if it doesn't. Chips from other makers that work like an
-  NTAG21x get it too, after a warning that SeedTag doesn't officially support them and it may destroy the tag. Verify
-  shows the chip and whether a write password is on; Erase and **Make tag read-only** refuse a tag that has one. Back
-  up's *Check your tag* says whether the tag can be made read-only and given a write password.
-- `seedtag.py tag-key`: the write password a backup's tag gets (`FORMAT.md` section 6), to remove it without
-  SeedTag. `seedtag.py check` accepts SeedTag's own write password, and checks chips from other makers with an
-  NTAG21x's layout too, with a warning.
-- `seedtag.py check` (and `decrypt` / `verify`) also read NFC Tools' text
-  export of *Read memory* (lines like `[ 04:8D:B4:B5 ] Addr. 00 : DATA`),
-  with the same page-by-page checks. It holds no chip version, so `check`
-  says it can't tell a genuine NXP chip from another maker's.
-- `FORMAT.md`: the tag format in full, enough to write an independent
-  decoder, with the envelope that versions from 0.4.2 on use to recognise a
-  backup in a newer format, and what a v2 must keep. It and the test vector
-  files are under `0BSD`, like `seedtag.py`.
-- **Erase**, a fourth tab after Back up, Verify and Restore: scan a tag to see what it holds, then
-  erase it. For a SeedTag backup you can first check its password, to be
-  sure it's the backup you mean, or erase it without checking. It asks
-  first, and only erases the same tag, with the same content, that was
-  scanned. The tag's whole NDEF area is overwritten with zeros and read
-  back before it's left empty, not just its first few bytes. Erasing clears
-  only the tag: if someone copied the backup earlier, they can still open
-  their copy with your password, so if that may have happened and the
-  password may be known or isn't strong, move your funds to a new seed. You
-  don't have to erase an old backup to write a new one: Back up overwrites
-  it, after asking you.
-- As soon as the phone finds the tag, it buzzes once and the scan window
-  says *Tag found*, with what's being done and, for writing, erasing or
-  making a tag read-only, which step it's on, until it's done or fails. So
-  you know you've found the NFC spot and to keep the tag there. While a tag is being
-  written, the window has no Cancel: the write can't be stopped halfway.
-- Back up warns when the tag you check is MIFARE Classic: many phones can't
-  read it at all, so a backup on it might not be readable on the phone you
-  have when you need it. It suggests another tag; **Use this tag anyway**
-  still goes on (for practice, say).
-- `seedtag.py decrypt --builtin` and `verify --builtin` use only the
-  built-in Argon2id and AES-GCM, even when a package is installed.
-- `seedtag.py decrypt` and `verify` say, before asking for the password,
-  whether the tag's text is exactly what SeedTag writes. Text saved from
-  the tag unchanged that isn't exact means something else wrote or changed
-  the tag, and may have hidden data in it. The recommended procedure has
-  you check a tag this way.
-- Verify and Restore say whether the tag's message is exactly what SeedTag
-  writes (one Text record, language `en`, the exact Base64 text), and if
-  not, what's different, when that's fine (a tag written with another
-  app), and what to do otherwise. After writing, the read-back compares
-  the whole message, not only the text.
-
-- `seedtag.py check <DUMP>`: reads a full memory dump of the tag (a Flipper
-  Zero `.nfc` file, as NFC Tools exports it) and checks every page of an
-  NTAG213, 215 or 216 for anything besides the backup: data after it,
-  other records, a password-protected area, changed settings, counters.
-  No password needed. `decrypt` and `verify` take the dump in place of the
-  text. The README says how to take the dump with NFC Tools and shows what
-  a clean NTAG213 looks like, page by page.
+- *About › Open-source licences*: what SeedTag includes by others (AndroidX, Compose, Kotlin, Material Symbols
+  icons under Apache-2.0; Bouncy Castle and the BIP39 wordlist under MIT), and the full text of each licence and of
+  the GPL, as those licences ask. In the repository: `LICENSES/` and `THIRD-PARTY.md`.
+- `seedtag.py check <DUMP>`: reads a full memory dump of the tag (a Flipper Zero `.nfc` file, as NFC Tools exports
+  it, or NFC Tools' text export of *Read memory*, which can't show the chip's version) and checks every page of an
+  NTAG213, 215 or 216, or another maker's chip with their layout (with a warning), for anything besides the backup:
+  data after it, other records, a password-protected area, changed settings, counters, a serial number not starting
+  with NXP's 04. It recognises a tag SeedTag made read-only (*Read-only for good*) or protected. No password needed.
+  `decrypt` and `verify` take the dump in place of the text. The README says how to take the dump with NFC Tools and
+  shows what a clean NTAG213 looks like, page by page.
+- `seedtag.py verify` says whether a tag's salt and nonce are the ones worked out from the seed and password
+  (*worked out*: nothing can be hidden in them) or random (a tag from 0.4.2 or earlier), and fails if only the
+  nonce is, which no honest writer makes. `derived-vectors.tsv` has the vectors.
+- `seedtag.py decrypt` and `verify` say, before asking for the password, whether the tag's text is exactly what
+  SeedTag writes. Text saved from the tag unchanged that isn't exact means something else wrote or changed the tag,
+  and may have hidden data in it. The recommended procedure has you check a tag this way.
+- `seedtag.py decrypt --builtin` and `verify --builtin` use only the built-in Argon2id and AES-GCM, even when a
+  package is installed. `decrypt` reminds you to close the terminal window once the words are written down: they
+  stay in its scrollback until then. The heir sheet says so too.
+- `seedtag.py encrypt` warns, and asks before going on, when the app couldn't type the password (a character its
+  keyboard doesn't have, or more than 128 characters): such a backup would open only on a computer. It never
+  shows which characters. `keyboard-chars.tsv` lists what the keyboard types, for both test suites.
+- `FORMAT.md`: the tag format in full, enough to write an independent decoder, with the envelope that versions from
+  0.4.2 on use to recognise a backup in a newer format, and what a v2 must keep. It and the test vector files are
+  under `0BSD`, like `seedtag.py`.
+- README, *What the tag is for*: what losing a tag, the password, the seed's copy or a whole place means and what
+  to do (two copies of the password, never with a tag), and that nothing helps against coercion. A printable
+  `HEIR-SHEET.md` to fill in by hand: what the tag is, where the pieces are, the seed ID and tag check codes, the
+  wallet and its passphrase, and the exact recovery steps, with no secret on it.
+- README, *Recommended procedure*: the safest way to use SeedTag from a spare phone's setup to keeping it afterwards
+  (install without adb, practise with a throwaway seed, back up, show the words and compare, check the tag off the
+  phone, make it read-only last, two tags, the written password with a copy of `seedtag.py`), and *Storing a tag*:
+  what physically kills a tag (heat, wireless chargers and induction hobs, bending), and writing a fresh set of tags
+  every five years or so.
+- A tests-only GitHub Actions workflow (`test.yml`) on every branch push: `make test`, `make test-cross`, and
+  `seedtag.py` with the `cryptography` package on the runner's Python and the newest one it has, with `-W error`.
 
 ### Changed
-- **Back up finishes by itself, and protects the tag.** After writing, it asks you to take the tag away and hold it
-  once more: SeedTag reads the backup afresh, checks it, and protects the tag against changes with a password made
-  from yours, then checks that the tag refuses changes without it. Nobody can change or erase the backup without
-  your password; any phone can still read it. There's no need to go to **Check a tag** after a backup any more.
-  A copy (**Write a copy to another tag**) is checked and protected the same way. On a chip that isn't an original
-  NXP one, SeedTag asks first: protecting it may ruin such a tag, and leaving it unprotected (*I understand, leave it
-  unprotected*) means anyone could change or erase the backup, which it says before you choose. A tag that can't be
-  protected is said to be so. The protection is now part of every safety level (`SAFETY-LEVELS.md`).
-- Clearer words on the start page: *Install SeedTag from its official page* (Careful and up: *Make sure your SeedTag
-  is genuine*), "Whatever the level, SeedTag always warns you when something is wrong", and the disclaimer's "always
-  keep another copy of your seed phrase". **Show technical details** stands out a little more.
-- The start page says why airplane mode matters: malware could send out the seed phrase or password the moment
-  it's typed, and airplane mode stops that while you work (NFC keeps working); restarting afterwards loses what
-  some malware caught.
-- Less for a beginner to read: what stays in memory until SeedTag ends, and how erasing overwrites a tag, show only
-  with **Show technical details**; everyone else is told to tap **Close SeedTag** (✕) and restart the phone. The
-  app's certificate (apksigner, SHA-256) comes up only from Careful on, and SeedTag on a computer only from Paranoid
-  on. "SeedTag warns if it detects that any other app has access to its screen" replaces the details of overlays and
-  accessibility. **Show another tag** is **Read another tag**; About has no ✕. The level colours run from a red *No
-  advice* through yellow (Basic) and green to blue (Maximum), so the default level doesn't look like a warning.
-- The README, `SAFETY-LEVELS.md`, the heir sheet and `FORMAT.md` describe the start page, the four tasks by their new
-  names, Back up's last tap and the protection it sets, and **Show technical details**; the release's short
-  regression check follows. `seedtag.py check` calls the write password "SeedTag's protection against changes".
-  A chip that accepts writes despite its password now says to turn on **Show technical details** before **Remove
-  write password**, which only shows there; and no message asks you to "Verify" any more.
-- Plainer words everywhere a beginner reads: no NDEF, NTAG21x, BIP39, checksum, Argon2id, APK or seedtag.py
-  outside the technical details (the tag models to buy, NTAG213, 215 and 216, stay). *Not officially supported*
-  is *This isn't an original chip*; **Protect from writes** is **Protect it against changes**; the computer tool is
-  "SeedTag's computer tool", with its commands under technical details. `tools/check-plain.py` (in `make check`)
-  keeps it that way.
-- **Show technical details** (on the start page, off every time SeedTag starts, never saved): the chip, the data
-  format, the tag's write-password settings, sizes in bytes and what went wrong in a failed tap's own terms show only
-  with it on, in a quiet *Technical* box or as extra facts. Without it, results say what matters in plain words:
-  how long a backup fits, whether the tag is protected against changes. The seed ID and tag check code show from
-  Careful on, where the level has you write them down, or with technical details. Removing the protection by hand
-  (**Remove write password**) and turning it off for a backup are technical too.
-- **The protection comes off by itself** when something needs it, with the backup's password: **Erase a tag** on a
-  protected backup asks for its password (there's no erasing it without), removes the protection and leaves the tag
-  empty and unprotected; **Back up my seed phrase** on a tag with a protected backup asks for that backup's password
-  (**Type its password**) and replaces it, protecting the tag again with the new one; **Make tag read-only** removes
-  it first. No more *remove the write password first*. A tag whose password is lost can't be erased or reused by
-  SeedTag: the password step and Erase say so.
-- The general advice lives on the start page now, once, instead of at the top of Back up, Check a tag and Show the
-  seed phrase: the safety advice level and *Before you start* below the tasks, the offline advice under the airplane-mode
-  line and the closing advice under *Nothing saved*. Each task keeps only what's about it (what a check does; that the
-  words will be shown). **Basic** is the default level. *USB or wireless debugging is on* is a warning on every screen,
-  like the other live problems.
-- SeedTag opens on a start page instead of four tabs: what it does, that it can't go online and saves nothing, whether
-  airplane mode is on, the four tasks (**Back up my seed phrase**, **Check a tag**, **Show the seed phrase on a tag**,
-  **Erase a tag**) and the NFC-spot finder, which folds open right there. A task opens on its own, with its name and
-  **←** at the top; **←** or Back goes back to the start page, asking first if that would clear anything.
-- Wherever the app's text names something, it stands out: buttons, tabs, links and settings to tap in semi-bold (tap
-  **Scan tag**, the **Verify** tab), screen and dialog titles and labels to look for in italics (*Tag detected*), as
-  in the README. Screen readers read the same words as before.
-- Verify and Restore also compare the backup's record as it's stored in the tag's memory (NTAG and other Type 2
-  tags), not only as Android reads it: a record header written differently, which Android reads as the same, now
-  shows in *This tag isn't exactly as SeedTag writes it*.
-- *Write a copy to another tag* says, before and after, that only the backup is copied: the copy gets no write
-  password and isn't read-only until you verify it and protect it too.
-- Protect from writes shows its three taps as a bar of three parts (*Store*, *Switch on*, *Check*), done ones
-  ticked, instead of "(step 2 of 3)" in the text.
-- When a scan or check is done, the screen scrolls to its result instead of to the top, so with a large font it
-  isn't left below the explanations: Back up's tag check, Erase's scan and password check, and *Tag detected* on
-  the NFC-spot page. On a Verify or Restore result, a copy, Make tag read-only or a write password no longer sends
-  the screen back to the top when its dialog closes.
-- The *fingerprint* is now the **seed ID**, and the *check code* the **tag check code**: in the app (Done, Verify,
-  Restore, Erase and their texts), `seedtag.py`'s output, the heir sheet and the docs. The values are the same; wallets
-  call a different number "fingerprint", and a phone has a fingerprint sensor.
-- "Lock" now means only a password lock someone else could put on a tag, everywhere: **Make tag read-only**'s
-  texts in the app (its question, Verify's section and *Settings* line, the results), `seedtag.py check`, the README
-  and FORMAT.md say *read-only*, and the chip's settings are *frozen* (CFGLCK). The datasheet's lock bits and lock
-  bytes keep their names.
-- SeedTag always starts in a task of its own (`singleTask`), so another app can't start it inside its own task,
-  where Back would lead to whatever that app put behind it, such as a lookalike screen. `check-apk.sh` checks it.
-- After writing a backup or a copy to an NTAG or another Type 2 tag, SeedTag also reads the message straight from
-  the tag's memory and compares it: Android's own read-back takes the message's length from what it read before the
-  write, so a length the tag got wrong went unseen. A mismatch, read twice, calls the tag faulty as before.
+- Plainer words everywhere a beginner reads: no NDEF, NTAG21x, BIP39, checksum, Argon2id, APK or `seedtag.py`
+  outside the technical details (the tag models to buy, NTAG213, 215 and 216, stay); SeedTag on a computer is
+  "SeedTag's computer tool". *Before you start* gives what to do (tap **Close SeedTag**, restart the phone), not
+  how memory works, and says simply that SeedTag warns if it detects that any other app has access to its screen.
+  `tools/check-plain.py` (in `make check`) keeps it that way.
+- Wherever the app's text names something, it stands out: buttons, links and settings to tap in semi-bold (tap
+  **Scan tag**), screen and dialog titles and labels to look for in italics (*Tag detected*), as in the README.
+  Screen readers read the same words as before.
+- *Before you start* is red only for what's wrong right now (not offline, debugging on); advice that's always true
+  is amber. *Safest on a spare phone* comes right after *Read every screen carefully* and says plainly why a phone
+  that's never online is safest and how to prepare one; the airplane-mode line says what an everyday phone offline
+  can't protect against. The About page has the same explanation.
+- The *fingerprint* is now the **seed ID**, and the *check code* the **tag check code**: in the app, `seedtag.py`'s
+  output, the heir sheet and the docs. The values are the same; wallets call a different number "fingerprint", and
+  a phone has a fingerprint sensor.
+- "Lock" now means only a password lock someone else could put on a tag, everywhere: making a tag read-only says
+  *read-only* (**Make tag read-only**, *Tag is now read-only*, *Make it read-only*), and the chip's settings are
+  *frozen*. The datasheet's lock bits and lock bytes keep their names. A check that finds a different seed from the
+  backup just written is headed *Not the backup you just wrote*.
+- **Make tag read-only** on an NTAG213, 215 or 216 (and chips from other makers with their layout, after a warning)
+  no longer uses Android's read-only function. SeedTag makes the tag read-only itself, as the chip's datasheet gives
+  it: the settings frozen for good (so nobody can put a password on the tag, not even one that locks it against
+  reading), the lock bits for every data page, the read-only mark. Then it reads every part back and says the tag is
+  read-only for good only if it is. If it's cut short, holding the tag again finishes it. **Check a tag** says
+  whether a tag is read-only. On other chips it's Android's read-only function as before, and the messages no longer
+  claim what SeedTag can't check.
 - New backups' salt and nonce are worked out from the seed and the password (FORMAT.md section 2) instead of
   drawn at random, in the app and in `seedtag.py encrypt`, so that no poisoned build can hide anything in those 28
   bytes unseen. Every older version still opens these tags, and older tags open as before (same format, version
   byte `01`). Two backups of one seed with one password are now identical. Writing takes one more Argon2id run.
+- After writing a backup or a copy to an NTAG or another Type 2 tag, SeedTag also reads the message straight from
+  the tag's memory and compares it: Android's own read-back takes the message's length from what it read before the
+  write, so a length the tag got wrong went unseen. A mismatch, read twice, calls the tag faulty as before.
+- A password that doesn't open a tag no longer ends at "Wrong password, or the tag data is corrupted". The message
+  says what to check, in order: compare the password with your written copy, check that it's the right tag, and (from
+  Paranoid on) try SeedTag on a computer. For a password made of words, it says which ones, by position, aren't on
+  the word list.
+- The password keyboard is wider (almost to the screen's edges) and puts the space after a tapped word suggestion in
+  by itself, when the next letter is typed: no space key between the words of a passphrase, and none at the end of
+  the last one. A space typed anyway counts as that one; a digit or symbol attaches to the word; ⌫ works as before.
+- `seedtag.py` and the app accept a backup's text the way it may have been copied or typed: spaces and line breaks
+  anywhere, missing or extra `=` at the end, `-` and `_` for `+` and `/`, and the `en` some NFC apps show in front.
+  `seedtag.py` also reads it from a file, and says plainly what's wrong with the text: a character that can't be in
+  it, the wrong length (with the lengths a backup has), or a wrong first character.
+- **Show the seed phrase on a tag** and `seedtag.py decrypt` say, next to the words, that only the seed's words are
+  stored: a wallet passphrase (a "25th word") isn't, and a wallet can also look empty when the funds are under
+  another account or address type. The seed ID is described as SeedTag's own, not the one a wallet shows. A checksum
+  mismatch adds that a phrase whose words are all right isn't a BIP39 phrase (an Electrum one, for example); Back up
+  names Electrum, SLIP-39 and Monero phrases as not supported.
+- When a scan or check is done, the screen scrolls to its result instead of to the top, so with a large font it
+  isn't left below the explanations; closing a result's dialog no longer sends the screen back to the top.
+- *Turn on NFC*, the accessibility banner's link and *Open Developer options* ask first (**Clear and open Settings**
+  or **Stay**) while something you entered or restored would be lost: Settings is a separate app, and leaving SeedTag
+  clears everything. For NFC, the question points to the quick-settings button, which doesn't leave the app.
+- *USB or wireless debugging is on* is a warning on every screen, and says, on Android 11 and older, that a computer
+  with debugging access can also mirror the screen, SeedTag's included (README too).
+- **Clear** on the Words step asks before removing the words entered so far.
+- SeedTag always starts in a task of its own (`singleTask`), so another app can't start it inside its own task,
+  where Back would lead to whatever that app put behind it, such as a lookalike screen. `check-apk.sh` checks it.
+- The screen and every dialog are excluded from Android's content capture and autofill, so no text on them is
+  handed to those services, and screenshots are blocked before the screen is first set up.
+- Less library code runs: nothing starts by itself at launch any more (no startup provider, so no emoji font lookup
+  in Play services, no profile installer and its receiver, no component factory); the APK declares only SeedTag's
+  own screen, and the build fails if a library adds anything. Five unused libraries are left out of the build, and
+  two unused ones (Compose preview tooling) are gone.
+- Built with current tools and libraries: AGP 9.5, Gradle 9.9, Kotlin 2.4, Compose 1.12 (BOM 2026.09.00), activity
+  1.13, lifecycle 2.11; compiled against Android 17 (API 37) and targeting Android 16 (API 36). On Android 16, large
+  screens (tablets, unfolded foldables) may now show the app in landscape: Android ignores the portrait lock there for
+  apps that target it. The build also fails if a library makes the system load a shared library into the app that
+  hasn't been looked at.
+- The icons are Google's current Material Symbols, kept in the app's own files instead of coming from a library
+  Google no longer updates, so they look slightly different (rounder, lighter).
+- The password meter's "fair" colour in the light theme is darker, for readable contrast (5.1:1, was 4.0:1).
+- The beta notice (README, the disclaimer in the app) and the MIFARE Classic hint say SeedTag has been tested with
+  NXP NTAG21x tags, the NTAG213 and the NTAG215, and the disclaimer asks you to always keep another copy of your seed
+  phrase.
+- README, *Using it safely*: check a new tag on another, offline computer with `seedtag.py`'s own code
+  (`python3 -I -S seedtag.py verify`), which a poisoned library in the app couldn't fool, and read it with another
+  NFC app to see that it holds nothing else; what that can't rule out (the tag's memory outside the message). *Buying
+  one*: how to check that an NTAG is genuine NXP. *Recovering on a computer* says how to run `seedtag.py` without
+  any installed package. *What's wiped from memory*: leaving the app clears what was typed or decrypted from it, but
+  its process stays in memory for a while, with the copies that can't be wiped: close SeedTag and restart the phone.
+  The space table gives the exact byte counts the app checks (111 for 24 words, not ~114), for every phrase length.
+  A new report lists every dependency and what it could do if poisoned.
 - Every file's licence is recorded (REUSE layout: SPDX headers, `REUSE.toml`), checked by `make check`. The BIP39
   wordlist embedded in `seedtag.py` carries BIP-0039's MIT notice; the rest of `seedtag.py` stays 0BSD.
-- The *Before you start* checklist is red only for what's wrong right now (not offline, debugging on); advice
-  that's always true (read every screen, a spare phone, privacy on Restore, at your own risk) is amber. Verify's
-  list drops *Read every screen carefully* and *Nothing is kept*.
-- While the Erase tab checks a backup's password, the tab row is hidden, as on Back up's typing steps: on a small
-  phone the keyboard and buttons left the explanation almost no room. **Don't check the password** brings it back.
-- The password meter's "fair" colour in the light theme is darker, for readable contrast (5.1:1, was 4.0:1).
-- Releasing: `sign-release.sh` names the signature schemes instead of leaving them to `apksigner`'s defaults (v2 and
-  v3, no v1, no v4 file) and refuses a signed APK that doesn't have exactly those and one signer
-  (`apksigner verify --min-sdk-version 26`). RELEASING.md says what its refusal means.
 - Stricter build checks: `check-apk.sh` also refuses an Application class, a second process or shared user ID,
   intent filters beyond the launcher's, `<queries>`, a declared permission but androidx's own, a lowered min or
   target SDK, cleartext traffic, missing data-extraction rules and unknown native libraries; `check-workflows.py`
   refuses other triggers, write permissions, other runners, `container` and `services`; and every build first
   checks that `verification-metadata.xml`'s `<configuration>` block trusts nothing new.
 - Reproducible builds: `.gitattributes` keeps text files LF on every checkout (Windows included), and the
-  libraries' `.so` files are packaged as they come even where an NDK is installed. The APK is byte-identical to
-  before. The README says the build is reproducible in the dev container's image (Linux, Docker).
-- The dev container's Gradle cache volume is per project (`gradle-cache-${devcontainerId}`), so another
-  project's container can't put an init script or a patched Gradle into SeedTag's builds. The first build after
-  the rebuild downloads everything again.
-- The password keyboard puts the space after a tapped word suggestion in by itself, when the next letter is
-  typed: no space key between the words of a passphrase, and none at the end of the last one. A space typed
-  anyway counts as that one; a digit or symbol attaches to the word; ⌫ works as before. On Back up, Verify and
-  Restore.
-- **Make tag read-only** on an NTAG213, 215 or 216 (and NTAG21x lookalikes, after a warning) no longer uses Android's
-  read-only function. SeedTag makes the tag read-only itself, as the chip's datasheet gives it: the settings frozen
-  for good (so nobody can put a password on the tag, not even one that locks it against reading), the lock bits for
-  every data page, the read-only mark. Then it reads every part back and says the tag is read-only for good only if it
-  is. If it's cut short, holding the tag again finishes it. Verify's *Settings* line then says nobody can put a
-  password on it. On other chips it's Android's read-only function as before, and the messages no longer claim what
-  SeedTag can't check. `seedtag.py check` calls a tag SeedTag made read-only *Read-only for good*, and any other lock
-  bits a warning that says what's missing.
-- The beta notice (README, the disclaimer in the app) and the MIFARE Classic hint say SeedTag has been tested
-  with NXP NTAG21x tags, the NTAG213 and the NTAG215, not only the NTAG213.
-- The NFC-spot finder moved from the top bar to a link under the first step's heading on every tab, *Not sure
-  where to hold the tag? Find your NFC spot* (Back up had it already; Verify, Restore and Erase have it now). The
-  top bar keeps ⓘ and gets ✕ (*Close SeedTag*).
-- *USB or wireless debugging is on* says, on Android 11 and older, that a
-  computer with debugging access can also mirror the screen, SeedTag's
-  included (README too).
-- README: leaving the app clears what was typed or decrypted from it, rather
-  than "deletes everything": some copies stay in memory until Android ends
-  the process, so restart the phone afterwards, or at least force-stop
-  SeedTag.
-- `seedtag.py check` warns about a tag whose serial number doesn't start
-  with 04, NXP's maker code: another maker's chip with an NTAG's layout may
-  hold more than the pages a dump shows.
-- *Safest on a spare phone* reads more plainly: a spare phone "removes that
-  risk", and an everyday phone can be used after making sure it's offline,
-  but it's less safe, and *Go offline first* has the details. *Go offline
-  first* says "the following reduces the risk but can't remove it
-  completely". The disclaimer says "its developer is not
-  responsible".
-- *Erase this backup?* says "Make sure you have the seed saved somewhere
-  else", and no longer ends with "Then hold the same tag to the phone": the
-  scan prompt after **Erase** says that.
-- README, *Buying one*: how to check that an NTAG is genuine NXP before it
-  holds a backup (NFC Tools: the chip named, a serial number starting with
-  04, *Signature Valid*), and that "magic" UID-changeable tags exist for
-  NTAG and Ultralight too.
-- A password that doesn't open a tag (on Verify, Restore or Erase's
-  password check) no longer ends at "Wrong password, or the tag data is
-  corrupted". The message says what to check, in order: compare the
-  password with your written copy, check that it's the right tag, then try
-  `seedtag.py`. For a password made of words, it says which ones, by
-  position, aren't BIP39 words. The password keyboard is wider: it runs
-  almost to the screen's edges.
-- README: *Storing a tag*, on what physically kills a tag (heat, wireless
-  chargers and induction hobs, bending), and on writing a fresh set of tags
-  every five years or so (a read-only tag can't be rewritten, so it can't
-  be refreshed). The recommended procedure points to it.
-- `seedtag.py` and the app accept a backup's text the way it may have
-  been copied or typed: spaces and line breaks anywhere, missing or extra
-  `=` at the end, `-` and `_` for `+` and `/`, and the `en` some NFC apps
-  show in front. `seedtag.py` also reads it from a file, and says plainly
-  what's wrong with the text: a character that can't be in it, the wrong
-  length (with the lengths a backup has), or a wrong first character. A
-  wrong password adds that one mistyped character gives the same error.
-- *Turn on NFC*, the accessibility banner's link and *Open Developer
-  options* ask first (**Clear and open Settings** or **Stay**) while
-  something you entered or restored would be lost: Settings is a separate
-  app, and leaving SeedTag clears everything. For NFC, the question points
-  to the quick-settings button, which doesn't leave the app.
-- Making a tag read-only has one name everywhere: the confirm button says
-  *Make read-only* instead of *Lock forever*, the result *Tag is now
-  read-only*, and the Verify section *Make it read-only*. A Verify or
-  Restore that finds a different seed from the backup just written is
-  headed *Not the backup you just wrote* instead of *Verified* or
-  *Restored*. README: the space table gives the exact byte counts the app
-  checks (111 for 24 words, not ~114), for every phrase length, and *Using
-  it* lists Restore before making the tag read-only, as the recommended
-  procedure does.
-- Restore and `seedtag.py decrypt` now say, next to the words, that only
-  the seed's words are stored: a wallet passphrase (a "25th word") isn't,
-  and a wallet can also look empty when the funds are under another account
-  or address type. The fingerprint texts say it's SeedTag's own, not the
-  one a wallet shows. A checksum mismatch now adds that a phrase whose words
-  are all right isn't a BIP39 phrase (an Electrum one, for example); Back up
-  names Electrum, SLIP-39 and Monero phrases as not supported.
-- The *Before you start* checklist on Back up, Verify and Restore now
-  starts, right after *Read every screen carefully*, with *Safest on a
-  spare phone*: its *Learn more* explains why a phone that's never online
-  is safest and how to prepare one, and points to *Go offline first* for
-  using your everyday phone offline, which now also says what that can't
-  protect against. The About page has the same explanation.
-- Switching tabs clears a password typed on Verify, Restore or Erase and
-  hides restored words, so they don't stay in memory behind another tab.
-  When there's one to lose, the app asks first.
-- **Clear** on the Words step asks before removing the words entered so far.
-- Less library code runs: nothing starts by itself at launch any more (no
-  startup provider, so no emoji font lookup in Play services, no profile
-  installer and its receiver, no component factory); the APK declares only
-  SeedTag's own screen, and the build fails if a library adds anything.
-  Five unused libraries are left out of the build, and two unused ones
-  (Compose preview tooling) are gone.
-- The screen and every dialog are excluded from Android's content capture
-  and autofill, so no text on them is handed to those services, and
-  screenshots are blocked before the screen is first set up.
-- Dev container: no GitHub CLI (only needed on the host), and the two
-  Android SDK files the compiler reads are checked by SHA-256.
-- Built with current tools and libraries: AGP 9.5, Gradle 9.9, Kotlin 2.4,
-  Compose 1.12 (BOM 2026.09.00), activity 1.13, lifecycle 2.11; compiled
-  against Android 17 (API 37) and targeting Android 16 (API 36). On
-  Android 16, large screens (tablets, unfolded foldables) may now show the
-  app in landscape: Android ignores the portrait lock there for apps that
-  target it. The build also fails if a library makes the system load a
-  shared library into the app that hasn't been looked at.
-- The icons are Google's current Material Symbols, kept in the app's own
-  files instead of coming from a library Google no longer updates, so they
-  look slightly different (rounder, lighter).
-- README: *Recommended procedure*, the safest way to use SeedTag from a
-  spare phone's setup to keeping it afterwards: install without adb,
-  practise with a throwaway seed, back up, verify, restore and compare, check
-  the tag off the phone, make it read-only last, two tags, the written password with a
-  copy of `seedtag.py`.
-- README, *Using it safely*: check a new tag on another, offline computer with
-  `seedtag.py`'s own code (`python3 -I -S seedtag.py verify`), which a
-  poisoned library in the app couldn't fool, and read it with another NFC
-  app to see that it holds nothing else. *Recovering on a computer* says how
-  to run `seedtag.py` without any installed package. A new report lists every
-  dependency and what it could do if poisoned.
-- README, *What's wiped from memory*: no longer says everything is dropped
-  when the app is backgrounded. The app drops its references, but its
-  process usually stays in memory for a while, with the copies that can't be
-  wiped (now including Argon2id's 64 MiB) until they're overwritten: restart
-  the phone when you're done, or at least force-stop SeedTag.
-- README, *Using it safely*, point 5: says what checking a tag on another
-  computer can't rule out: a secret hidden in the random salt and nonce, or
-  in the tag's memory outside the message, which an NFC app doesn't show.
-- Releasing, `tools/release-tag.sh`: tags only the release commit itself
-  (it refuses a later commit, whose parent already has the version), and
-  RELEASING.md passes it with `--commit`. A changed Gradle wrapper jar, and
-  the Gradle release a changed `gradle-wrapper.properties` names (it must be
-  on services.gradle.org), must match a checksum you paste from gradle.org.
-  Refuses submodules, a diff with NUL bytes (a binary file shown as text,
-  with the files named) and a bare `diff` attribute in `.gitattributes`.
-- Releasing, `tools/release-tag.sh`, review display: marks zero-width and
-  other invisible characters (`<inv>`) and more bidirectional marks, warns
-  about them with the right file names, and shows added lines outside
-  `*.md` with letters that look like Latin ones (Greek, Cyrillic,
-  fullwidth). Cleans the names of ignored tags.
-- Releasing, `tools/release-tag.sh`, setup checks: fsck on the fetched
-  objects; the signing key and allowed-signers file must be outside the
-  clone and not symlinks; one warning each for git config and environment
-  that choose programs git or ssh run, saying what they mean; the message
-  for a key in GNOME's SSH agent says to move it out of `~/.ssh`. It shows
-  the pager and runs from any folder of the clone.
+  libraries' `.so` files are packaged as they come even where an NDK is installed. The README says the build is
+  reproducible in the dev container's image (Linux, Docker).
+- Dev container: the Gradle cache volume is per project (`gradle-cache-${devcontainerId}`), so another project's
+  container can't put an init script or a patched Gradle into SeedTag's builds; no GitHub CLI (only needed on the
+  host); the two Android SDK files the compiler reads are checked by SHA-256.
+- Releasing: `sign-release.sh` names the signature schemes instead of leaving them to `apksigner`'s defaults (v2 and
+  v3, no v1, no v4 file) and refuses a signed APK that doesn't have exactly those and one signer
+  (`apksigner verify --min-sdk-version 26`). RELEASING.md says what its refusal means.
+- Releasing, `tools/release-tag.sh`: tags only the release commit itself (it refuses a later commit, whose parent
+  already has the version), and RELEASING.md passes it with `--commit`. A changed Gradle wrapper jar, and the Gradle
+  release a changed `gradle-wrapper.properties` names (it must be on services.gradle.org), must match a checksum you
+  paste from gradle.org. Refuses submodules, a diff with NUL bytes (a binary file shown as text, with the files
+  named) and a bare `diff` attribute in `.gitattributes`.
+- Releasing, `tools/release-tag.sh`, review display: marks zero-width and other invisible characters (`<inv>`) and
+  more bidirectional marks, warns about them with the right file names, and shows added lines outside `*.md` with
+  letters that look like Latin ones (Greek, Cyrillic, fullwidth). Cleans the names of ignored tags.
+- Releasing, `tools/release-tag.sh`, setup checks: fsck on the fetched objects; the signing key and allowed-signers
+  file must be outside the clone and not symlinks; one warning each for git config and environment that choose
+  programs git or ssh run, saying what they mean; the message for a key in GNOME's SSH agent says to move it out of
+  `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
-- On a tag whose capability container claims more memory than the chip has, Back up no longer tries to clear the old
-  data past the chip's end, which failed on every *Clear old data*: it says it can't clear old data on this tag.
-- A tag set up for NFC data but holding no NDEF message (left that way by another app or a write cut short) no longer
-  gets "couldn't read the tag, try again" forever on Back up and Erase: SeedTag asks whether to prepare it (an empty
-  message, three bytes where its data ends, read back), then you scan it again.
-- Verify no longer says "Write password: Off: any phone can rewrite or erase the tag" for a read-only tag. It now
-  says whether the tag is read-only (*Read-only: Yes*), that a write password isn't needed then, and the
-  *Read-only* section says it already is (on an NTAG, Make tag read-only still checks every part and finishes what's
-  missing). It updates when Make tag read-only is done on that screen.
-- An erase cut short on a MIFARE Classic (or another tag whose memory SeedTag can't read directly) can be finished:
-  tapping the same tag again no longer says "This isn't the tag you scanned" when it's left empty or with damaged
-  data. And Erase's scan shows a tag with damaged NDEF data as *Damaged data*, which can be erased, instead of an
-  error.
-- With the largest font size, a dialog's text no longer gets cut off: it scrolls, with the same fade and ↓ button as
-  a screen that goes on below.
-- A MIFARE Classic tag that holds data but that Android failed to read as NDEF on one tap is no longer called blank
-  ("Nothing to erase" on Erase; formatted again without asking on Back up): its application directory is checked,
-  and a formatted tag is "couldn't be read, try again".
-- The *Accessibility is on* notice (TalkBack, Select to Speak) has a **Hide** link, like the banner about apps with
-  accessibility access, and hiding that banner no longer brings up this notice in its place.
-- With the largest font size, the tabs no longer wrap their labels ("Restor-e") into buttons of different heights:
-  when a label doesn't fit on one line, the tabs go in two rows of two.
-- `seedtag.py check`: a **Make tag read-only** cut short right after the settings were frozen no longer says "Lock
-  bits are set" when none is; it says the settings are frozen but no lock bit is set yet, and what's missing. The lock
-  bytes it read are shown in capitals, like the ones it expects.
-- Erase: when the tag moved away during the zero fill, tapping it again said "This isn't the tag you scanned" on
-  the very tag, since it no longer held anything. On a Type 2 tag with a fixed UID, a tap of the same tag that
-  holds no message now finishes the erase.
-- On a tablet or foldable with Android 16, which may rotate SeedTag despite its portrait lock, rotating while a
-  generated passphrase was hidden for typing it back showed it again. Which password field is being typed now
-  survives a rotation.
-- While SeedTag is paused but still partly visible, under another app's window, its screen is hidden behind
-  *SeedTag is in the background* if it holds words or a password.
-- Dialogs (*Overwrite?*, *Erase this tag?*, *Make tag read-only?* and the rest) now hide other apps' overlays and
-  filter obscured taps from their very first frame, on the dialog's own view as well as its root; before, it was
-  done just after the dialog appeared.
-- At a large font size, long seed words could lose their endings in the word grid (Back up, Restore). The grid
-  now puts two words to a row, or one, when the longest word wouldn't fit, and its cells grow with the font.
+- Back up no longer leaves old data on the tag after the backup. Android writes only the backup itself, so the rest
+  of the tag's memory kept whatever was there: the end of a longer, older backup, or anything another app wrote
+  before, such as a seed in plain text, readable with an app that shows a tag's whole memory. On NFC Forum Type 2
+  tags (NTAG, MIFARE Ultralight, and compatible chips from other makers), Back up now overwrites it with zeros, up to
+  the end of the data area (never past the chip's end, even when its capability container claims more), and reads
+  it back (*Clear old data* finishes it if the tag moved away); on other tags, *Backup done* says that old data may
+  still be there.
+- On Type 2 chips from makers other than NXP (sold as "NTAG213 compatible"), which Android doesn't offer as MIFARE
+  Ultralight, the raw checks didn't run: a tag that a too-quick tap read as empty could be written or formatted
+  without the overwrite question. They now use raw NFC-A commands, which work on any Type 2 chip.
+- On an NTAG215 or 216 without NXP's Lock Control TLV, **Make tag read-only** left most of the data writable: Android
+  wrote the lock bits for pages 16 on to the wrong page. And a **Make tag read-only** cut short (the tag moved away)
+  couldn't be finished, while the app said the tag was unchanged, and then that it was already read-only. Both fixed
+  by SeedTag making the tag read-only itself, above. A tag that moved away while being made read-only got "moved away
+  too early", although part of it may already be read-only for good; it now says so.
+- **Make tag read-only** on a tag this phone can't make read-only said so, but then kept waiting for another tag,
+  which can't help. It now says so in a message and ends the scan.
 - A tag that refuses writes (part of it read-only, say, though Android calls it writable) got "The tag moved away …
   what it held before may already be gone" on every tap, though nothing had changed. After a failed write SeedTag
-  now reads the tag again: if it reads as before, it says the tag didn't take the write and nothing changed, and
-  the second time in a row that the tag refuses writes; if the write went through after all, it carries on. And a
-  single read-back that doesn't match no longer calls the tag faulty: it's read once more first (Back up, Erase,
-  and the check on the next tap).
-- The password keyboard never offered some short BIP39 words, such as *draw*, *act* or *day*: they came after
-  the suggestions that fit on screen, and a word typed out in full was left out. Now the shortest words come
-  first and the typed word stays, so tapping it puts the space after it.
+  now reads the tag again: if it reads as before, it says the tag didn't take the write and nothing changed; if the
+  write went through after all, it carries on. And a single read-back that doesn't match no longer calls the tag
+  faulty: it's read once more first.
+- A tag set up for NFC data but holding no NDEF message (left that way by another app or a write cut short) no longer
+  gets "couldn't read the tag, try again" forever on Back up: SeedTag asks whether to prepare it (an empty message,
+  three bytes where its data ends, read back), then you scan it again.
+- A MIFARE Classic tag that holds data but that Android failed to read as NDEF on one tap is no longer called blank
+  and formatted again without asking: its application directory is checked, and a formatted tag is "couldn't be
+  read, try again".
 - Typing the generated passphrase back from the written copy could be got around: the Password field's **Show**
   put it on screen while *Repeat password* was typed, and after **Show it again** (or a tap on the field) the next
   key quietly edited the passphrase, which then stopped counting as generated and no longer matched the written
   copy. Now a generated passphrase can't be edited and has no **Show**, **Show it again** clears *Repeat password*,
   and **Type my own password instead** (after asking) clears it for a password of your own.
-- On an NTAG215 or 216 without NXP's Lock Control TLV, **Make tag read-only** left most of the data writable: Android
-  wrote the lock bits for pages 16 on to the wrong page. And a **Make tag read-only** cut short (the tag moved away)
-  couldn't be finished, while the app said the tag was unchanged, and then that it was already read-only. Both fixed
-  by SeedTag making the tag read-only itself, above.
-- **Make tag read-only** on a tag this phone can't make read-only said so,
-  but then kept waiting for another tag, which can't help. It now says so in
-  a message and ends the scan.
-- Going back from the words to the word count showed the tabs again, and
-  switching to Verify, Restore or Erase from there kept the typed seed words
-  in memory, without asking. Switching from Back up now asks first (*Clear
-  the words?*) and clears them.
-- Leaving the app, or the idle timeout, didn't close *Erase this tag?* or
-  *Make it read-only?*, and kept the Erase tab's scan: whoever picked up the
-  phone later could still confirm them. Clearing now closes every question
-  and forgets the scan.
-- A backup or an erase that finished after you left the app (a call, the
-  power button) was handled as if nothing had changed meanwhile: *Backup
-  written* came back without its fingerprint, a failure that may have
-  changed the tag ("part of what it held may already be gone") wasn't shown
-  at all, and the Erase tab kept the scan of a tag that was now empty.
-- A tag that moved away while being made read-only got "moved away too
-  early", although part of it may already be read-only for good. It now
-  says so.
-- After erasing the tag that holds the backup just written, Back up still
-  said *Backup written* and Verify *Same seed*: both now start afresh, and
-  **Make tag read-only** is no longer offered for it.
-- *Still there?* replaced whatever message was open, and a late tag result
-  could replace *Still there?* during its last minute, so everything was
-  cleared without a warning on screen. It now sits on top: **Keep** brings
-  back the message, and late results wait behind it.
-- Back up no longer leaves old data on the tag after the backup. Android
-  writes only the backup itself, so the rest of the tag's memory kept
-  whatever was there: the end of a longer, older backup, or anything
-  another app wrote before, such as a seed in plain text, readable with an
-  app that shows a tag's whole memory. On NFC Forum Type 2 tags (NTAG,
-  MIFARE Ultralight, and compatible chips from other makers), Back up now
-  overwrites it with zeros, up to the end of the data area, and reads it
-  back (*Clear old data* finishes it if the tag moved away); on other tags,
-  *Backup written* says that old data may still be there. Erase does the
-  same after emptying a Type 2 tag, and *Tag erased* says whether its
-  memory was checked page by page.
-- On Type 2 chips from makers other than NXP (sold as "NTAG213
-  compatible"), which Android doesn't offer as MIFARE Ultralight, the raw
-  checks didn't run: a tag that a too-quick tap read as empty could be
-  written or formatted without the overwrite question, and old data after
-  the backup wasn't cleared. They now use raw NFC-A commands, which work on
-  any Type 2 chip.
-- The beta notice (README, About page, the disclaimer before you start), the
-  MIFARE Classic warning and the README's tag table named MIFARE Ultralight C
-  as the tested tag. It was an NXP NTAG213, as a memory dump showed; no
+- The password keyboard never offered some short BIP39 words, such as *draw*, *act* or *day*: they came after
+  the suggestions that fit on screen, and a word typed out in full was left out. Now the shortest words come
+  first and the typed word stays, so tapping it puts the space after it.
+- Going back from the words to the word count showed the tabs again, and switching to another tab from there kept
+  the typed seed words in memory, without asking. Leaving a task with words or a password now asks first and clears
+  them.
+- Leaving the app, or the idle timeout, didn't close *Make it read-only?*: whoever picked up the phone later could
+  still confirm it. Clearing now closes every question.
+- A backup that finished after you left the app (a call, the power button) was handled as if nothing had changed
+  meanwhile: the result came back without its seed ID, and a failure that may have changed the tag ("part of what it
+  held may already be gone") wasn't shown at all.
+- *Still there?* replaced whatever message was open, and a late tag result could replace *Still there?* during its
+  last minute, so everything was cleared without a warning on screen. It now sits on top: **Keep** brings back the
+  message, and late results wait behind it.
+- At a large font size, long seed words could lose their endings in the word grid (Back up, **Show the seed phrase
+  on a tag**). The grid now puts two words to a row, or one, when the longest word wouldn't fit, and its cells grow
+  with the font.
+- With the largest font size, a dialog's text no longer gets cut off: it scrolls, with the same fade and ↓ button as
+  a screen that goes on below.
+- On a tablet or foldable with Android 16, which may rotate SeedTag despite its portrait lock, rotating while a
+  generated passphrase was hidden for typing it back showed it again. Which password field is being typed now
+  survives a rotation.
+- While SeedTag is paused but still partly visible, under another app's window, its screen is hidden behind
+  *SeedTag is in the background* if it holds words or a password.
+- Dialogs (*Overwrite?*, *Make tag read-only?* and the rest) now hide other apps' overlays and filter obscured taps
+  from their very first frame, on the dialog's own view as well as its root; before, it was done just after the
+  dialog appeared.
+- An unexpected error while encrypting or decrypting (a fault in the phone's own encryption, say) shows an error
+  message instead of closing the app. An error that comes after the app has cleared everything is no longer shown
+  over the empty screen.
+- On a phone that lacks the NFC or accessibility Settings screen, *Turn on NFC* and the accessibility banner's link
+  open the main Settings screen instead of closing the app.
+- The beta notice (README, About page, the disclaimer before you start), the MIFARE Classic warning and the README's
+  tag table named MIFARE Ultralight C as the tested tag. It was an NXP NTAG213, as a memory dump showed; no
   Ultralight C has been tested yet.
-- `seedtag.py`: an installed package that fails (a broken install, or a
-  future version that changed how it's called) no longer stops a recovery:
-  the tool says so and goes on with the next one, down to its built-in
-  code. Any other unexpected error ends with a one-line message suggesting
-  `python3 -I -S seedtag.py decrypt --builtin`, not a traceback. It no
-  longer relies on `from __future__ import annotations`, which a future
-  Python may drop.
-- An unexpected error while encrypting or decrypting (a fault in the
-  phone's own encryption, say) shows an error message instead of closing
-  the app. An error that comes after the app has cleared everything, or
-  after Erase was started over, is no longer shown over the empty screen.
-- On a phone that lacks the NFC or accessibility Settings screen, *Turn on
-  NFC* and the accessibility banner's link open the main Settings screen
-  instead of closing the app.
+- `seedtag.py`: an installed package that fails (a broken install, or a future version that changed how it's called)
+  no longer stops a recovery: the tool says so and goes on with the next one, down to its built-in code. Any other
+  unexpected error ends with a one-line message suggesting `python3 -I -S seedtag.py decrypt --builtin`, not a
+  traceback. It no longer relies on `from __future__ import annotations`, which a future Python may drop.
 
 ## [0.4.2] - 2026-11-13
 
