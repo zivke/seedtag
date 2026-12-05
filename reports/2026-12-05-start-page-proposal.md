@@ -2,7 +2,9 @@
 
 - **Date:** 2026-12-05
 - **Branch:** `start-page`
-- **Status:** proposal, amended with the owner's decisions of 2026-12-05. Not implemented yet.
+- **Status:** implemented on `start-page` (merged into `develop`, `acd72fc`), amended with the owner's decisions of
+  2026-12-05. Deviations: Back up's last tap does the fresh read and the protection in one tap (with reconnects), not
+  two; tag messages are plain text with a technical `detail`, not typed reasons. Device rows 7.123-7.155.
 
 ## Goal
 

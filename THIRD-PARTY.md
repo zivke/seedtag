@@ -12,7 +12,7 @@ under its own licence. The full texts are in [LICENSES/](LICENSES), and the app 
 | What | By | Licence |
 |---|---|---|
 | AndroidX (activity, core, lifecycle, savedstate, window, …) and Jetpack Compose | Google / The Android Open Source Project | Apache-2.0 |
-| Five Material Symbols icons (`app/src/main/res/drawable/ic_*.xml`, all but the launcher icon; each file names its source) | Google | Apache-2.0 |
+| Five Material Symbols icons (`app/src/main/res/drawable/ic_*.xml`, all but the launcher icon and `ic_close.xml`, which are SeedTag's own; each file names its source) | Google | Apache-2.0 |
 | Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, JetBrains annotations | JetBrains | Apache-2.0 |
 | JSpecify annotations | The JSpecify authors | Apache-2.0 |
 | Bouncy Castle (`bcprov`), for Argon2id | The Legion of the Bouncy Castle Inc. | MIT |

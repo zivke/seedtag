@@ -117,7 +117,7 @@ Two Gradle modules plus the Python tool:
     page, CC 0Fh, static lock bytes, in that order), from READs; lock bits only add up, so a cut-short Make tag
     read-only is finished by writing what's missing.
   - `Passphrase.kt`: 7-word generator from the BIP39 list, rough strength estimate.
-  - `SafetyLevel.kt`: the four safety advice levels (`SafetyLevel`, Careful by default, never stored) and their steps
+  - `SafetyLevel.kt`: the four safety advice levels (`SafetyLevel`, Basic by default, never stored) and their steps
     (`SafetyStep`), in the order of `SAFETY-LEVELS.md`'s table, which `SafetyLevelTest` reads: change both together.
   - `KeyboardLayout.kt`: the password keyboard's rows and every character it types; `seedtag.py encrypt` has
     the same rows and warns about a password the app can't type, both checked against `keyboard-chars.tsv`.

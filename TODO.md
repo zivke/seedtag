@@ -21,7 +21,7 @@
   - [x] Correct the README's claim that locking protects the tag. Recommend a metal box or shielding
     sleeve, and not carrying the tag around.
   - [ ] A proper read-only (settings frozen too) or a write password, on a separate branch, tested with spare
-    tags. The write password is B17's Protect from writes; the proper read-only (CFGLCK with AUTH0 FF, the owner's
+    tags. The write password is B17's (since the start page, the protection against changes Back up sets); the proper read-only (CFGLCK with AUTH0 FF, the owner's
     choice on 2026-11-26) is in the same commit, `864c78d`, with the same rows.
   - [ ] Rescue for Ultralight C tags already locked with `FF 0F` (none known: the tested tag turned out to be an
     NTAG213).
