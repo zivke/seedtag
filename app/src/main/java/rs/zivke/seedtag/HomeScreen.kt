@@ -92,20 +92,22 @@ private fun Promises(airplaneMode: Boolean) {
                 Promise(
                     Tone.Success,
                     "Airplane mode is on",
-                    "Check that Wi-Fi and Bluetooth are off too – they can be on even in airplane mode.",
-                    "When you're done, $RESTART_ADVICE",
+                    "Good: no app on this phone can send out what you type or see here. Check that Wi-Fi and Bluetooth " +
+                        "are off too: they can be on even in airplane mode.",
+                    "When you're done, close SeedTag (**✕**) and restart the phone before turning airplane mode off. Some " +
+                        "malware doesn't survive a restart, so whatever it caught never gets out.",
                 )
             } else {
                 Promise(
                     Tone.Caution,
                     "Airplane mode is off",
-                    "SeedTag can't go online, but other apps on this phone can – and malware could send out whatever you " +
-                        "type or see here. Turn on airplane mode before you start.",
-                    "On a spare phone that's never online, nothing can be sent out anyway. On your everyday phone, the " +
-                        "following reduces the risk but can't remove it completely: restart the phone, turn on airplane " +
-                        "mode and check that Wi-Fi and Bluetooth are off (NFC normally stays on). When you're done, " +
-                        "$RESTART_ADVICE That stops malware that sends data out right away, but not malware that survives " +
-                        "the restart and sends what it caught later: only a phone that's never online protects against that.",
+                    "SeedTag itself can't go online, but other apps on this phone can. If one of them is malware, it could " +
+                        "send your seed phrase or password to someone the moment you type it. With airplane mode on, nothing " +
+                        "on the phone can send anything out while you work. Turn it on before you start; NFC keeps working.",
+                    "Malware can still keep what it saw and send it later, once the phone is back online. That's why you " +
+                        "close SeedTag (**✕**) and restart the phone before it goes online again: some malware doesn't " +
+                        "survive a restart and loses what it caught. Only a spare phone that never goes online rules this " +
+                        "out completely.",
                 )
             }
         }

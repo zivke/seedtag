@@ -708,10 +708,6 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
     Checklist("Before you start", items)
 }
 
-/** Closing SeedTag and restarting the phone: after any task, from the start page's offline advice. */
-internal const val RESTART_ADVICE =
-    "tap **Close SeedTag** (**✕**, top right) and restart the phone before it goes back online. Some malware " +
-        "doesn't survive a restart and loses whatever it captured."
 
 /**
  * Dialogs are windows of their own, so the activity's guards don't cover them: drop touches that

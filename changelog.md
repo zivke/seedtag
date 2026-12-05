@@ -132,6 +132,9 @@ All notable user-visible changes to SeedTag. The format follows
   NXP one, SeedTag asks first: protecting it may ruin such a tag, and leaving it unprotected (*I understand, leave it
   unprotected*) means anyone could change or erase the backup, which it says before you choose. A tag that can't be
   protected is said to be so. The protection is now part of every safety level (`SAFETY-LEVELS.md`).
+- The start page says why airplane mode matters: malware could send out the seed phrase or password the moment
+  it's typed, and airplane mode stops that while you work (NFC keeps working); restarting afterwards loses what
+  some malware caught.
 - Less for a beginner to read: what stays in memory until SeedTag ends, and how erasing overwrites a tag, show only
   with **Show technical details**; everyone else is told to tap **Close SeedTag** (✕) and restart the phone. The
   app's certificate (apksigner, SHA-256) comes up only from Careful on, and SeedTag on a computer only from Paranoid
