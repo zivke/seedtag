@@ -113,6 +113,7 @@ Two Gradle modules plus the Python tool:
   - `KeyboardLayout.kt`: the password keyboard's rows and every character it types; `seedtag.py encrypt` has
     the same rows and warns about a password the app can't type, both checked against `keyboard-chars.tsv`.
   - `SecretChars.kt`: zeroable, in-place password buffer.
+  - `Marks.kt`: the `**tap**` / `*read*` marks in the app's text (Conventions), `escape`.
   - `NdefText.kt`: Text-record payload decode (encode is `NdefRecord.createTextRecord`), and how a
     payload differs from SeedTag's own (`differences`, shown by Verify and Restore).
   - `Type2Tlv.kt`: NDEF TLV length in a Type 2 tag's raw data area, to double-check
@@ -259,6 +260,11 @@ is a **new version byte**, with `open` still accepting v1, matching changes in
   Gradle drops the XML's comment, so put it back) and commit the XML.
   Never hand-edit checksums or turn verification off to get a build through.
 - Four-space indent for Kotlin, XML, shell and Python (`.editorconfig`).
+- The app's text marks what it names, as the README does: `**Scan tag**` for anything to tap (button, tab, link,
+  switch, key, a setting in another app), `*Tag erased*` for anything to read (a title, label or message, a README
+  section). `marked()` (`Components.kt`, rules in core `Marks.kt`) shows them semi-bold and italic; never run a
+  password, word or tag text through it, and `Marks.escape` anything from elsewhere. `tools/check-marks.py` (in
+  `make check`) fails on a name the app doesn't show, a leftover star, or a marked literal in `Text(` without `marked()`.
 - For any user-visible change: add an entry under `## [Unreleased]` in
   `changelog.md` (Keep a Changelog) and update `README.md` if behavior or
   setup changed. Don't touch `versionCode` / `versionName` and don't invent a

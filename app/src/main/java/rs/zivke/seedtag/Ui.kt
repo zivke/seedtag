@@ -71,6 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import rs.zivke.seedtag.core.Haptic
+import rs.zivke.seedtag.core.Marks
 
 // ================================================================ app ===
 
@@ -429,9 +430,9 @@ private fun Banners(
 @Composable
 private fun AccessibilityBanner(apps: List<String>, openSettings: () -> Unit, hide: () -> Unit) {
     val names = apps.joinToString(", ")
-    val text = "$names ${if (apps.size == 1) "has" else "have"} accessibility access, which lets an app read the " +
+    val text = "${Marks.escape(names)} ${if (apps.size == 1) "has" else "have"} accessibility access, which lets an app read the " +
         "screen and see what you tap. If you don't recognize " + (if (apps.size == 1) "it" else "one of them") +
-        " or don't need it, turn it off in Settings › Accessibility before you enter your seed." +
+        " or don't need it, turn it off in **Settings › Accessibility** before you enter your seed." +
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             " SeedTag hides its screen from apps that aren't accessibility tools, but a malicious app can pretend to be one."
         } else {

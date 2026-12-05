@@ -73,8 +73,8 @@ internal fun AntennaPage(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettin
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionLabel("2 · Slide the tag over the back of the phone")
             Text(
-                "Use your tag or any contactless card. Move it slowly, flat against the phone, until the phone " +
-                    "vibrates and Tag detected appears below.",
+                marked("Use your tag or any contactless card. Move it slowly, flat against the phone, until the phone " +
+                    "vibrates and *Tag detected* appears below."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -197,9 +197,9 @@ internal fun AboutPage() {
             Text("SeedTag", style = MaterialTheme.typography.headlineSmall)
             Text("Version ${version ?: "unknown"} · beta", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                "SeedTag is free, open-source software. It stores a password-encrypted BIP39 seed phrase on an NFC " +
-                    "tag and reads it back. Back up writes it, Verify checks it without showing the words and Restore " +
-                    "shows them.",
+                marked("SeedTag is free, open-source software. It stores a password-encrypted BIP39 seed phrase on an NFC " +
+                    "tag and reads it back. **Back up** writes it, **Verify** checks it without showing the words and **Restore** " +
+                    "shows them."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -309,7 +309,7 @@ private fun AboutSection(title: String, text: String, link: Pair<String, String>
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(title, style = MaterialTheme.typography.titleSmall)
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(marked(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         link?.let { (label, url) ->
             val uri = LocalUriHandler.current
             // No browser installed: nothing happens.

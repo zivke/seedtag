@@ -333,7 +333,7 @@ object TagIo {
                     AfterWrite.Changed, AfterWrite.Unknown -> return TagResult.Failed(
                         "The tag moved away while it was being erased, so part of what it held may already be gone. Hold " +
                             "the same tag still and tap again to finish. If the app then says it isn't the tag you " +
-                            "scanned, Cancel, scan the tag again and erase it again.",
+                            "scanned, tap **Cancel**, scan the tag again and erase it again.",
                         changedTag = true,
                     )
                 }
@@ -362,7 +362,7 @@ object TagIo {
                 if (now != AfterWrite.Written) return TagResult.Failed(
                     "The old backup was already overwritten: the zeros were written and read back. But the tag moved away before it " +
                         "was left empty. Hold the same tag still and tap again to finish. If the app then says it isn't " +
-                        "the tag you scanned, Cancel, scan the tag again and erase it again.",
+                        "the tag you scanned, tap **Cancel**, scan the tag again and erase it again.",
                     changedTag = true,
                 )
             }
@@ -828,7 +828,7 @@ object TagIo {
                 val chip = state.identity.chip
                 if (state.config.protection != Protection.Off) {
                     return TagResult.Failed(
-                        "This tag has a write password. Remove it first (Verify the tag, then Remove write password), " +
+                        "This tag has a write password. Remove it first (**Verify** the tag, then **Remove write password**), " +
                             "then make it read-only. Nothing was changed.",
                     )
                 }

@@ -74,12 +74,19 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import rs.zivke.seedtag.core.Marks
 import rs.zivke.seedtag.core.SafetyLevel
 import rs.zivke.seedtag.core.SafetyStep
 
@@ -139,11 +146,24 @@ internal fun Notice(
             Icon(iconOf(tone), null, tint = t.accent, modifier = Modifier.size(20.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, color = t.content)
-                text?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = t.content.copy(alpha = 0.86f)) }
+                text?.let { Text(marked(it), style = MaterialTheme.typography.bodyMedium, color = t.content.copy(alpha = 0.86f)) }
                 details?.let { Expandable(it, t.content.copy(alpha = 0.86f), if (tone == Tone.Info) MaterialTheme.colorScheme.primary else t.accent) }
                 action?.invoke()
             }
         }
+    }
+}
+
+/**
+ * The app's own text with what it names set off ([Marks]): something to tap (`**Scan tag**`) in semi-bold, something
+ * to read (`*Tag erased*`) in italics. A screen reader gets the words without the stars. Never for a password, a word
+ * or anything read from a tag.
+ */
+internal fun marked(text: String): AnnotatedString = buildAnnotatedString {
+    for (span in Marks.spans(text)) when (span.style) {
+        Marks.Style.Plain -> append(span.text)
+        Marks.Style.Tap -> withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(span.text) }
+        Marks.Style.Read -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(span.text) }
     }
 }
 
@@ -181,15 +201,15 @@ internal fun wrongPasswordText(d: Dialog.WrongPassword): String {
     }
     val intro = "Either it isn't the password this backup was written with, or the tag's data is damaged. SeedTag " +
         "already tried it without extra spaces and in lower case.\n\n" +
-        "1. Tap Show and compare the password with your written copy, word by word and letter by letter.$hint\n\n"
+        "1. Tap **Show** and compare the password with your written copy, word by word and letter by letter.$hint\n\n"
     return intro + if (d.erase) {
         "2. Maybe this backup was written with another password. If you're sure it's the backup you mean to " +
             "erase, you can erase it without checking the password.\n\n" +
             "3. Not sure? Try the password with seedtag.py on a computer before you erase anything (README, " +
-            "\"Recovering on a computer\")."
+            "*Recovering on a computer*)."
     } else {
         "2. Check that this is the right tag: another tag may have another password.\n\n" +
-            "3. Still no luck? Try seedtag.py on a computer (README, \"Recovering on a computer\"). If the right " +
+            "3. Still no luck? Try seedtag.py on a computer (README, *Recovering on a computer*). If the right " +
             "password fails there too, this tag's data is damaged: restore from another backup of your seed."
     }
 }
@@ -198,7 +218,7 @@ internal fun wrongPasswordText(d: Dialog.WrongPassword): String {
 @Composable
 private fun ColumnScope.Expandable(text: String, textColor: Color, linkColor: Color) {
     var open by remember { mutableStateOf(false) }
-    AnimatedVisibility(open) { Text(text, style = MaterialTheme.typography.bodyMedium, color = textColor) }
+    AnimatedVisibility(open) { Text(marked(text), style = MaterialTheme.typography.bodyMedium, color = textColor) }
     Link(if (open) "Show less" else "Learn more", color = linkColor) { open = !open }
 }
 
@@ -253,7 +273,7 @@ private fun ChecklistRow(item: Item) {
                 style = MaterialTheme.typography.titleSmall,
                 color = if (caution) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             )
-            Text(item.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(marked(item.text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             item.details?.let { Expandable(it, MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.primary) }
             item.action?.let { (label, onClick) -> Link(label, onClick = onClick) }
         }
@@ -296,7 +316,7 @@ internal fun StepHeader(
             }
         }
         Text(title, style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall)
-        subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        subtitle?.let { Text(marked(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -463,7 +483,7 @@ internal fun Hero(tone: Tone, title: String, subtitle: String) {
             Icon(iconOf(tone), null, tint = t.accent, modifier = Modifier.size(36.dp))
         }
         Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(marked(subtitle), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 
@@ -479,7 +499,7 @@ internal fun Facts(facts: List<Fact>) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(f.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
-                        f.value,
+                        if (f.mono) AnnotatedString(f.value) else marked(f.value),
                         style = if (f.mono) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
                         fontFamily = if (f.mono) FontFamily.Monospace else null,
                         color = when (f.tone) {
@@ -503,7 +523,7 @@ internal fun Steps(steps: List<String>) {
                 Box(Modifier.size(24.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape), contentAlignment = Alignment.Center) {
                     Text("${i + 1}", style = MaterialTheme.typography.labelMedium)
                 }
-                Text(s, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(marked(s), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -603,7 +623,7 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
 internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
     val level = vm.adviceLevel
     SafetyLevelPicker(vm)
-    val restart = "tap Close SeedTag (✕, top right) and restart the phone before it goes back online. Some spyware " +
+    val restart = "tap **Close SeedTag** (**✕**, top right) and restart the phone before it goes back online. Some spyware " +
         "doesn't survive a restart and loses whatever it captured."
     val offline = if (LocalAirplaneMode.current) {
         Item(
@@ -630,7 +650,7 @@ internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
             Item(
                 Tone.Advice,
                 "Read every screen carefully",
-                "Each one says exactly what to do. Read all of it, including every Learn more, before you actually " +
+                "Each one says exactly what to do. Read all of it, including every **Learn more**, before you actually " +
                     "do anything – the details matter. Some steps, such as overwriting a tag or making it read-only, can't be " +
                     "undone.",
             ),
@@ -650,7 +670,7 @@ internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
                 },
                 "A fake SeedTag can look exactly like this one and send your seed to someone, and nothing inside an app " +
                     "can tell you which one you have. On a computer, apksigner verify --print-certs seedtag.apk must show " +
-                    "the certificate's SHA-256 given in the README (Signing a release); the README's Build integrity says how " +
+                    "the certificate's SHA-256 given in the README (*Signing a release*); the README's *Build integrity* says how " +
                     "to rebuild the APK or compare it with the CI build. If you didn't, do it before a real backup.",
             ),
         )
@@ -694,8 +714,8 @@ internal fun Preflight(vm: SeedTagViewModel, flow: Flow) {
                         (if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) ", and on this Android version it can also " +
                             "mirror the screen, SeedTag's included" else "") +
                         ". Don't use this phone for a real seed while debugging is on.",
-                    "In Developer options, turn off USB debugging and wireless debugging, and tap Revoke USB " +
-                        "debugging authorizations.",
+                    "In **Developer options**, turn off **USB debugging** and **Wireless debugging**, and tap " +
+                        "**Revoke USB debugging authorizations**.",
                     "Open Developer options" to LocalOpenDeveloperSettings.current,
                 ),
             )

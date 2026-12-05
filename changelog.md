@@ -124,6 +124,9 @@ All notable user-visible changes to SeedTag. The format follows
   a clean NTAG213 looks like, page by page.
 
 ### Changed
+- Wherever the app's text names something, it stands out: buttons, tabs, links and settings to tap in semi-bold (tap
+  **Scan tag**, the **Verify** tab), screen and dialog titles and labels to look for in italics (*Tag detected*), as
+  in the README. Screen readers read the same words as before.
 - Verify and Restore also compare the backup's record as it's stored in the tag's memory (NTAG and other Type 2
   tags), not only as Android reads it: a record header written differently, which Android reads as the same, now
   shows in *This tag isn't exactly as SeedTag writes it*.

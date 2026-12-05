@@ -944,13 +944,13 @@ class SeedTagViewModel : ViewModel() {
         // Its message may say to tap again, but no scan is waiting any more.
         is TagNotice.LateFailure -> Dialog.Info(
             "The tag may have changed",
-            n.message + "\n\nThis happened after the scan had ended (you left the app, or tapped Cancel). Holding the tag " +
+            n.message + "\n\nThis happened after the scan had ended (you left the app, or tapped **Cancel**). Holding the tag " +
                 "to the phone does nothing until you start that step again.",
         )
         TagNotice.WrittenUnchecked -> Dialog.Info(
             "Written, not checked",
             "The backup was written to the blank tag, but the scan was canceled before it could be read back. " +
-                "Tap Encrypt & write tag again and hold the same tag: the app asks before overwriting it, then " +
+                "Tap **Encrypt & write tag** again and hold the same tag: the app asks before overwriting it, then " +
                 "writes and checks it.",
         )
         is TagNotice.Locked -> if (n.checked) {
@@ -991,7 +991,7 @@ class SeedTagViewModel : ViewModel() {
             "Write password on",
             "The tag now refuses every write without its password, and SeedTag checked that on a fresh tap. Reading it " +
                 "works as before, on any phone, with no password.\n\nThe write password comes from your backup's " +
-                "password, so only someone who knows that can remove it: SeedTag (Verify, then Remove write password) " +
+                "password, so only someone who knows that can remove it: SeedTag (**Verify**, then **Remove write password**) " +
                 "or seedtag.py tag-key. Erasing, rewriting or making the tag read-only all need it removed first.",
         )
         is TagNotice.NotEnforced -> Dialog.Info(
@@ -999,13 +999,13 @@ class SeedTagViewModel : ViewModel() {
             "It accepted a write without the password, or shows the password to anyone who reads it, so a password " +
                 "would protect nothing. " +
                 (if (n.switchedOff) "SeedTag left it switched off: the tag works as before." else
-                    "SeedTag couldn't switch it off again. Verify the tag and tap Remove write password.") +
+                    "SeedTag couldn't switch it off again. Verify the tag and tap **Remove write password**.") +
                 " The backup on it is unchanged.",
         )
         TagNotice.ProtectUnchecked -> Dialog.Info(
             "Write password on, not checked",
             "The write password was switched on, but the scan ended before SeedTag could check that the tag refuses " +
-                "writes without it. Verify the tag and tap Protect from writes again to check it.",
+                "writes without it. Verify the tag and tap **Protect from writes** again to check it.",
         )
         TagNotice.ConfirmPrepare -> Dialog.ConfirmPrepare
         TagNotice.Prepared -> Dialog.Info(

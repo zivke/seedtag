@@ -111,8 +111,8 @@ private fun EraseCheckResult(c: EraseCheck, verified: VerifyResult?) {
         )
         c.protected -> Triple(
             Tone.Caution, "Has a write password",
-            "SeedTag gave this tag a write password, so it can't be erased. Verify it on the Verify tab with its " +
-                "backup's password and tap Remove write password, then erase it here.",
+            "SeedTag gave this tag a write password, so it can't be erased. Verify it on the **Verify** tab with its " +
+                "backup's password and tap **Remove write password**, then erase it here.",
         )
         verified != null -> Triple(Tone.Success, "Password checked", "Your password decrypts this tag to a valid ${verified.wordCount}-word seed.")
         c.content == TagContent.Backup -> Triple(
