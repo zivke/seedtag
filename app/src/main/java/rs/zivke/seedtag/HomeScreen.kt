@@ -188,12 +188,13 @@ private fun TechnicalSwitch(vm: SeedTagViewModel) {
         modifier = Modifier.fillMaxWidth()
             .toggleable(vm.showTechnical, role = Role.Switch, onValueChange = { vm.showTechnical = it }),
         shape = MaterialTheme.shapes.medium,
+        // A touch more prominent than the cards around it: the primary colour on its title and border.
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(SHOW_TECHNICAL, style = MaterialTheme.typography.titleMedium)
+                Text(SHOW_TECHNICAL, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 Text(
                     "For experts: the chip, the data on the tag, the encryption and every check SeedTag runs.",
                     style = MaterialTheme.typography.bodyMedium,

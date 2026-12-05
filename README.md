@@ -17,7 +17,7 @@ plus a single-file Python tool to recover it on any computer. Source: <https://g
 > **Beta.** SeedTag is still in development. It has been tested only with NXP NTAG21x tags (NTAG213 and NTAG215), on a few phones;
 > other tags (MIFARE Ultralight C, NTAG216, Type 4, Type 5 and others) haven't been tried yet, and may not behave as described
 > here. Before relying on a tag, back up to it, then check it and show its words once, ideally also decrypt it with
-> [`seedtag.py`](#recovering-on-a-computer), and keep another copy of your seed. See [Choosing a tag](#choosing-a-tag) for what's known.
+> [`seedtag.py`](#recovering-on-a-computer), and always keep another copy of your seed phrase. See [Choosing a tag](#choosing-a-tag) for what's known.
 
 ## Project layout
 
@@ -303,7 +303,7 @@ seed. From safest down:
 
 The start page reminds you of this (*Safest on a spare phone*, in its checklist *Before you start*, explains it
 under *Learn more*, and so does the About page), says whether airplane mode is on, and warns when USB or wireless
-debugging is on; the warnings about a problem right now show in every task too. In that checklist, red means
+debugging is on; SeedTag warns about these in every task too, at every level. In that checklist, red means
 something is wrong right now (not offline, debugging on) and amber is advice that's always true, so the red keeps
 standing out. Android lets the app see those settings without any permission, but not Wi-Fi or Bluetooth,
 so those you have to check yourself. The accessibility banner also updates while SeedTag is open, not only when you
@@ -332,7 +332,7 @@ every level. The procedure below is roughly the Maximum level, step by step.
 **In the app**, set the **Safety advice level** slider in *Before you start* on the start page (it holds for every
 task; it starts at Basic and, like everything else, isn't kept when SeedTag closes). It runs from a red **No
 advice** through yellow (Basic) and green to blue (Maximum). No advice turns the advice off: the checklist then keeps only what
-the steps are and the warnings about a problem right now, the password step gives no level advice, and *Backup
+the steps are (SeedTag still warns you when something is wrong), the password step gives no level advice, and *Backup
 done* lists no next steps. Under the slider, *Each level in detail, on GitHub* opens this repository's
 SAFETY-LEVELS.md in the browser (asking first if a password or words would be cleared by leaving SeedTag; on a
 phone kept offline, read it on another device). The level changes only what SeedTag advises, and how it rates a
@@ -1027,8 +1027,8 @@ SeedTag comes **without any warranty**, and its developer is not responsible for
 including a lost seed or lost funds. You use it at your own risk (see also the [licenses](#license)).
 
 SeedTag is **beta** software, still in development, and has only been tested with NXP NTAG21x tags (NTAG213 and NTAG215). Other tag
-brands and types may not work as described: test every tag (back up, check it, show its words) before relying on it, and keep
-another copy of your seed.
+brands and types may not work as described: test every tag (back up, check it, show its words) before relying on it, and
+always keep another copy of your seed phrase.
 
 **Make sure yourself that there's no malware on the phone before you enter a seed.** SeedTag defends against some
 attacks by other apps (see the warnings above), but it can't cover every possible one: if the phone is compromised,

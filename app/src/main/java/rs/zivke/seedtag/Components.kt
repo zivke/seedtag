@@ -603,8 +603,7 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
         )
         Text(
             if (level == null) {
-                "No advice: this list keeps only what the steps are and the warnings about a problem right now, and " +
-                    "there are no next steps after writing. "
+                "No advice: this list only explains the steps, and there are no next steps after writing. "
             } else {
                 level.summary + " Each level includes the advice of the ones before it. "
             } +
@@ -612,7 +611,7 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
                 "every level and never blocks anything" +
                 (if (level != null && level >= SafetyLevel.Paranoid) ", though it rates a password of words from the list as made " +
                     "with coins or dice, as this level asks" else "") +
-                ". Warnings about a problem right now always show.",
+                ". Whatever the level, SeedTag always warns you when something is wrong.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -648,7 +647,7 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
         if (level != null) add(
             Item(
                 Tone.Advice,
-                if (level >= SafetyLevel.Careful) "Only a SeedTag you've checked" else "Only the official SeedTag",
+                if (level >= SafetyLevel.Careful) "Make sure your SeedTag is genuine" else "Install SeedTag from its official page",
                 when {
                     level.has(SafetyStep.ReproduceBuild) ->
                         "Build it yourself from the release tag, or compare the app file's SHA-256 with the one from the " +

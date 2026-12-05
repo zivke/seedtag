@@ -129,7 +129,7 @@ internal const val DISCLAIMER =
         "its use, including a lost seed or lost funds. You use it at your own risk.\n\n" +
         "SeedTag is beta software, still in development. It has only been tested with NXP's NTAG213 and NTAG215 tags: other " +
         "tag brands and types may not work as described. Before relying on a tag, back up to it, then check it and " +
-        "show its words once, and keep another copy of your seed.\n\n" +
+        "show its words once, and always keep another copy of your seed phrase.\n\n" +
         "Before you enter a seed, it's up to you to make sure this phone is free of malware. SeedTag defends against " +
         "some attacks by other apps, but it can't cover every possible one. If the phone is compromised, your seed may be too."
 

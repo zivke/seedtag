@@ -132,6 +132,9 @@ All notable user-visible changes to SeedTag. The format follows
   NXP one, SeedTag asks first: protecting it may ruin such a tag, and leaving it unprotected (*I understand, leave it
   unprotected*) means anyone could change or erase the backup, which it says before you choose. A tag that can't be
   protected is said to be so. The protection is now part of every safety level (`SAFETY-LEVELS.md`).
+- Clearer words on the start page: *Install SeedTag from its official page* (Careful and up: *Make sure your SeedTag
+  is genuine*), "Whatever the level, SeedTag always warns you when something is wrong", and the disclaimer's "always
+  keep another copy of your seed phrase". **Show technical details** stands out a little more.
 - The start page says why airplane mode matters: malware could send out the seed phrase or password the moment
   it's typed, and airplane mode stops that while you work (NFC keeps working); restarting afterwards loses what
   some malware caught.
