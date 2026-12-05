@@ -164,7 +164,7 @@ private fun EraseCheckResult(c: EraseCheck, verified: VerifyResult?) {
         if (c.ndef) {
             Facts(
                 buildList {
-                    c.capacity?.let { add(Fact("Size", "$it bytes")) }
+                    c.capacity?.let { add(Fact("NDEF space", "$it bytes", technical = true)) }
                     add(
                         when {
                             !c.writable -> Fact("State", "Read-only", Tone.Caution)

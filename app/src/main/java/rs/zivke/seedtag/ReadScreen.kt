@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import rs.zivke.seedtag.core.PasswordFix
 import rs.zivke.seedtag.core.Protection
+import rs.zivke.seedtag.core.SafetyStep
 import rs.zivke.seedtag.core.SeedBox
 import rs.zivke.seedtag.core.TagInfo
 
@@ -89,12 +90,14 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 "Decrypted a ${result.wordCount}-word seed with a valid checksum."
             },
         )
+        // From Careful on, the level has you write the codes down; below it, they're technical.
+        val codes = !(vm.adviceLevel?.has(SafetyStep.NoteCodes) ?: false)
         Facts(
             buildList {
-                add(Fact("Seed ID", result.fingerprint, mono = true))
-                result.tagText?.let(SeedBox::checkCodeOf)?.let { add(Fact("Tag check code", it, mono = true)) }
+                add(Fact("Seed ID", result.fingerprint, mono = true, technical = codes))
+                result.tagText?.let(SeedBox::checkCodeOf)?.let { add(Fact("Tag check code", it, mono = true, technical = codes)) }
                 add(
-                    if (result.tagDifferences.isEmpty()) Fact("The tag's message", "Exactly as SeedTag writes it", Tone.Success)
+                    if (result.tagDifferences.isEmpty()) Fact("The tag's message", "Exactly as SeedTag writes it", Tone.Success, technical = true)
                     else Fact("The tag's message", "Not as SeedTag writes it: see below", Tone.Caution),
                 )
                 result.tagInfo?.let { addAll(chipFacts(it)) }
@@ -198,41 +201,57 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
 internal const val NOT_PROTECTABLE =
     "Not possible: SeedTag can give one only to an NTAG213, NTAG215 or NTAG216, or an NTAG21x lookalike that works like one"
 
-/** Verify's lines about the chip: which it is, whether it's read-only, and its write password. */
+/**
+ * Verify's lines about the chip: whether it's read-only and protected against changes, in plain words; which chip it
+ * is, its write password and its settings, technical.
+ */
 private fun chipFacts(info: TagInfo): List<Fact> {
-    val readOnly = Fact("Read-only", "Yes: no phone can rewrite or erase it", Tone.Success)
-    val id = info.identity ?: return listOfNotNull(Fact("Chip", NOT_PROTECTABLE), readOnly.takeIf { info.readOnly })
+    val readOnly = Fact("Read-only", "Yes: no phone can change or erase it", Tone.Success)
+    val id = info.identity ?: return listOfNotNull(
+        readOnly.takeIf { info.readOnly } ?: Fact(PROTECTION, "Not possible on this tag. Keep it somewhere safe."),
+        Fact("Chip", NOT_PROTECTABLE, technical = true),
+    )
     return buildList {
-        add(
-            when {
-                id.genuine -> Fact("Chip", id.chip.label)
-                else -> Fact("Chip", "NTAG21x lookalike, not made by NXP: not officially supported", Tone.Caution)
-            },
-        )
         if (info.readOnly) add(readOnly)
         add(
             when (info.protection) {
                 Protection.Off ->
-                    if (info.readOnly) Fact("Write password", "Off, and not needed: the tag is read-only")
-                    else Fact("Write password", "Off: any phone can rewrite or erase the tag")
-                Protection.Write -> Fact("Write password", "On: writing needs it, reading doesn't", Tone.Success)
-                Protection.ReadWrite -> Fact("Write password", "On for reading too. SeedTag never sets that: another app did", Tone.Caution)
+                    if (info.readOnly) Fact(PROTECTION, "Not needed: the tag is read-only")
+                    else Fact(PROTECTION, "No: any phone can change or erase the backup", Tone.Caution)
+                Protection.Write -> Fact(PROTECTION, "Yes: changes need your password, reading doesn't", Tone.Success)
+                Protection.ReadWrite -> Fact(PROTECTION, "Another app put a password on it, for reading too", Tone.Caution)
+            },
+        )
+        add(
+            when {
+                id.genuine -> Fact("Chip", id.chip.label, technical = true)
+                else -> Fact("Chip", "NTAG21x lookalike, not made by NXP: not officially supported", Tone.Caution, technical = true)
+            },
+        )
+        add(
+            when (info.protection) {
+                Protection.Off -> Fact("Write password", "Off (AUTH0 past the last page)", technical = true)
+                Protection.Write -> Fact("Write password", "On for writes from page 3 (PROT 0, AUTH0 03h)", technical = true)
+                Protection.ReadWrite -> Fact("Write password", "On for reads and writes (PROT 1)", Tone.Caution, technical = true)
             },
         )
         if (info.settingsLocked) {
             add(
-                if (info.protection == Protection.Off) Fact("Settings", "Frozen for good: nobody can put a password on it")
-                else Fact("Settings", "Frozen for good: its write password can't be changed", Tone.Caution),
+                if (info.protection == Protection.Off) Fact("Settings", "Frozen for good (CFGLCK): nobody can put a password on it", technical = true)
+                else Fact("Settings", "Frozen for good (CFGLCK): its write password can't be changed", Tone.Caution, technical = true),
             )
         }
     }
 }
 
-/** Verify's "Write password": protect the tag from writes, or remove that again. */
+/**
+ * Verify's protection against changes: protect a tag that isn't (one written before protection by default, or left
+ * unprotected), or, with technical details, remove it again.
+ */
 @Composable
 private fun WritePasswordSection(vm: SeedTagViewModel, info: TagInfo) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel("Write password")
+        SectionLabel(PROTECTION)
         when (info.protection) {
             Protection.Off -> if (info.readOnly) {
                 Text(
@@ -253,12 +272,19 @@ private fun WritePasswordSection(vm: SeedTagViewModel, info: TagInfo) {
             }
             Protection.Write -> {
                 Text(
-                    "Writing to the tag needs its write password. Only this backup's password can remove it, and SeedTag " +
-                        "does that by itself when you erase the tag, write a new backup over it or make it read-only.",
+                    "Nobody can change or erase the tag without your password. SeedTag removes the protection by itself " +
+                        "when you erase the tag, write a new backup over it or make it read-only.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (!info.settingsLocked) SecondaryButton("Remove write password", vm::unprotect)
+                if (!info.settingsLocked && LocalTechnical.current) {
+                    SecondaryButton("Remove write password", vm::unprotect)
+                    TechNote(
+                        "Switches the write password off (AUTH0 past the last page); PWD and PACK stay on the chip, unused. " +
+                            "The password goes to the tag unencrypted, so do this where nobody could listen in with a " +
+                            "radio receiver. Without it, anyone can change or erase the tag, or put their own password on it.",
+                    )
+                }
             }
             Protection.ReadWrite -> Text(
                 "Another app set a password on this tag. SeedTag doesn't change it.",

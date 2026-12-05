@@ -219,13 +219,14 @@ private fun TagCheckResult(c: TagCheck, otherMakerAnswer: Boolean?, unlocked: Bo
                     add(
                         Fact(
                             "Room",
-                            c.capacity?.let { capacityText(it, c.estimated) } ?: "Unknown – it's checked again when the backup is written.",
+                            c.capacity?.let { roomText(it) } ?: "Not known yet – it's checked again when the backup is written",
                             if (c.tooSmall) Tone.Caution else null,
                         ),
                     )
-                    add(Fact("State", if (c.ndef) "Read without problems" else "Blank – it's formatted when the backup is written"))
-                    add(readOnlyFact(c))
                     add(protectionFact(c, otherMakerAnswer))
+                    c.capacity?.let { add(Fact("NDEF space", capacityText(it, c.estimated), technical = true)) }
+                    add(Fact("State", if (c.ndef) "NDEF-formatted, read without problems" else "Blank – formatted when the backup is written", technical = true))
+                    add(readOnlyFact(c))
                     when (c.content) {
                         TagContent.Backup -> add(Fact("Holds", "A SeedTag backup. A new backup would replace it (the app asks first).", Tone.Caution))
                         TagContent.NewerBackup -> add(
@@ -245,11 +246,11 @@ private fun TagCheckResult(c: TagCheck, otherMakerAnswer: Boolean?, unlocked: Bo
     }
 }
 
-/** Back up's tag check: whether the tag can be made read-only for good (done on the Verify tab). */
+/** Back up's tag check: whether the tag can be made read-only for good (in Check a tag). Technical. */
 private fun readOnlyFact(c: TagCheck): Fact = when (c.canMakeReadOnly) {
-    true -> Fact("Read-only", "Can be made read-only for good, in **Check a tag** once the backup is verified")
-    false -> Fact("Read-only", "Can't be made read-only from this phone")
-    null -> Fact("Read-only", "Not known yet: the tag is blank. Check it again once the backup is written.")
+    true -> Fact("Read-only", "Can be made read-only for good, in **Check a tag** once the backup is written", technical = true)
+    false -> Fact("Read-only", "Can't be made read-only from this phone", technical = true)
+    null -> Fact("Read-only", "Not known yet: the tag is blank", technical = true)
 }
 
 /**
@@ -276,6 +277,13 @@ private fun protectionFact(c: TagCheck, otherMakerAnswer: Boolean?): Fact {
 
 /** The fact and the switch about [TagRequest.Finish]'s protection. */
 internal const val PROTECTION = "Protection against changes"
+
+/** How long a backup a tag of [bytes] takes, in plain words. */
+private fun roomText(bytes: Int): String = when (val max = SeedBox.maxWordsFor(bytes)) {
+    null -> "Too small for any backup"
+    24 -> "Enough for a backup of any length"
+    else -> "Enough for a backup of up to $max words"
+}
 
 /** How much a tag holds, in words of backup. [estimated]: a blank tag's size, from its chip. */
 internal fun capacityText(bytes: Int, estimated: Boolean): String {
@@ -751,7 +759,9 @@ private fun DoneStep(vm: SeedTagViewModel) {
             )
             Rest.Cleared, null -> Unit
         }
-        vm.backupFingerprint?.let {
+        // From Careful on, the level has you write the codes down; below it, they're technical.
+        val codes = vm.adviceLevel?.has(SafetyStep.NoteCodes) == true || LocalTechnical.current
+        vm.backupFingerprint?.takeIf { codes }?.let {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Facts(
                     listOfNotNull(
@@ -770,6 +780,18 @@ private fun DoneStep(vm: SeedTagViewModel) {
                 )
             }
         }
+        TechNote(
+            "The tag holds one NDEF Text record (language \"en\"): the Base64 of 0x01 | salt | nonce | AES-256-GCM of the " +
+                "seed's entropy, the key from Argon2id (t=3, 64 MiB) of your password; salt and nonce are worked out " +
+                "from the seed and password. The write read it back and compared every byte, also raw page by page; the " +
+                "last tap did that again on a fresh read" +
+                (if (guarded == Guarded.Protected) {
+                    ", then set the write password: PWD and PACK from an HMAC of the AES key, PROT 0, AUTHLIM 0, AUTH0 03h, " +
+                        "each step in a new session, and checked that a write to a spare page and switching it off are " +
+                        "both refused without it. The password goes to the tag unencrypted whenever it's set or removed."
+                } else ".") +
+                " FORMAT.md has the details; python3 -I -S seedtag.py verify checks the text on a computer.",
+        )
         // No advice: no next steps.
         vm.adviceLevel?.let { level ->
             SectionLabel("Next steps · ${level.title}")

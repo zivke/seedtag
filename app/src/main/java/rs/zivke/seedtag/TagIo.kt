@@ -66,19 +66,21 @@ object TagIo {
             is TagRequest.Unprotect -> unprotect(tag, request, report)
         }
     } catch (e: TagLostException) {
-        TagResult.Failed("The tag moved away too early. Hold it still against the phone and try again.")
+        TagResult.Failed("The tag moved away too early. Hold it still against the phone and try again.", detail = "TagLostException")
     } catch (e: IOException) {
-        TagResult.Failed("Communication with the tag failed (${e.javaClass.simpleName}). Try again.")
+        TagResult.Failed("Talking to the tag didn't work. Hold it still and try again.", detail = e.javaClass.simpleName)
     } catch (e: FormatException) {
-        TagResult.Failed("The tag contains malformed NDEF data.")
+        TagResult.Failed(
+            "The data on this tag is damaged or in a form SeedTag can't read.", detail = "Malformed NDEF data (FormatException)",
+        )
     } catch (e: SecurityException) {
-        TagResult.Failed("The tag is no longer in range. Try again.")
+        TagResult.Failed("The tag is no longer in range. Try again.", detail = "SecurityException: the Tag object is out of date")
     } catch (e: rs.zivke.seedtag.core.SeedTagException) {
         TagResult.Failed(e.message ?: "Unreadable tag data.")
     } catch (e: Exception) {
         // Anything else (e.g. IllegalStateException from the NFC stack) must not escape to the
         // binder thread: the scan would stay open and ignore every tap. Only the type is shown.
-        TagResult.Failed("Something went wrong talking to the tag (${e.javaClass.simpleName}). Try again.")
+        TagResult.Failed("Something went wrong talking to the tag. Try again.", detail = e.javaClass.simpleName)
     }
 
     /** No I/O: what [perform] starts with, and how many steps the request takes on this tag. */
@@ -112,12 +114,12 @@ object TagIo {
         val ndef = Ndef.get(tag)
         if (ndef == null) {
             val formatable = NdefFormatable.get(tag)
-                ?: return TagResult.Failed("This tag doesn't support NDEF.")
+                ?: return TagResult.Failed("SeedTag can't use this kind of tag. Use another one.", detail = "No NDEF support")
             // Never format a tag that may already hold a backup.
             if (looksNdefFormatted(tag)) return TagResult.Failed(NOT_READ)
             val needed = message.byteArrayLength
             val capacity = blankCapacity(tag)
-            if (capacity != null && needed > capacity) return TagResult.Failed(tooSmall(req.text, needed, capacity, estimated = true))
+            if (capacity != null && needed > capacity) return tooSmall(req.text, needed, capacity, estimated = true)
             report(TagStep("Formatting the tag and writing the backup", 2, WRITE_BLANK_STEPS, writes = true))
             try {
                 formatable.use { it.connect(); it.format(message) }
@@ -125,9 +127,10 @@ object TagIo {
                 throw e
             } catch (e: IOException) {
                 return TagResult.Failed(
-                    "Couldn't format this blank tag. Hold it still and try again. If it keeps failing, the tag may be too " +
-                        "small (this backup needs $needed bytes) or not writable.",
+                    "Couldn't set up this blank tag. Hold it still and try again. If it keeps failing, the tag may be too " +
+                        "small or not writable.",
                     changedTag = true,
+                    detail = "NdefFormatable.format failed; this backup needs $needed bytes",
                 )
             }
             // This Tag object only knows the techs it had when discovered, so Ndef.get()
@@ -140,7 +143,7 @@ object TagIo {
             val protected = isProtected(tag, it)
             if (protected && req.unlock == null) return TagResult.Failed(PROTECTED_BACKUP)
             if (message.byteArrayLength > it.maxSize) {
-                return TagResult.Failed(tooSmall(req.text, message.byteArrayLength, it.maxSize, estimated = false))
+                return tooSmall(req.text, message.byteArrayLength, it.maxSize, estimated = false)
             }
             // Overwriting without asking is only OK if every read says the tag is empty, and with the
             // user's OK only on the very tag, with the very content, that they were asked about.
@@ -468,11 +471,14 @@ object TagIo {
     private fun isFiller(msg: NdefMessage): Boolean = msg.records.firstOrNull()
         ?.let { r -> EraseFiller.isFiller(msg.records.size, r.tnf.toInt(), r.type, r.payload) } ?: false
 
-    private fun tooSmall(text: String, needed: Int, has: Int, estimated: Boolean): String {
+    private fun tooSmall(text: String, needed: Int, has: Int, estimated: Boolean): TagResult.Failed {
         val words = (runCatching { SeedBox.fromBase64(text).size }.getOrDefault(0) - SeedBox.OVERHEAD) * 3 / 4
         val fits = SeedBox.maxWordsFor(has)?.let { "It can hold a backup of up to $it words." } ?: "It's too small for any backup."
-        return "This tag is too small – the $words-word backup needs $needed bytes, but the tag only has ${if (estimated) "about " else ""}" +
-            "$has. $fits Nothing was written. Cancel and use a bigger tag (an NTAG215 or NTAG216, for example), or hold another tag to the phone."
+        return TagResult.Failed(
+            "This tag is too small for a $words-word backup. $fits Nothing was written. Cancel and use a bigger tag, or hold " +
+                "another tag to the phone.",
+            detail = "The backup needs $needed bytes of NDEF space; the tag has ${if (estimated) "about " else ""}$has. An NTAG215 or NTAG216 has room for any backup.",
+        )
     }
 
     private fun checkWritten(tag: Tag, expected: String): TagResult {
@@ -842,8 +848,9 @@ object TagIo {
                 if (!state.identity.genuine && !req.lookalike) {
                     // Verify didn't show it as a lookalike, but only GET_VERSION there tells NXP's chips apart.
                     return TagResult.Failed(
-                        "SeedTag couldn't confirm that this is an NXP chip, so it may be an NTAG21x lookalike. Nothing was " +
-                            "changed. Verify the tag again, holding it still, then decide.",
+                        "SeedTag couldn't confirm that this is an original chip. Nothing was changed. Check the tag again, " +
+                            "holding it still, then decide.",
+                        detail = "GET_VERSION didn't identify NXP's chip on this tap: it may be an NTAG21x lookalike",
                     )
                 }
                 if (state.config.protection != Protection.Off) {
@@ -897,9 +904,7 @@ object TagIo {
         NtagLock.Part.Static to "the data up to page 15",
     )
 
-    private const val CANT_PROTECT =
-        "SeedTag can give a write password only to an NTAG213, NTAG215 or NTAG216, or an NTAG21x lookalike that " +
-            "works like one, and this tag isn't one. Nothing was changed."
+    private const val CANT_PROTECT = "This tag can't be protected against changes. Nothing was changed."
     private const val PROTECTED_BACKUP =
         "This tag is protected against changes, so nothing can be written over the backup on it without that backup's " +
             "password. Nothing was changed."

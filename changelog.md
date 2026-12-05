@@ -132,6 +132,12 @@ All notable user-visible changes to SeedTag. The format follows
   NXP one, SeedTag asks first: protecting it may ruin such a tag, and leaving it unprotected (*I understand, leave it
   unprotected*) means anyone could change or erase the backup, which it says before you choose. A tag that can't be
   protected is said to be so. The protection is now part of every safety level (`SAFETY-LEVELS.md`).
+- **Show technical details** (on the start page, off every time SeedTag starts, never saved): the chip, the data
+  format, the tag's write-password settings, sizes in bytes and what went wrong in a failed tap's own terms show only
+  with it on, in a quiet *Technical* box or as extra facts. Without it, results say what matters in plain words:
+  how long a backup fits, whether the tag is protected against changes. The seed ID and tag check code show from
+  Careful on, where the level has you write them down, or with technical details. Removing the protection by hand
+  (**Remove write password**) and turning it off for a backup are technical too.
 - **The protection comes off by itself** when something needs it, with the backup's password: **Erase a tag** on a
   protected backup asks for its password (there's no erasing it without), removes the protection and leaves the tag
   empty and unprotected; **Back up my seed phrase** on a tag with a protected backup asks for that backup's password

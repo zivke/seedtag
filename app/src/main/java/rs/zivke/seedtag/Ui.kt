@@ -161,6 +161,7 @@ fun SeedTagApp(
         CompositionLocalProvider(
             LocalAirplaneMode provides airplaneMode,
             LocalActionsDone provides actionsDone,
+            LocalTechnical provides vm.showTechnical,
         ) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
@@ -216,7 +217,7 @@ fun SeedTagApp(
             )
         }
     }
-    Dialogs(vm, leave, openSettings, close)
+    CompositionLocalProvider(LocalTechnical provides vm.showTechnical) { Dialogs(vm, leave, openSettings, close) }
 }
 
 /**

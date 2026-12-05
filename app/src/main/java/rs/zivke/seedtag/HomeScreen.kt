@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -61,6 +64,7 @@ internal fun HomeScreen(vm: SeedTagViewModel, nfcState: NfcState, openNfcSetting
         }
         HomeChecklist(vm)
         FinderFold(vm, nfcState, openNfcSettings)
+        TechnicalSwitch(vm)
         Link("About SeedTag") { vm.page = Page.About }
     }
 }
@@ -173,3 +177,30 @@ private fun FinderFold(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings
 
 /** The start page's finder, and what the tasks' first steps call it. */
 internal const val FIND_SPOT = "Find where to hold the tag"
+
+/** **Show technical details**: off at every start, at every level; only the user turns it on. Never stored. */
+@Composable
+private fun TechnicalSwitch(vm: SeedTagViewModel) {
+    Surface(
+        modifier = Modifier.fillMaxWidth()
+            .toggleable(vm.showTechnical, role = Role.Switch, onValueChange = { vm.showTechnical = it }),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(SHOW_TECHNICAL, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "For experts: the chip, the data on the tag, the encryption and every check SeedTag runs. Off each " +
+                        "time SeedTag starts.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(checked = vm.showTechnical, onCheckedChange = null)
+        }
+    }
+}
+
+internal const val SHOW_TECHNICAL = "Show technical details"

@@ -256,9 +256,12 @@ sealed interface TagResult {
     /**
      * [changedTag]: the tag may already have been changed (a write or an erase was interrupted), so the
      * message matters even when it arrives for a canceled scan. [retry]: the scan stays armed with this
-     * request instead of the same one (Protect going back a step).
+     * request instead of the same one (Protect going back a step). [message] is plain; [detail], if any, is its
+     * technical side (an exception's type, the chip's answer), shown only with technical details on.
      */
-    data class Failed(val message: String, val changedTag: Boolean = false, val retry: TagRequest? = null) : TagResult
+    data class Failed(
+        val message: String, val changedTag: Boolean = false, val retry: TagRequest? = null, val detail: String? = null,
+    ) : TagResult
 
     /**
      * Protect's first tap, or Back up's last: the chip isn't NXP's ([NtagIdentity.genuine]); no password was written,

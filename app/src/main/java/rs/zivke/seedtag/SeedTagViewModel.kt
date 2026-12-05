@@ -107,7 +107,8 @@ sealed interface Dialog {
      * ([Passphrase.nonWordPositions]); [erase]: on the Erase tab.
      */
     data class WrongPassword(val nonWords: List<Int>?, val erase: Boolean) : Dialog
-    data class Info(val title: String, val message: String) : Dialog
+    /** [detail]: the technical side, shown only with technical details on. */
+    data class Info(val title: String, val message: String, val detail: String? = null) : Dialog
     data class ConfirmOverwrite(val looksLikeSeedTag: Boolean) : Dialog
     /** A copy of the backup [text] is on another tag ([TagNotice.CopyWritten]); [rest]: its old data after it. */
     data class CopyWritten(val text: String, val rest: Rest, val guarded: Guarded?) : Dialog
@@ -848,8 +849,8 @@ class SeedTagViewModel : ViewModel() {
     val otherMakerAnswer: Boolean? get() = flow.otherMakerAnswer
 
     /**
-     * Show technical details: off at every start, at every level, and only the user turns it on. Not stored. (Its
-     * switch on the start page comes with the three-layer text.)
+     * Show technical details (the start page's switch): off at every start, at every level, and only the user turns it
+     * on. Not stored, and not a secret, so a wipe leaves it.
      */
     var showTechnical by mutableStateOf(false)
 
@@ -1120,6 +1121,7 @@ class SeedTagViewModel : ViewModel() {
             "The tag may have changed",
             n.message + "\n\nThis happened after the scan had ended (you left the app, or tapped **Cancel**). Holding the tag " +
                 "to the phone does nothing until you start that step again.",
+            n.detail,
         )
         is TagNotice.Locked -> if (n.checked) {
             Dialog.Info(

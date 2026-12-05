@@ -66,6 +66,11 @@ class TagFlowTest {
         // The next tap goes through, and its step clears the error.
         val p = failed.flow.pending!!
         assertNull(failed.flow.claimed(p).flow.working(p, reading).flow.prompt!!.error)
+        // A technical detail goes with the error, and with it.
+        val detailed = armed.tap(TagResult.Failed("Communication with the tag failed. Try again.", detail = "IOException"))
+        assertEquals("IOException", detailed.flow.prompt!!.detail)
+        val q = detailed.flow.pending!!
+        assertNull(detailed.flow.claimed(q).flow.working(q, reading).flow.prompt!!.detail)
         assertEquals(usable, failed.tap(TagResult.Checked(usable)).flow.tagCheck)
     }
 

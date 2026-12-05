@@ -241,6 +241,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                         p.error?.let {
                             Text(marked(it), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
                         }
+                        p.detail?.let { TechNote(it) }
                     } else {
                         TagWorking(working, inStages = p.stage != null)
                     }
@@ -279,7 +280,10 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             title = { Text(d.title) },
             text = {
                 GuardDialogWindow()
-                Text(marked(d.message))
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(marked(d.message))
+                    d.detail?.let { TechNote(it) }
+                }
             },
             confirmButton = { TextButton(onClick = { vm.dialog = null }) { Text("OK") } },
         )

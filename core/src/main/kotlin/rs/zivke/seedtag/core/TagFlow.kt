@@ -34,9 +34,12 @@ data class Pending(val request: TagRequest, val purpose: Purpose, val id: Long, 
 
 /**
  * [working]: a tag was found and is being read or written, null while waiting for one. [stage]: where a job of
- * several taps is (Protect from writes).
+ * several taps is (Protect from writes). [detail]: the error's technical side ([TagResult.Failed.detail]), shown only with
+ * technical details on.
  */
-data class ScanPrompt(val title: String, val error: String? = null, val working: TagStep? = null, val stage: Stage? = null)
+data class ScanPrompt(
+    val title: String, val error: String? = null, val working: TagStep? = null, val stage: Stage? = null, val detail: String? = null,
+)
 
 /** Where a job of several taps is: [labels] its parts in order, [current] the index of the one this tap does. */
 data class Stage(val labels: List<String>, val current: Int)
@@ -48,7 +51,7 @@ sealed interface TagNotice {
     /** [checked]: as [TagResult.Locked]. */
     data class Locked(val checked: Boolean) : TagNotice
     /** A scan that was canceled, or the app left, ended in a failure that may have changed the tag. */
-    data class LateFailure(val message: String) : TagNotice
+    data class LateFailure(val message: String, val detail: String? = null) : TagNotice
     /** [checked]: as [TagResult.AlreadyReadOnly]. */
     data class AlreadyReadOnly(val checked: Boolean) : TagNotice
     data object CantMakeReadOnly : TagNotice
@@ -372,7 +375,7 @@ data class TagFlow(
         if (p.id != scanId) return next()
         val prompt = prompt ?: return next()
         val found = if (prompt.working == null) arrayOf<TagEffect>(TagEffect.Buzz(Haptic.Detected)) else emptyArray()
-        return copy(prompt = prompt.copy(working = step, error = null)).next(*found)
+        return copy(prompt = prompt.copy(working = step, error = null, detail = null)).next(*found)
     }
 
     /**
@@ -386,9 +389,10 @@ data class TagFlow(
         val closed = if (!stale || pending == null) copy(prompt = null) else this
         fun buzz(h: Haptic) = TagEffect.Buzz(h)
         fun notify(n: TagNotice) = TagEffect.Notify(n)
-        fun tapAgain(error: String, retry: TagRequest? = null) = copy(
+        fun tapAgain(error: String, retry: TagRequest? = null, detail: String? = null) = copy(
             pending = if (retry == null) p else p.copy(request = retry), // stay armed: the user can simply tap again
-            prompt = prompt?.copy(error = error, working = null) ?: ScanPrompt("Hold the tag to the phone", error),
+            prompt = prompt?.copy(error = error, working = null, detail = detail)
+                ?: ScanPrompt("Hold the tag to the phone", error, detail = detail),
         ).next(buzz(Haptic.Failure))
         if (stale && r.onlyAsks) return next()
         return when (r) {
@@ -402,8 +406,8 @@ data class TagFlow(
             }
             is TagResult.Failed ->
                 // A late failure that may have changed the tag is said, but doesn't arm a scan nobody waits for.
-                if (stale) closed.next(buzz(Haptic.Failure), notify(TagNotice.LateFailure(r.message)))
-                else tapAgain(r.message, r.retry)
+                if (stale) closed.next(buzz(Haptic.Failure), notify(TagNotice.LateFailure(r.message, r.detail)))
+                else tapAgain(r.message, r.retry, r.detail)
             // A copy held to a tag with this very backup: the original, or a copy already made.
             is TagResult.NotEmpty -> if (p.purpose == Purpose.Copy && r.existing != null && r.existing == (p.request as? TagRequest.Write)?.text) {
                 tapAgain(SAME_BACKUP)
