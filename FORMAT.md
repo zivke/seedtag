@@ -61,7 +61,7 @@ entropy = the BIP39 entropy, 16/20/24/28/32 bytes for 12/15/18/21/24 words
   matches and the salt doesn't, which no honest writer makes.
 - Sizes: the blob is 61 to 77 bytes; the text 84 to 104 characters; the NDEF message 91 to 111 bytes.
 
-The **seed ID** shown by Verify and `seedtag.py verify` is the first 4 bytes of
+The **seed ID** shown by the app's **Check a tag** and `seedtag.py verify` is the first 4 bytes of
 `SHA-256("seedtag-fp" ‖ entropy)`, as 8 lower-case hex digits. It's computed from the entropy alone, so the same
 seed always has the same seed ID, whatever the password or tag.
 

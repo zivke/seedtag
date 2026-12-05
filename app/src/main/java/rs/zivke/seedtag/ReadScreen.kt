@@ -265,9 +265,10 @@ private fun WritePasswordSection(vm: SeedTagViewModel, info: TagInfo) {
                 )
             } else {
                 Text(
-                    "SeedTag can give the tag a write password, made from your backup's password. Then no phone can rewrite " +
-                        "or erase it, or make it read-only, without that password; reading stays open to any phone. Unlike " +
-                        "making it read-only, it can be removed again.",
+                    "This tag isn't protected against changes: anyone who holds a phone to it could change or erase it. " +
+                        "SeedTag can protect it with your password, as Back up does: then nobody can change or erase it " +
+                        "without that password, and reading stays open to any phone. Unlike making it read-only, this can " +
+                        "be undone.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

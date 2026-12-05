@@ -55,8 +55,8 @@ Without that wallet passphrase, if there is one, the wallet opens **empty**. It 
 
 Do this somewhere private, with no cameras, ideally on a device that's offline.
 
-**With a phone:** install SeedTag from github.com/zivke/seedtag (not from a link someone sends you), open the
-**Restore** tab, type the password, hold the tag to the back of the phone, and the words are shown.
+**With a phone:** install SeedTag from github.com/zivke/seedtag (not from a link someone sends you), tap **Show the
+seed phrase on a tag**, type the password, hold the tag to the back of the phone, and the words are shown.
 
 **With a computer:**
 

@@ -925,7 +925,7 @@ class SeedTagViewModel : ViewModel() {
     }
 
     fun requestLock() {
-        if (flow.lockTarget == null) return showError("Write or verify the tag first.")
+        if (flow.lockTarget == null) return showError("Write or check the tag first.")
         val identity = verifyResult?.tagInfo?.identity
         val protected = identity != null && verifyResult?.tagInfo?.protection == Protection.Write
         dialog = Dialog.ConfirmLock(ntag = identity != null, lookalike = identity?.genuine == false, protected = protected)
@@ -951,7 +951,7 @@ class SeedTagViewModel : ViewModel() {
             verified?.tagText != null -> Sealed(verified.tagText, verified.fingerprint)
             tab == Screen.Backup && step == BackupStep.Done -> flow.writtenText?.let { Sealed(it, flow.backupFingerprint ?: "") }
             else -> null
-        } ?: return showError("Write or verify the tag first.")
+        } ?: return showError("Write or check the tag first.")
         // A copy is protected like the backup's tag: with the secret from Verify's decrypt, or Back up's.
         val guard = if (verified?.tagText != null) tagSecret?.let(::Guard) else flow.guard
         apply(flow.copyTo(sealed, guard))
@@ -1055,7 +1055,7 @@ class SeedTagViewModel : ViewModel() {
     /** Verify's [PROTECT_BUTTON]: ask first, with a warning for a chip that isn't NXP's. */
     fun requestProtect() {
         val identity = verifyResult?.tagInfo?.identity
-        if (tagSecret == null || flow.lockTarget == null || identity == null) return showError("Verify the tag first.")
+        if (tagSecret == null || flow.lockTarget == null || identity == null) return showError("Check the tag first.")
         dialog = Dialog.ConfirmProtect(identity.chip, otherMaker = !identity.genuine)
     }
 
@@ -1074,7 +1074,7 @@ class SeedTagViewModel : ViewModel() {
 
     /** Verify's "Remove write password". Nothing is lost by it, so no question. */
     fun unprotect() {
-        val secret = tagSecret ?: return showError("Verify the tag first.")
+        val secret = tagSecret ?: return showError("Check the tag first.")
         apply(flow.unprotect(secret))
     }
 

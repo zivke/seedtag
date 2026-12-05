@@ -866,7 +866,7 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
                 "with Python, it's all anyone needs to recover the tag, even if SeedTag and its website are gone.",
         )
     }
-    if (has(SafetyStep.YearlyVerify)) add("Verify every tag again once a year.")
+    if (has(SafetyStep.YearlyVerify)) add("Check every tag again once a year, in **Check a tag**.")
     if (has(SafetyStep.NeverOnline)) add("Keep this phone offline in a drawer, with SeedTag on it, for the yearly check.")
     if (has(SafetyStep.RecoveryDrill)) {
         add(
@@ -908,8 +908,8 @@ internal const val NOT_ENFORCED =
         "SeedTag switched the protection off again. The tag works; keep it somewhere safe."
 
 internal const val NOT_ENFORCED_ON =
-    "It accepted a change without the password, and SeedTag couldn't switch the protection off again. Open **Check a tag**, " +
-        "check this tag and tap **Remove write password**."
+    "It accepted a change without the password, and SeedTag couldn't switch the protection off again. Turn on " +
+        "**$SHOW_TECHNICAL** on the start page, then check this tag in **Check a tag** and tap **Remove write password**."
 
 internal const val NOT_YET =
     "SeedTag cleared the password it needed before the last tap (you left SeedTag or Back up, or it sat idle). Open " +

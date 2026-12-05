@@ -16,7 +16,7 @@ plus a single-file Python tool to recover it on any computer. Source: <https://g
 
 > **Beta.** SeedTag is still in development. It has been tested only with NXP NTAG21x tags (NTAG213 and NTAG215), on a few phones;
 > other tags (MIFARE Ultralight C, NTAG216, Type 4, Type 5 and others) haven't been tried yet, and may not behave as described
-> here. Before relying on a tag, back up to it, then Verify and Restore it, ideally also decrypt it with
+> here. Before relying on a tag, back up to it, then check it and show its words once, ideally also decrypt it with
 > [`seedtag.py`](#recovering-on-a-computer), and keep another copy of your seed. See [Choosing a tag](#choosing-a-tag) for what's known.
 
 ## Project layout
@@ -251,8 +251,9 @@ Not pinned: Claude Code's installer (`curl | bash` from claude.ai in `post-creat
 ## Using it safely
 
 SeedTag can't go online: it has no internet permission. Other apps on the phone can, and malware could send out
-what you type or see in SeedTag. That matters for **Back up** (the seed is typed in), **Restore** (it's on screen)
-and **Verify** too: it never shows the words, but you type the password, and the password plus the tag is the
+what you type or see in SeedTag. That matters for **Back up my seed phrase** (the seed is typed in), **Show the
+seed phrase on a tag** (it's on screen) and **Check a tag** too: it never shows the words, but you type the
+password, and the password plus the tag is the
 seed. From safest down:
 
 1. **A spare phone that's never online**, used only for this: factory-reset it and never connect it to Wi-Fi or
@@ -300,11 +301,11 @@ seed. From safest down:
    Against the passphrase, only the build itself helps: an APK whose source and build you can check
    ([Signing a release](#signing-a-release)), and a tag kept out of strangers' reach.
 
-The Back up, Verify and Restore screens remind you of this (*Safest on a spare phone*, in their checklist,
-explains it under *Learn more*, and so does the About page), say whether airplane mode is on, and warn when USB or
-wireless debugging is on. In that checklist, red means something is wrong right now (not offline, debugging on)
-and amber is advice that's always true, so the red keeps standing out; Verify, which never shows the words, has a
-shorter list. Android lets the app see those settings without any permission, but not Wi-Fi or Bluetooth,
+The start page reminds you of this (*Safest on a spare phone*, in its checklist *Before you start*, explains it
+under *Learn more*, and so does the About page), says whether airplane mode is on, and warns when USB or wireless
+debugging is on; the warnings about a problem right now show in every task too. In that checklist, red means
+something is wrong right now (not offline, debugging on) and amber is advice that's always true, so the red keeps
+standing out. Android lets the app see those settings without any permission, but not Wi-Fi or Bluetooth,
 so those you have to check yourself. The accessibility banner also updates while SeedTag is open, not only when you
 come back to it.
 
@@ -317,34 +318,37 @@ list says.
 
 | Level | Following it guards against | Assumes |
 |---|---|---|
-| **1. Basic** (the app's default) | A lost or found tag, a forgotten password, a dead phone | Your phone and the SeedTag app are trustworthy |
-| **2. Careful** | Also: snooping apps on your phone, people around you, a tag someone rewrote | The app is genuine |
+| **1. Basic** (the app's default) | A lost or found tag, a tag someone rewrote, a forgotten password, a dead phone | Your phone and the SeedTag app are trustworthy |
+| **2. Careful** | Also: snooping apps on your phone, people around you | The app is genuine |
 | **3. Paranoid** | Also: a fake or tampered SeedTag build, data hidden on the tag, a stranger locking the tag | Your computer can be kept offline |
 | **4. Maximum** | Also: losing a whole place (fire, flood), the app or Android disappearing, mistakes noticed only years later | You'll rehearse the recovery |
 
 Two things change on the way up: from **Paranoid** on, you make your own passphrase with coins or dice instead of
 the generated one (a generated passphrase is only as trustworthy as the app that made it; the sheet says how), and
-you make the tag read-only instead of giving it a write password. The red warnings about live problems show at
+you make the tag read-only for good instead of keeping the protection against changes SeedTag gives every tag it
+can. The red warnings about live problems show at
 every level. The procedure below is roughly the Maximum level, step by step.
 
-**In the app**, set the **Safety advice level** slider at the top of *Before you start* (Back up, Verify and Restore
-share it; it starts at Careful and, like everything else, isn't kept when SeedTag closes). It runs from a red **No
+**In the app**, set the **Safety advice level** slider in *Before you start* on the start page (it holds for every
+task; it starts at Basic and, like everything else, isn't kept when SeedTag closes). It runs from a red **No
 advice** through orange (Basic) to green (Maximum). No advice turns the advice off: the checklist then keeps only what
 the steps are and the warnings about a problem right now, the password step gives no level advice, and *Backup
-written* lists no next steps. Under the slider, *Each level in detail, on GitHub* opens this repository's
+done* lists no next steps. Under the slider, *Each level in detail, on GitHub* opens this repository's
 SAFETY-LEVELS.md in the browser (asking first if a password or words would be cleared by leaving SeedTag; on a
 phone kept offline, read it on another device). The level changes only what SeedTag advises, and how it rates a
 password of BIP39 words (below):
 
 - **The checklist** gives that level's advice: from Careful on, a SeedTag whose certificate you checked, the spare
-  phone, privacy and the apps you don't need turned off for Back up as well; from Paranoid on, a spare phone, not just
-  the advice to use one. Red warnings about what's wrong right now don't depend on it.
+  phone, privacy and the apps you don't need turned off; from Paranoid on, a spare phone, not just the advice to use
+  one. Red warnings about what's wrong right now don't depend on it.
 - **The password step**, from Paranoid on, recommends your own passphrase made with coins or dice (the steps are
   under *Learn more*), and rates a password of BIP39 words as made that way, about 11 bits a word, since SeedTag
   can't tell how the words were chosen. At Basic and Careful such words count as picked by hand.
-- **Next steps** on *Backup written* lists that level's steps, in order: a write password (Careful) or read-only
-  (Paranoid, Maximum), a second or third tag, `seedtag.py verify` and the memory-dump check, the heir sheet, the
-  yearly Verify and a recovery drill.
+- **Next steps** on *Backup done* lists that level's steps, in order: showing the words once (from Careful on), an
+  original NXP chip, the computer tool's check and the memory-dump check (with the `seedtag.py` commands under
+  technical details), read-only (Paranoid, Maximum), a second or third tag, the heir sheet, the yearly check and a
+  recovery drill. Checking the tag right after writing and protecting it against changes aren't on the list: Back
+  up does both itself, at every level.
 
 ### Recommended procedure
 
@@ -358,27 +362,30 @@ The safest way to use SeedTag, from start to finish:
    [Signing a release](#signing-a-release)). Copy it to the phone over USB file transfer or an SD card, install it
    with the Files app, then turn *Install unknown apps* off again for that app. Leave Developer options off.
 3. **Practise with a throwaway seed and a spare tag**, for example a [Trezor test phrase](https://github.com/trezor/python-mnemonic/blob/master/vectors.json):
-   back up, verify, restore and make the spare tag read-only, so you know every screen and what making a tag read-only does.
+   back up, check the tag, show its words and make the spare tag read-only, so you know every screen and what making
+   a tag read-only does.
 4. **The real backup**, in a private room with no cameras: airplane mode on, Wi-Fi and Bluetooth off, NFC on.
-   - **Back up** with the generated passphrase, or with your own from coins or dice ([SAFETY-LEVELS.md](SAFETY-LEVELS.md)),
-     which no app had a hand in. Write it down and label it "SeedTag password".
-   - **Verify**, typing the password from your written copy: ✓, and note the seed ID.
-   - **Restore** once and compare every word with your paper copy of the seed. This catches a mistyped word that
-     still passes the checksum, which Back up can't. Then leave the words screen.
+   - **Back up my seed phrase** with the generated passphrase, or with your own from coins or dice
+     ([SAFETY-LEVELS.md](SAFETY-LEVELS.md)), which no app had a hand in. Write it down twice and label it "SeedTag
+     password"; *Repeat password* is typed from that copy. Hold the tag once more when asked: SeedTag checks what
+     it wrote and protects the tag against changes. Note the seed ID and the tag check code from *Backup done*.
+   - **Show the seed phrase on a tag** once and compare every word with your paper copy of the seed. This catches a
+     mistyped word that still passes the checksum, which Back up can't. Then go back to the start page.
 5. **Check the tag off the phone** ([Using it safely](#using-it-safely), point 5). Read it with any NFC reader app,
    on any phone: it holds only ciphertext. It should hold one Text record and nothing else, though such an app
    shows only that message, not the rest of the tag's memory (*Using it safely*, point 5). Save the Base64 text
    unchanged into a file, move it to an offline computer (a live USB system is ideal) and run
    `python3 -I -S seedtag.py verify <FILE>`: it must print the same seed ID, and say the text is exactly what
    SeedTag writes.
-6. **Protect the tag last.** Only after steps 4 and 5 pass, Verify it once more and protect it on the Verify tab:
-   **Protect from writes** (an NTAG213, 215 or 216; it can be undone), or **Make tag read-only** (permanent), see
+6. **Make it read-only last.** Only after steps 4 and 5 pass, check the tag once more in **Check a tag** and tap
+   **Make tag read-only** (permanent; SeedTag removes the protection against changes first), see
    [Using it](#using-it), step 5. Then tap **Close SeedTag** and restart the phone.
 7. **Make at least two tags** this way and keep them in different places, out of strangers' reach (a metal box or
    shielding sleeve), cool and dry, and away from wireless chargers and induction hobs ([Storing a
    tag](#choosing-a-tag)). Keep your paper or metal copy of the seed too, somewhere else again. Keep the written
-   password apart from the tags, together with a copy of `seedtag.py` (printed or on a USB stick).
-8. **Keep the phone** offline in a drawer, with SeedTag on it, for the yearly Verify: that means typing the password
+   password and the tags in different places, the password together with a copy of `seedtag.py` (printed or on a
+   USB stick).
+8. **Keep the phone** offline in a drawer, with SeedTag on it, for the yearly check: that means typing the password
    again, and this phone is the safest place to do it. SeedTag stores nothing, and powering the phone off clears
    its memory. If the phone is ever going to go online or be given away, factory-reset it first. Every five years or
    so, use it to write a fresh set of tags.
@@ -391,11 +398,11 @@ or metal; it's a second way to get the seed back, one that a thief can't use wit
 
 | If this is lost or destroyed | What happens | What to do |
 |---|---|---|
-| One tag | The other tags, or the seed's copy, still work. Nobody can open it without the password. | Write a new tag from another one (Verify, *Write a copy to another tag*). |
+| One tag | The other tags, or the seed's copy, still work. Nobody can open it without the password. | Write a new tag from another one (**Check a tag**, then **Write a copy to another tag**). |
 | One tag, stolen | The thief can try passwords offline, without limit. A generated 7-word passphrase is out of reach; a password of your own may not be. | With a generated passphrase, make a new tag. With your own password, move the funds to a new seed. |
 | The written password, every copy | **Every tag is useless at once**, since they share the password. | Keep **two copies of the password in two places, never with a tag.** If both are gone, make new tags with a new password from the seed's copy. |
 | The written password, seen or stolen | With any tag, that's the seed. | Move the funds to a new seed. |
-| The seed's paper or metal copy | The tags and the password still give the seed back. If someone found it, they have the seed. | Found by someone: move the funds. Lost: write a new copy from Restore. |
+| The seed's paper or metal copy | The tags and the password still give the seed back. If someone found it, they have the seed. | Found by someone: move the funds. Lost: write a new copy from **Show the seed phrase on a tag**. |
 | A whole place (fire, flood, burglary) | Whatever was kept there. | Spread the pieces so no place holds a tag and the password, and losing any one place loses nothing: say, two tags and two copies of the password, each somewhere else. |
 | You | Your heirs need a tag, the password, the app or `seedtag.py`, and to know what all this is. | Fill in the [heir sheet](HEIR-SHEET.md) (below). |
 
@@ -413,6 +420,23 @@ or duress password.
 **Read every instruction on screen carefully before you actually do anything**, including the *Learn more*
 details. Some steps, such as overwriting a tag or making it read-only, can't be undone.
 
+**The start page.** SeedTag opens on its start page: what it does, its two promises (*No internet*: it can't go
+online at all; *Nothing saved*: everything is cleared when you leave it), whether airplane mode is on, and *What do
+you want to do?*, with the four tasks: **Back up my seed phrase**, **Check a tag** (the words stay hidden), **Show the
+seed phrase on a tag** and, set apart because it destroys, **Erase a tag**. Below them come *Before you start* (the
+safety advice level and its checklist, see [How careful to be](#how-careful-to-be-four-levels)), *Find where to hold
+the tag* (the NFC-spot finder, folded away), **Show technical details** and **About SeedTag**. A task opens full
+screen with its name at the top and **←** back to the start page; going back with words or a password entered asks
+first, then clears them. Red warnings about a problem right now (another app's overlay, debugging on, an app with
+accessibility access, NFC off) show on the start page and in every task.
+
+**Show technical details** is for experts. It's off each time SeedTag starts, at every level, and never saved.
+Off, SeedTag says what matters in plain words: *This tag works*, room for a 24-word phrase, *Protected against
+changes*. On, results also list the chip, the NDEF space, the tag's message and the write password's settings,
+quiet *Technical* boxes add the format, the checks SeedTag ran and the `seedtag.py` commands for the level, and a
+failed tap shows its technical cause. The seed ID and the tag check code show from Careful on, or with technical
+details.
+
 **Have the NFC tag ready before you start, but hold it to the phone only when the app asks.** You don't need to
 hold it while you read or type: the app only reads or writes the tag while it's held there. When asked, hold it
 flat against the back of the phone, over its NFC spot (usually near the middle or the top), and keep it still until
@@ -421,27 +445,34 @@ found*, with what's being done and, for writing, erasing or making a tag read-on
 being written there's no Cancel: the write can't be stopped halfway, and moving the tag away is what would leave the
 job half-done (Cancel comes back if a step hangs for 15 seconds). If it moves away too early, just hold it there again. A thick or metal case can block it.
 Small tags and rings have a small NFC symbol on them: put that side right against the spot. Not sure where the spot
-is? *Not sure where to hold the tag? Find your NFC spot*, under the first step's heading on every tab, opens a
-finder (*Where to hold the tag*): first it checks that NFC is on, then
+is? *Find where to hold the tag* on the start page, or *Not sure where to hold the tag? Find your NFC spot* under
+each task's first step, opens a finder (*Where to hold the tag*): first it checks that NFC is on, then
 you slide a tag or any contactless card over the back of the phone until it vibrates and says *Tag detected*, and
-for an NDEF tag how long a backup it has room for. It doesn't write to the tag or read its contents. The phone vibrates when the tag has been handled: a short confirmation when it
+whether SeedTag can use that tag and how long a backup it has room for. It doesn't write to the tag or read its contents. The phone vibrates when the tag has been handled: a short confirmation when it
 worked, a "rejected" buzz when something went wrong (it follows the phone's touch-feedback setting).
 
-1. **Back up**: first hold the tag you'll use to the phone. The app checks it (nothing is written): whether it
-   works, whether it's read-only, blank or already holds data, how long a backup it has room for, and whether it can
-   later be made read-only and given a write password (step 5). A 24-word
-   backup needs 111 bytes of NDEF space, 12 words need 91. Then choose how many words your phrase has (12, 15, 18,
+1. **Back up my seed phrase**: first hold the tag you'll use to the phone. The app checks it (nothing is written):
+   whether it works, whether it's read-only, blank or already holds data, and how long a backup it has room for. A
+   24-word backup needs 111 bytes of NDEF space, 12 words need 91. If the chip isn't an original NXP one but works
+   like one (an NTAG21x lookalike), SeedTag says so right here, *This isn't an original chip*: protecting it
+   against changes, which SeedTag does to every tag that can take it, may ruin such a chip. **Protect it** keeps
+   the protection (use it only if you have another copy of your seed); **I understand, leave it unprotected**
+   explains first what that means and asks again. If the tag holds a SeedTag backup that's protected against
+   changes, **Type its password** lets the new backup replace it: that backup's password removes the protection as
+   the new one is written. Without it, use another tag.
+   Then choose how many words your phrase has (12, 15, 18,
    21 or 24; lengths the tag can't hold are grayed out), enter them with the in-app keypad (tap a suggestion to
    accept each word), check them, then set a password.
    Words already entered are hidden by default; tap **Show words** to check them. **Clear** asks before removing them
    all. **Check your words** then shows the whole phrase: compare every word with your written seed, in order, and
    tap **They match** (it needs the words shown) or **Fix a word**. The checksum catches most typos, but a wrong word
    that's another BIP39 word gets through about once in 16 times with 12 words (once in 256 with 24), and nothing
-   after this step would notice: Verify and Restore check the tag against what you entered. Only English BIP39 phrases are
+   after this step would notice: every later check compares the tag with what you entered. Only English BIP39 phrases are
    supported (not Electrum, SLIP-39 (Shamir) or Monero phrases), and only the words are stored: if your wallet also uses a **BIP39 passphrase** (a "25th word", set in
    the wallet), SeedTag doesn't store it, so back it up separately. It has nothing to do with SeedTag's own password.
-   **Generate a 7-word passphrase** is recommended (≈77 bits). Write it down and label it *SeedTag password*: it's made of
-   the same BIP39 words as a seed phrase, so an unlabeled copy is easy to mistake for one, by you or by your heirs. Then
+   **Generate a 7-word passphrase** is recommended (≈77 bits). Write it down twice and label it *SeedTag password*: it's made of
+   the same BIP39 words as a seed phrase, so an unlabeled copy is easy to mistake for one, by you or by your heirs.
+   Keep the password and the tag in different places. Then
    tap **I've written it down**: the passphrase is hidden, and you type it into *Repeat password* from your written
    copy, so a mistake in the copy is caught before anything is written. So that the check can't be got around, the
    generated passphrase can't be edited and its field has no **Show**; **Show it again** clears *Repeat password*,
@@ -464,74 +495,91 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
    The backup is read back after writing, through Android and, on Type 2 tags, once more straight from the memory:
    Android's own read-back takes the message's length from what it read before the write, so only the raw read
    would show a length the tag got wrong.
+   **Then the last tap:** *Written. Take the tag away, then hold it to the phone once more to check it.* On that
+   fresh tap SeedTag reads the tag again and compares it with what it wrote, clears the old data after the backup
+   (below), and protects the tag against changes: it stores a write password made from your backup's password,
+   switches it on and checks that the tag refuses a write without it, all on the same tap. If the chip accepts the
+   write anyway, SeedTag switches the protection off again and says so: the tag works, but can't be protected.
+   You don't check the tag yourself afterwards: *Backup done* says what was checked and whether the tag is
+   protected. If the tag moves away before the last tap, *Backup written, not checked yet* has **Check the tag** to
+   do it later (if SeedTag cleared the password meanwhile, after you left Back up, say, **Check a tag** then
+   **Protect it against changes** finishes the protection).
    Android writes only the backup and leaves the rest of the tag's memory as it was: the end of a longer, older
-   backup, or anything another app wrote there before, such as a seed in plain text. So after writing, on Type 2
+   backup, or anything another app wrote there before, such as a seed in plain text. So on that last tap, on Type 2
    tags (NTAG, MIFARE Ultralight, and compatible chips from other makers, which Android doesn't always offer as
    MIFARE Ultralight), Back up also overwrites the memory after the backup with zeros, up to the end of the data
    area and never the lock or configuration pages after it, and reads it back. If
-   the tag moves away meanwhile, *Backup written* says so, and *Clear old data* finishes it. On other tags it
-   can't, and *Backup written* says that old data may still be there: use a new tag if this one ever held
-   anything nobody should read. A blank,
-   unformatted tag is formatted
-   first and then needs a second tap so the app can read it back.
-2. **Verify**: type the password from your written copy (not from memory, so the copy is checked too) and scan.
-   The app reads the tag, decrypts it and checks the seed's checksum. You get ✓ plus the seed ID, and the words
-   stay hidden. Right after a backup, it also says whether the tag holds the same seed you just wrote; later,
-   compare the seed ID with the one shown after the backup. Verify again every now and then (say once a year)
-   to make sure the tag still reads.
+   the tag moves away meanwhile, *Backup done* says so, and *Clear old data* finishes it. On other tags it
+   can't, and *Backup done* says that old data may still be there: use a new tag if this one ever held
+   anything nobody should read. A blank, unformatted tag is formatted as the backup is written.
+   *Backup done* then lists the next steps for your level, the seed ID and tag check code (from Careful on), and
+   **Write a copy to another tag** (below).
+2. **Check a tag**: type the password from your written copy (not from memory, so the copy is checked too) and scan.
+   The app reads the tag, decrypts it and checks the seed's checksum: *Your password opens it, and the 24-word seed
+   phrase on it is complete.* The words stay hidden. Right after a backup, it also says whether the tag holds the
+   same seed you just wrote; later, compare the seed ID with the one shown after the backup. Check every tag again
+   every now and then (say once a year) to make sure it still reads. It also says whether the tag is protected
+   against changes, with **Protect it against changes** for one that isn't (a tag written by an older SeedTag, say),
+   and has **Make tag read-only** (step 5).
    If the password is wrong, the app tries it again without extra spaces, then in lower case, and tells you if that
    worked, so you can correct your written copy. If it still doesn't open the tag, the app says what to check, in
-   order: compare the password with your copy (**Show**); whether it's the right tag; then `seedtag.py`, which tells
-   a damaged tag from a wrong password. For a password made of words, it also says which words, by position, aren't
-   BIP39 words, the likeliest typos in a generated passphrase.
-   Verify and Restore also say whether the tag's message is exactly what SeedTag writes: one Text record, language
+   order: compare the password with your copy (**Show**); whether it's the right tag; then SeedTag on a computer,
+   which tells a damaged tag from a wrong password. For a password made of words, it also says which words, by
+   position, aren't on the word list, the likeliest typos in a generated passphrase.
+   **Check a tag** and **Show the seed phrase on a tag** also say whether the tag's message is exactly what SeedTag
+   writes: one Text record, language
    `en`, the Base64 text and nothing else. If it isn't (another record, another language code, spaces in the text…),
    they say what's different. That's expected for a tag you wrote with another app, from `seedtag.py encrypt` say.
    Otherwise, whatever wrote the tag wasn't a genuine SeedTag and may have hidden your seed on it: treat the seed as
    exposed and move your funds to a new one. This covers the message only, not the rest of the tag's memory, and
    it's SeedTag checking itself: the independent check is `seedtag.py` ([Using it safely](#using-it-safely), point 5).
-3. **Restore**: same as Verify, but the words are shown. After a backup, restore once and compare every word with
-   your paper copy of the seed: that catches a mistyped word that still passes the checksum. They're only the seed's
+3. **Show the seed phrase on a tag**: the same as **Check a tag**, but the words are shown. From Careful on, show them
+   once after a backup and compare every word with your paper copy of the seed: that catches a mistyped word that
+   still passes the checksum. They're only the seed's
    words: if your wallet also used a passphrase of its own (a "25th word"), it isn't on the tag, and without it the
    wallet opens empty. A wallet can also look empty when the funds are under another account or address type: check
    its settings before you assume anything is lost. The app and `seedtag.py decrypt` say this next to the words.
-4. Optionally recover once with `seedtag.py` on an offline computer.
-5. Only then protect the tag, on the Verify tab, on the tag you last wrote or verified. Two ways:
-   - **Protect from writes** (NTAG213, 215 and 216): gives the tag a write password, so no phone can rewrite
-     or erase it, or make it read-only, without it. Reading stays open to any phone, as before. It can be undone: **Remove write
-     password**. The password isn't stored anywhere: it's made from your backup's password, so whoever can decrypt
-     the tag can remove it, with SeedTag or with `seedtag.py tag-key` and any NFC app. It takes three taps:
-     storing the password, switching it on, then checking that the tag really refuses writes without it (if it
-     doesn't, SeedTag switches it off again and says so). It also closes the gap below: nobody can set a read
-     password of their own. But it's only 32 bits, and it goes to the tag unencrypted when set and when removed,
-     so do both where nobody could be listening in with a radio receiver nearby. Verify shows the chip and
-     whether a write password is on. Chips from other makers that work like an NTAG21x (*NTAG21x lookalike*)
-     get it too, after a warning: SeedTag doesn't officially support them, and setting one may destroy the tag.
-   - **Make tag read-only**: permanent. It stops the backup from being overwritten or erased. On an NTAG213, 215
+4. Optionally (from Paranoid on, always) check the tag with `seedtag.py` on an offline computer.
+5. **Protection.** Back up protects every tag that can take it against changes (an NTAG213, 215 or 216, and chips
+   from other makers that work like one, after *This isn't an original chip*): no phone can rewrite or erase it, or
+   make it read-only, without your password, and reading stays open to any phone. That's a write password made from
+   your backup's password, so it isn't stored anywhere: whoever can decrypt the tag can remove it, with SeedTag or
+   with `seedtag.py tag-key` and any NFC app. It also closes the gap below: nobody can set a password of their own.
+   But it's only 32 bits, and it goes to the tag unencrypted when it's set and whenever it's removed, so do this
+   where nobody could be listening in with a radio receiver nearby. SeedTag removes it by itself whenever an action
+   needs that (erasing the tag, writing a new backup over it, making it read-only), with the backup's password.
+   Switching it off for a backup, or removing it from a tag by hand, is for experts: with **Show technical
+   details** on, Back up's password step has the switch *Protect the tag against changes*, and **Check a tag** has
+   **Remove write password**. Switching it off asks first and says what it means: anyone with a phone could then
+   change or erase the backup, or lock the tag with a password of their own.
+   - **Make tag read-only** (in **Check a tag**, after the tag was checked with its password): permanent. It stops
+     the backup from being overwritten or erased, and takes the place of the protection, which SeedTag removes
+     first. On an NTAG213, 215
      or 216 (and lookalikes, after a warning), SeedTag makes it read-only itself: it sets the lock bits of the data pages
      and the read-only mark, and freezes the chip's settings, so nobody can put a password on the tag either. Then
      it reads every part back and says whether it's read-only for good. If the tag moves away halfway, what's done
      stays done: hold it again and SeedTag finishes the rest. On other chips Android makes it read-only, and SeedTag
      can't check the lock bits: those can
      still be locked against reading by someone who gets hold of the tag (see [Choosing a tag](#choosing-a-tag)).
-     A tag with a write password has to have it removed first.
-   - **Write a copy to another tag** (also on Back up's last screen): the same backup on a second tag, to keep
-     somewhere else. It writes the tag's text as it is, so no words or password are needed and the same password
-     opens both. Identical copies are fine: they give away nothing more than one tag does. (Two backups of the
-     same seed with the same password come out identical anyway: the salt and nonce are worked out from them.) The copy is read back and
-     cleared after the backup like any backup; Verify it once on its own. A tag that already holds this backup
-     is recognised and left alone. Only the backup is copied, not a write password or the read-only state: to
-     protect the copy too, verify it and use **Protect from writes** or **Make tag read-only** on it.
-6. **Erase**, the fourth tab, to retire a tag or reuse it. Scan it first (nothing is written): the app
+   - **Write a copy to another tag** (on *Backup done* and in **Check a tag**): the same backup on a second tag, to
+     keep somewhere else. It writes the tag's text as it is, so no words are needed and the same password opens
+     both. Identical copies are fine: they give away nothing more than one tag does. (Two backups of the
+     same seed with the same password come out identical anyway: the salt and nonce are worked out from them.) The
+     copy gets the same last tap as a backup: read back, old data cleared, protected against changes (with the same
+     question for a chip that isn't original). A tag that already holds this backup is recognised and left alone.
+     The read-only state isn't copied: make the copy read-only on its own if your level asks for it.
+6. **Erase a tag**, to retire a tag or reuse it. Scan it first (nothing is written): the app
    shows what it holds, a SeedTag backup, other data or nothing, and whether it can be erased at all (a read-only
    tag can't). For a backup you can **Check the password first**: the app decrypts what it just read (no second
    scan), shows the seed ID and whether it's the backup from this session, so you know it's the one you mean.
-   Or **Erase without checking**. Either way it asks, then you hold the same tag to the phone again: another tag,
+   Or **Erase without checking**. A backup that's protected against changes needs its password, which removes the
+   protection as the tag is erased; one protected with a password SeedTag can't work out can't be erased.
+   Either way it asks, then you hold the same tag to the phone again: another tag,
    or this one with different content, is refused. If the tag moves away while it's being overwritten, tap the
    same tag again to finish: on a tag with a fixed UID the app can tell it's the same tag even though what it held
    is already partly gone or left damaged (on a tag whose UID changes with every tap, Cancel and scan it again). A
    scan shows a tag with damaged data as *Damaged data*, which can be erased. Erasing first overwrites the tag's whole NDEF area with zeros
-   and reads that back, then leaves the tag empty. Writing an empty message alone wouldn't do: on NTAG and MIFARE
+   and reads that back, then leaves the tag empty and unprotected. Writing an empty message alone wouldn't do: on NTAG and MIFARE
    Ultralight tags it only rewrites the first few bytes, and the rest of the old ciphertext stays in the chip,
    readable by any app that reads its memory directly. On Type 2 tags the app then also reads the data area page by
    page, zeroes anything left after the empty message, and checks that it's all zeros; *Tag erased* says whether
@@ -546,11 +594,11 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
    your funds to a new seed. You don't have to erase an old backup to write a new one (with a new password, say):
    Back up overwrites it, after asking you. Erasing first would only leave the tag with no backup at all for a while.
 
-Verify and Restore are two steps, like Back up: type the password and scan, then the result. Once the tag has
-been decrypted, the password field and keyboard are gone; **Verify another tag** or **Restore another tag** starts
-again from an empty password. Writing a new backup clears both too, so what they show is never left over from
-before it. Switching to another tab clears the words typed on Back up, a password typed on Verify, Restore or
-Erase, and hides restored words; if there's one to lose, the app asks first (**Clear and switch** or **Stay**). The words then need another restore
+**Check a tag** and **Show the seed phrase on a tag** are two steps, like Back up: type the password and scan, then
+the result. Once the tag has been decrypted, the password field and keyboard are gone; **Check another tag** or
+**Show another tag** starts again from an empty password. Writing a new backup clears both too, so what they show is
+never left over from before it. Going back to the start page clears the words typed in Back up, a password typed
+in any task, and hides shown words; if there's one to lose, the app asks first. The words then need another scan
 to be seen again.
 
 When a screen goes on below what's visible, for example above the word keypad or the password keyboard, its bottom
@@ -562,7 +610,7 @@ paused rather than left: while it holds words or a password, its screen is hidde
 background*, it doesn't read tags (a tag tapped then goes to the phone's other apps), and the idle timeout still
 clears everything after four minutes. Some copies stay in the phone's memory until Android ends SeedTag's process, which can take
 days ([Security notes](#security-notes), *What's wiped from memory*). **Close SeedTag** ends it: the ✕ at the top
-right, on every screen, and a button at the end of Back up (*Backup written*), Verify and Restore. It asks first
+right, on every screen, and a button at the end of Back up (*Backup done*) and of the other tasks' results. It asks first
 (**Close SeedTag** / **Stay**), saying what goes with it, such as the seed ID of the backup you just wrote, so
 note that first. Then it clears everything, takes SeedTag out of Recents and ends its process. It waits while a tag
 is being read or written. Copies outside SeedTag (the screen's graphics memory) and freed memory stay until they're
@@ -570,7 +618,7 @@ used again, so restart the phone when you're done anyway. So that a screen timeo
 words, a password or restored words are on the phone. Instead, SeedTag has its own timeout: after 3 minutes without a
 touch it asks *Still there?* (with a buzz), with the screen behind it blurred (covered before Android 12), and
 clears everything a minute later unless you tap **Keep**, which brings back whatever message was open. Clearing
-also closes every question still open (*Erase this tag?*, *Make it read-only?*, …) and forgets the Erase tab's
+also closes every question still open (*Erase this tag?*, *Make it read-only?*, …) and forgets Erase a tag's
 scan, so whoever picks up the phone later can't answer them. The power
 button still turns the screen off, and that clears everything. Back on the Words and Password steps does what their
 **Back** button does (going back from the password asks first, since it clears the password). Anywhere else, Back
@@ -587,7 +635,7 @@ when tapped; leaving SeedTag clears everything typed in it.
 ### With a screen reader
 
 SeedTag works with TalkBack. Every key on its keypads is a button with a name (*Delete*, *Shift* and whether it's
-on, *Digits and symbols*, *Space*, …), and a result is announced when it appears (*Verified*, *Backup written*, how
+on, *Digits and symbols*, *Space*, …), and a result is announced when it appears (*Verified*, *Backup done*, how
 many words are entered). What's spoken is what the screen shows, nothing more:
 
 - A hidden password is read only as its length (*12 characters, hidden*), and a hidden seed word as *Word 3,
@@ -626,7 +674,7 @@ check compares; in the chip's raw memory, the TLV wrapper around it takes 3 byte
 **Data retention matters most.** A seed backup has to last. Cheap Type 2 chips (NTAG21x, Ultralight C/EV1) are
 rated for 10 years (at 22 °C), others for 25–60. Check the datasheet of the exact chip you buy: older revisions
 can differ (MIFARE Ultralight C was rated for 5 years before the current datasheet). Treat a 10-year tag as one
-copy among several, and verify it every now and then.
+copy among several, and check it every now and then.
 
 **Storing a tag.** What kills a tag is mostly physical:
 - **Heat.** The retention figures are rated at 22 °C; a hot place (an attic, a car, a windowsill, next to a
@@ -666,21 +714,21 @@ datasheets said 10,000), and a backup or an erase takes a handful.
 ³ Retention and password scheme differ by model: ST25TV02K is rated for 60 y with 32- or 64-bit passwords,
 ST25TV16K/64K for 40 y with 64-bit passwords (ST25TV16K is *not recommended for new designs*).
 
-Of these write protections, SeedTag uses only the NTAG21x's 32-bit password, as **Protect from writes**, on
-writes only (the payload is encrypted either way); the Ultralight C's 3DES key will follow once it has been tested on
+Of these write protections, SeedTag uses only the NTAG21x's 32-bit password, as the protection against changes Back up
+sets on every tag that can take it, on writes only (the payload is encrypted either way); the Ultralight C's 3DES key will follow once it has been tested on
 a real one. **Make tag read-only** is the other protection against overwriting. Android's own read-only function
 leaves the chip's password settings open on NTAG21x and Ultralight C tags, and on an NTAG215 or 216 without NXP's
 Lock Control TLV it writes the lock bits for pages 16 on to the wrong page, so most of the data stays writable.
 Someone holding a tag with open settings for a few seconds can set a read password of their own, and no phone can
 read the backup again. Nothing leaks, but that copy is lost. So on NTAG21x chips SeedTag doesn't use Android's
 function: it sets the lock bits the datasheet gives, freezes the settings (CFGLCK, with no page behind a password)
-and reads it all back. A write password from **Protect from writes** also covers those settings, and can be
-removed again. Guessing it means trying billions of passwords with
+and reads it all back. The write password Back up sets also covers those settings, and SeedTag removes it again
+whenever an action needs that. Guessing it means trying billions of passwords with
 the tag held to a reader, but it isn't strong: think of it as a lock against strangers with a phone, not against
 someone who keeps the tag. So keep the tag where strangers
 can't reach it (a metal box or a shielding sleeve also stops it being read from a distance), don't carry it
 around, and keep other copies of the seed. Only NXP NTAG21x tags (NTAG213 and NTAG215) have been tested with SeedTag: try
-any other tag with your phone (write, verify, restore) before relying on it. **Make tag read-only** uses Android's
+any other tag with your phone (back up, check, show the words) before relying on it. **Make tag read-only** uses Android's
 own read-only function on every chip but NTAG21x, which phones usually only offer for Type 1 and 2 tags (NTAG, MIFARE Ultralight): on the Type 4 and 5 tags
 above (NTAG 424 DNA, DESFire, ICODE, ST25TV) expect it to be refused (untested). If a tag is already read-only, the
 app says so; on an NTAG21x it checks whether that's for good (and finishes a **Make tag read-only** cut short), on
@@ -810,8 +858,8 @@ and an `en` in front (the record's language, which some apps show) are all accep
 alike. A backup's text is 84, 88, 92, 100 or 104 characters long (12, 15, 18, 21 or 24 words), counting the `=` at
 the end, and starts with `A`. If you type it in by hand, a missing or extra character, or a wrong first one, gets
 its own message. A wrong character elsewhere can't be told from a wrong password by decrypting: both end in "wrong
-password or corrupted blob". That's what the **tag check code** is for: SeedTag shows it on Done, under a Verify result
-and in the Erase tab's scan (no password needed there), as `1a2b-3c4d`, and `decrypt` and `verify` print it before
+password or corrupted blob". That's what the **tag check code** is for: SeedTag shows it on *Backup done*, under a **Check a tag** result
+and in **Erase a tag**'s scan (no password needed there; from Careful on, or with technical details), as `1a2b-3c4d`, and `decrypt` and `verify` print it before
 they ask for the password. Write it on the tag's label or next to your written password. If the code printed isn't
 the tag's, the text has a typo and no password will open it. It isn't secret: it's worked out from the text, like
 the seed ID is from the seed, and tells nothing about either. `encrypt` and `check` print it too.
@@ -848,7 +896,7 @@ genuine chip's signature isn't checked (NFC Tools shows it). Other chips aren't 
 `verify` take the same dump file in place of the text.
 
 `python3 -I -S seedtag.py tag-key <BASE64 or DUMP>` asks for the backup's password and prints the write password
-**Protect from writes** gives that tag (PWD and its reply, PACK), and how to remove it with any NFC app that sends
+SeedTag's protection against changes gives that tag (PWD and its reply, PACK), and how to remove it with any NFC app that sends
 raw commands: `PWD_AUTH` (`1B`) with the PWD, then AUTH0 (byte 3 of page 29h, 83h or E3h) set to `FF`. It reveals
 nothing about the seed or the password, but anyone who has it can change the tag, so don't share it.
 
@@ -865,7 +913,7 @@ Bytes are hex; `..` is a byte that differs from tag to tag.
 | 7 on | `en`, then the Base64 text | `65 6E 41 ..`, then the text's characters |
 | after the text | End marker, then zeros | `FE`, then `00` up to the end of page 39 |
 | 40 | More lock bits, then a fixed byte | `00 00 00 BD` (`FF 0F 3F BD` once read-only) |
-| 41–42 | Settings | `04 00 00 FF` and `00 05 00 00` (the last `FF`: no page needs a password; `03` with **Protect from writes** on; `40 05 00 00` once read-only: settings frozen) |
+| 41–42 | Settings | `04 00 00 FF` and `00 05 00 00` (the last `FF`: no page needs a password; `03` with the protection against changes on; `40 05 00 00` once read-only: settings frozen) |
 | 43–44 | The chip's password and its reply | always read as `00`: a dump can't show them |
 
 `LL` is the message length and `PP` the text record's: `5B`/`57` for 12 words, `5F`/`5B` for 15, `63`/`5F` for
@@ -900,7 +948,7 @@ SeedTag can only protect you from what happens inside its own window, and only f
   Open *Settings › Accessibility* and turn off any you don't recognize or don't need before entering your seed.
   The phone's own screen reader or Select to Speak, when on, can read the words aloud and hands what it reads to
   a text-to-speech app, which may be another company's: while words are on screen (Back up's words and their
-  check, Restore), SeedTag says so in a neutral notice (**Hide** puts it away until SeedTag closes or
+  check, **Show the seed phrase on a tag**), SeedTag says so in a neutral notice (**Hide** puts it away until SeedTag closes or
   accessibility is turned off). And an accessibility service's own overlay isn't hidden by overlay hiding, nor does
   it make SeedTag ignore taps.
 - **Other apps' screens around SeedTag.** SeedTag always runs in a task of its own: no app can put its screens into
@@ -976,7 +1024,7 @@ SeedTag comes **without any warranty**, and its developer is not responsible for
 including a lost seed or lost funds. You use it at your own risk (see also the [licenses](#license)).
 
 SeedTag is **beta** software, still in development, and has only been tested with NXP NTAG21x tags (NTAG213 and NTAG215). Other tag
-brands and types may not work as described: test every tag (write, Verify, Restore) before relying on it, and keep
+brands and types may not work as described: test every tag (back up, check it, show its words) before relying on it, and keep
 another copy of your seed.
 
 **Make sure yourself that there's no malware on the phone before you enter a seed.** SeedTag defends against some

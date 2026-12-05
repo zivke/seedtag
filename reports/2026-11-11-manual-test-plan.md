@@ -417,17 +417,27 @@ on hidden data (H…, `TODO.md`). Each change adds its rows here in the same com
 | 7.148 | Technical details on, then pull a tag away during a write | The prompt's error is plain, with a *Technical* box under it (e.g. *TagLostException*); with technical details off, no box. | ⬜ |
 | 7.149 | Technical details off, at each level: read every screen of Back up, Check a tag, Show the seed phrase, Erase, the finder and About, and every dialog met on the way | No NDEF, NTAG21x, BIP39, checksum, Argon2id, AES, APK, seedtag.py or "lookalike" anywhere (NTAG213/215/216 may appear as tags to buy). The busy dialogs say "this takes a few seconds". About's *Encryption* is plain; with technical details on, a *Technical* box under it names Argon2id and AES-256-GCM. | ⬜ |
 | 7.150 | Paranoid and Maximum: *Backup done*'s next steps | The steps name "SeedTag's computer tool" and the README section, not commands; with technical details on, a *Technical* box lists the seedtag.py commands. The genuine-chip step names *This isn't an original chip*. | ⬜ |
+| 7.151 | Check a tag on a tag that isn't protected (one written with the protection switched off, technical details on); then a chip that accepts writes without its password, if you have one (*This chip can't be protected*) | Unprotected: *Protection against changes* says anyone could change or erase it, and **Protect it against changes** protects it (three taps; *Protected against changes*). The chip that doesn't enforce it: Back up's notice says to turn on **Show technical details** before **Remove write password**. No message anywhere says "Verify". | ⬜ |
+
+Rows before 7.123 were written before the start page (`start-page` branch) and quote the names of then: the
+Verify, Restore and Erase tabs are now **Check a tag**, **Show the seed phrase on a tag** and **Erase a tag**, opened
+from the start page; *Backup written* is *Backup done*; **Protect from writes** is **Protect it against changes**
+(Back up now protects every tag itself, rows 7.132 on); *Not officially supported* is *This isn't an original
+chip*; chip, NDEF space and write-password facts show only with **Show technical details** on. Their results stand
+for the code they were run on.
 
 ## Short regression check for every release
 
 Run this for every release candidate, on the signed APK, with a spare tag:
 
-1. Find NFC spot detects the tag.
-2. Back up the 24-word vector with a generated passphrase: the check, the words, the password, the write, *Backup
-   written*.
-3. Verify with the written passphrase: ✓, "same seed".
-4. Restore: the same 24 words.
-5. Overwrite the same tag with the 12-word vector: confirmation, then *Backup written*.
+1. *Find where to hold the tag* on the start page detects the tag.
+2. **Back up my seed phrase**: the 24-word vector with a generated passphrase: the check, the words, the password,
+   the write, the last tap, *Backup done* with *Protected against changes*.
+3. **Check a tag** with the written passphrase: ✓, "same seed", protected.
+4. **Show the seed phrase on a tag**: the same 24 words.
+5. Overwrite the same tag with the 12-word vector: confirmation, the protection removed by itself, then *Backup
+   done*, protected again.
 6. Read the tag with NFC Tools and `seedtag.py verify`: same fingerprint.
-7. Home, then back: everything wiped.
-8. Screenshot attempt: blocked.
+7. **Erase a tag** on it: the password asked for, the protection removed, *Tag erased*.
+8. Home, then back: everything wiped.
+9. Screenshot attempt: blocked.

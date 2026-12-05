@@ -1133,7 +1133,7 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
         ok("Settings at the factory defaults: no page is behind a password (AUTH0 FF), and the settings "
            "aren't frozen.")
     elif write_password:
-        ok("A write password is on, as SeedTag's Protect from writes sets it: from page 3 on, writing needs "
+        ok("A write password is on, as SeedTag sets it to protect a tag against changes: from page 3 on, writing needs "
            "it (AUTH0 03), reading doesn't (PROT 0), and wrong tries are never counted (AUTHLIM 0). So "
            "this dump shows all of the tag.")
     else:
@@ -1155,7 +1155,7 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
              "always returns for them.")
     elif any(pack[:2]):
         note(f"Page {cfg + 3} shows the reply to the tag's password (PACK {pack[:2].hex(' ').upper()}). SeedTag's "
-             "Protect from writes stores it there, and this chip, unlike NXP's, lets anyone read it back. It isn't "
+             "protection against changes stores it there, and this chip, unlike NXP's, lets anyone read it back. It isn't "
              f"the password (page {cfg + 2} reads as zero, as it should) and reveals nothing about the backup: "
              "seedtag.py tag-key shows the PACK this backup's password gives. " +
              ("SeedTag's Remove write password clears it." if cfg0[3] == 0xFF else
