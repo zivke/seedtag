@@ -100,7 +100,7 @@ data class VerifyResult(
 enum class SettingsPage { Nfc, Accessibility, Developer }
 
 sealed interface Dialog {
-    data class Error(val message: String) : Dialog
+    data class Error(val message: String, val detail: String? = null) : Dialog
     /**
      * The password didn't open the tag, even with spaces collapsed and lower-cased. [nonWords]: the
      * positions of words that aren't BIP39 words, if it looks like a word passphrase
@@ -173,7 +173,7 @@ sealed interface Dialog {
 
 const val STRAY_SPACES =
     "The password starts or ends with a space, or has two spaces in a row. A written copy rarely shows that, " +
-        "and the tag could only be decrypted with exactly those spaces. Use single spaces between words only."
+        "and the tag could only be opened with exactly those spaces. Use single spaces between words only."
 
 /** Argon2id needs 64 MiB of heap at once; a low-memory phone may not have it. */
 private const val OUT_OF_MEMORY =
@@ -785,7 +785,7 @@ class SeedTagViewModel : ViewModel() {
         ) { encrypted ->
             if (encrypted == null) {
                 showError(
-                    "Self-check failed – the encrypted backup didn't decrypt again. Nothing was written to the tag. " +
+                    "Self-check failed – the encrypted backup didn't open again. Nothing was written to the tag. " +
                         "Try again, and if it keeps failing, don't make backups on this phone.",
                 )
             } else {
@@ -891,7 +891,10 @@ class SeedTagViewModel : ViewModel() {
                 if (!stale()) showError(OUT_OF_MEMORY)
             } catch (e: Exception) {
                 // Only the type: another library's message isn't known to be free of secrets.
-                if (!stale()) showError("Something went wrong (${e.javaClass.simpleName}). Nothing was written to a tag. Try again.")
+                if (!stale()) showError(
+                    "Something went wrong. Nothing was written to a tag. Try again.",
+                    detail = e.javaClass.simpleName,
+                )
             } finally {
                 pw.fill(' ')
                 busy = null
@@ -1119,7 +1122,7 @@ class SeedTagViewModel : ViewModel() {
         // Its message may say to tap again, but no scan is waiting any more.
         is TagNotice.LateFailure -> Dialog.Info(
             "The tag may have changed",
-            n.message + "\n\nThis happened after the scan had ended (you left the app, or tapped **Cancel**). Holding the tag " +
+            n.message + "\n\nThis happened after the scan had ended (you left SeedTag, or tapped **Cancel**). Holding the tag " +
                 "to the phone does nothing until you start that step again.",
             n.detail,
         )
@@ -1133,16 +1136,16 @@ class SeedTagViewModel : ViewModel() {
         } else {
             Dialog.Info(
                 "Tag is now read-only",
-                "Android made its data read-only, so it can't be rewritten or erased. SeedTag can't check this chip's lock bits " +
-                    "itself. Keep the tag where strangers can't reach it: on many chips, someone holding it could still " +
+                "Android made its data read-only, so it can't be rewritten or erased. SeedTag can't check the result on this " +
+                    "chip. Keep the tag where strangers can't reach it: on many chips, someone holding it could still " +
                     "lock it against reading.",
             )
         }
         is TagNotice.AlreadyReadOnly -> if (n.checked) {
             Dialog.Info(
                 "Already read-only",
-                "This tag was already read-only for good: SeedTag read its lock bits and settings, and nothing was left " +
-                    "to do. It didn't change anything.",
+                "This tag was already read-only for good: SeedTag checked it, and nothing was left to do. It didn't " +
+                    "change anything.",
             )
         } else {
             Dialog.Info(
@@ -1159,24 +1162,25 @@ class SeedTagViewModel : ViewModel() {
         is TagNotice.ConfirmOtherMaker -> Dialog.ConfirmProtect(n.chip, otherMaker = true)
         TagNotice.Protected -> Dialog.Info(
             "Protected against changes",
-            "The tag now refuses every change without your password, and SeedTag checked that on a fresh tap. Reading it " +
+            "The tag now refuses every change without your password, and SeedTag checked that with a second scan. Reading it " +
                 "works as before, on any phone. SeedTag removes the protection by itself when you erase the tag, write a " +
                 "new backup over it or make it read-only.",
             detail = "The write password comes from the backup's key: seedtag.py tag-key works it out from the password, and " +
                 "**Remove write password** in **Check a tag** switches it off.",
         )
         is TagNotice.NotEnforced -> Dialog.Info(
-            "This chip doesn't enforce a write password",
-            "It accepted a write without the password, or shows the password to anyone who reads it, so a password " +
+            "This chip can't be protected",
+            "It accepted a change without the password, or shows the password to anyone who reads it, so a password " +
                 "would protect nothing. " +
                 (if (n.switchedOff) "SeedTag left it switched off: the tag works as before." else
-                    "SeedTag couldn't switch it off again. Check the tag in **Check a tag** and tap **Remove write password**.") +
+                    "SeedTag couldn't switch it off again. Turn on **$SHOW_TECHNICAL** on the start page, then check the " +
+                        "tag in **Check a tag** and tap **Remove write password**.") +
                 " The backup on it is unchanged.",
         )
         TagNotice.ProtectUnchecked -> Dialog.Info(
-            "Write password on, not checked",
-            "The write password was switched on, but the scan ended before SeedTag could check that the tag refuses " +
-                "writes without it. Check the tag in **Check a tag** and tap **$PROTECT_BUTTON** again to check it.",
+            "Protection on, not tested yet",
+            "The protection was switched on, but the scan ended before SeedTag could check that the tag refuses " +
+                "changes without your password. Check the tag in **Check a tag** and tap **$PROTECT_BUTTON** again to check it.",
         )
         TagNotice.ConfirmPrepare -> Dialog.ConfirmPrepare
         TagNotice.Prepared -> Dialog.Info(
@@ -1356,8 +1360,8 @@ class SeedTagViewModel : ViewModel() {
         ) below = null
     }
 
-    private fun showError(msg: String) {
-        dialog = Dialog.Error(msg)
+    private fun showError(msg: String, detail: String? = null) {
+        dialog = Dialog.Error(msg, detail)
         _haptics.tryEmit(Haptic.Failure)
     }
 }

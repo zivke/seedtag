@@ -231,7 +231,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                         ScanPulse()
                         Text(p.title, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Hold it flat over the phone's NFC spot and keep it still until this window closes. The app " +
+                            "Hold it flat over the phone's NFC spot and keep it still until this window closes. SeedTag " +
                                 "only reads or writes the tag while it's held there. When the phone finds the tag, it " +
                                 "buzzes once and this window says so.",
                             textAlign = TextAlign.Center,
@@ -261,7 +261,10 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             title = { Text("Something went wrong") },
             text = {
                 GuardDialogWindow()
-                Text(marked(d.message))
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(marked(d.message))
+                    d.detail?.let { TechNote(it) }
+                }
             },
             confirmButton = { TextButton(onClick = { vm.dialog = null }) { Text("OK") } },
         )
@@ -307,10 +310,9 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             text = {
                 GuardDialogWindow()
                 Text(
-                    "This tag is set up for NFC data but holds no data at all, not even an empty message, so Android " +
-                        "can't read or write it. That happens when another app or a write cut short left it that way. No " +
-                        "app can read a backup from it as it is.\n\nSeedTag can write an empty message to it (three bytes where its data " +
-                        "ends; nothing else changes), then you scan it again. Hold the same tag to the phone.",
+                    "This tag is set up for NFC, but it's missing the small marker phones need, so no phone can read or " +
+                        "write it. That happens when another app or a write cut short left it that way.\n\nSeedTag can " +
+                        "add that marker; nothing else changes. Then hold the same tag to the phone again.",
                 )
             },
             confirmButton = { TextButton(onClick = vm::confirmPrepare) { Text("Prepare it") } },
@@ -342,12 +344,12 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                     add(
                         if (d.dice) {
                             // Paranoid and Maximum (SAFETY-LEVELS.md): BIP39 words only, rated as chosen with coins or dice.
-                            "At this level SeedTag counts a password of words from the list as chosen with coins or dice, 11 bits " +
-                                "a word, as the level asks. If you picked the words yourself, it's far weaker: about 6 bits " +
-                                "a word, because people pick common words and phrases."
+                            "At this level SeedTag counts a password of words from the list as chosen with coins or dice, " +
+                                "as the level asks. If you picked the words yourself, it's far weaker, because people pick " +
+                                "common words and phrases."
                         } else {
-                            "A generated 7-word passphrase has about 77 bits. Words you choose yourself count only about 6 " +
-                                "bits each, because people pick common words and phrases."
+                            "A generated 7-word passphrase is far stronger than words you choose yourself, because people " +
+                                "pick common words and phrases."
                         },
                     )
                 }
@@ -383,21 +385,22 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                     marked("The copy was written and read back. Both tags now hold the same backup, and the same password opens " +
                         "both. Keep the tags in different places.\n\n" +
                         when (d.guarded) {
-                            Guarded.Protected -> "It was checked on a fresh tap and is protected against changes, like the first."
+                            Guarded.Protected -> "It was checked with a second scan and is protected against changes, like the first."
                             Guarded.NotPossible -> NOT_PROTECTABLE_PLAIN
                             Guarded.Declined -> "As you chose, it isn't protected against changes. $UNPROTECTED_MEANS $READ_ONLY_WAY_OUT"
                             Guarded.NotEnforced -> "This chip can't be protected. $NOT_ENFORCED"
                             Guarded.NotEnforcedOn -> "This chip can't be protected. $NOT_ENFORCED_ON"
                             Guarded.NotYet -> "It isn't protected against changes yet. $NOT_YET"
-                            null -> "The scan ended before SeedTag could check the copy on a fresh tap and protect it. Open " +
+                            null -> "The scan ended before SeedTag could check the copy with a second scan and protect it. Open " +
                                 "**Check a tag**, check the copy with your password and tap **$PROTECT_BUTTON**."
                         } +
                         when (d.rest) {
                             Rest.Cleared -> ""
-                            Rest.Interrupted -> "\n\nWhat the copy held before may still be in its memory after the backup: " +
-                                "it was being cleared when the tag moved away. Tap **Clear old data** and hold the copy still."
-                            Rest.NotPossible -> "\n\nOn this tag SeedTag can't clear what it held before, after the backup. " +
-                                "If it ever held something nobody should read, use a new tag instead."
+                            Rest.Interrupted -> "\n\nThe copy moved away while SeedTag was clearing what it held before, so " +
+                                "some old data may still be on it. Tap **Clear old data** and hold the copy still."
+                            Rest.NotPossible -> "\n\nWhatever the copy held before may still be in its memory: SeedTag can " +
+                                "clear old data only on some kinds of tag, and this isn't one. If it ever held something " +
+                                "nobody should read, use a new tag instead."
                         }),
                 )
             },
@@ -458,7 +461,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        marked("Everything you typed or decrypted is cleared, and SeedTag ends." +
+                        marked("Everything you typed or saw is cleared, and SeedTag ends." +
                             (if (lost.isEmpty()) "" else "\n\nWhat's on screen goes too: " + lost.joinToString("; ") + ".") +
                             "\n\nThen restart the phone before it goes back online."),
                     )
@@ -488,8 +491,8 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 text = {
                     GuardDialogWindow()
                     Text(
-                        "The page opens in your browser, a separate app, so opening it leaves SeedTag, and leaving clears " +
-                            "everything you entered or restored: none of it is kept anywhere. The page needs the internet: on " +
+                        "The page opens in your browser. Opening it leaves SeedTag, which clears everything you entered " +
+                            "or restored. The page needs the internet: on " +
                             "a phone you keep offline, open ${d.url.removePrefix("https://")} on another device instead.",
                     )
                 },
@@ -507,8 +510,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             text = {
                 GuardDialogWindow()
                 Text(
-                    "Settings is a separate app, so opening it leaves SeedTag, and leaving clears everything you " +
-                        "entered or restored: none of it is kept anywhere." +
+                    "Opening Settings leaves SeedTag, which clears everything you entered or restored." +
                         if (d.page == SettingsPage.Nfc) {
                             " To turn NFC on without leaving, use the NFC button in quick settings instead, if your " +
                                 "phone has one: swipe down from the top of the screen (twice, if the first swipe only " +
@@ -615,17 +617,16 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 GuardDialogWindow()
                 Text(
                     (if (d.lookalike) {
-                        "This tag works like an original NXP chip, but someone else made it. SeedTag sets its read-only " +
-                            "bits where an original chip has them and reads them back, so it says if any part didn't take, " +
-                            "but it can't foresee how every such chip behaves: one could stay partly writable, or stop " +
-                            "working. Go on only if losing this tag wouldn't matter: you have other backups of the seed.\n\n"
+                        "This tag works like an original NXP chip, but someone else made it. SeedTag makes it read-only " +
+                            "the way an original chip expects and checks the result, but it can't know how every such " +
+                            "chip behaves: one could stay partly writable, or stop working. Go on only if losing this tag " +
+                            "wouldn't matter: you have other backups of the seed.\n\n"
                     } else "") +
                         (if (d.ntag) {
                             (if (d.protected) "SeedTag first removes the tag's protection against changes, with your password: " +
                                 "being read-only takes its place. " else "") +
                             "This is permanent: the tag's data becomes read-only and its settings are frozen for good. Nobody can ever " +
-                                "rewrite or erase it, or put a password on it, so it can't get a write password either. " +
-                                "Reading stays open to any phone. "
+                                "rewrite or erase it, or put a password on it. Reading stays open to any phone. "
                         } else {
                             "This is permanent: the tag's data can never be rewritten or erased. On many chips it doesn't " +
                                 "stop someone who gets hold of the tag from making it unreadable, so keep the tag out of " +
@@ -680,8 +681,8 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                         (if (d.otherMaker) "$NOT_ORIGINAL_RISK\n\n" else "") +
                             "Nobody can then change or erase the tag, or make it read-only, without your password. Reading " +
                             "stays open to any phone. SeedTag removes the protection by itself when you erase the tag, " +
-                            "write a new backup over it or make it read-only.\n\nIt takes three taps: hold the tag to the " +
-                            "phone, take it away and hold it again when asked.",
+                            "write a new backup over it or make it read-only.\n\nIt takes three scans: hold the tag to the " +
+                            "phone, then take it away and hold it again each time SeedTag asks.",
                     )
                     TechNote(
                         "A write password (PWD, PACK) from an HMAC of the backup's AES key, so whoever can decrypt the tag " +

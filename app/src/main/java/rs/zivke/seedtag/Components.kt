@@ -176,7 +176,7 @@ internal fun TagDiffersNotice(differences: List<String>) {
         Tone.Caution,
         "This tag isn't exactly as SeedTag writes it",
         "SeedTag writes one Text record with the backup's text and nothing else. This tag has $list. The backup " +
-            "still opened.\n\nThat's expected if the tag was written or changed with another app. If nobody did that, " +
+            "opens anyway.\n\nThat's expected if the tag was written or changed with another app. If nobody did that, " +
             "whatever wrote this tag " +
             "wasn't a genuine SeedTag, and it may have hidden your seed on the tag for someone who reads it later. " +
             "Then treat the seed as exposed: move your funds to a new seed, and back that up with a SeedTag you trust.",
@@ -607,11 +607,11 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
             } else {
                 level.summary + " Each level includes the advice of the ones before it. "
             } +
-                "This only changes the advice SeedTag shows: it encrypts, writes and checks the backup the same way at " +
-                "every level and never blocks anything" +
-                (if (level != null && level >= SafetyLevel.Paranoid) ", though it rates a password of words from the list as made " +
-                    "with coins or dice, as this level asks" else "") +
-                ". Whatever the level, SeedTag always warns you when something is wrong.",
+                "The level only changes the advice: SeedTag backs up and checks tags the same way at every level and " +
+                "never blocks anything. " +
+                (if (level != null && level >= SafetyLevel.Paranoid) "At this level it treats a password of words from the " +
+                    "list as made with coins or dice. " else "") +
+                "Whatever the level, SeedTag always warns you when something is wrong.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -638,7 +638,7 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
             Item(
                 Tone.Advice,
                 "Read every screen carefully",
-                "Each one says exactly what to do. Read all of it, including every **Learn more**, before you actually " +
+                "Each one says exactly what to do. Read all of it, including every **Learn more**, before you " +
                     "do anything – the details matter. Some steps, such as overwriting a tag or making it read-only, can't be " +
                     "undone.",
             ),
@@ -660,7 +660,7 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
                     "can tell you which one you have." +
                     (if (level >= SafetyLevel.Careful) " Android's apksigner tool must show the certificate's SHA-256 " +
                         "given in the README (*Signing a release*); the README's *Build integrity* says how to rebuild " +
-                        "the app or compare it with the official build. If you didn't, do it before a real backup." else ""),
+                        "the app or compare it with the official build. If you haven't, do it before a real backup." else ""),
             ),
         )
         when {
@@ -685,7 +685,7 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
                     "When you type your seed phrase or show it, make sure no one – and no camera – can see the screen" +
                         (if (level.has(SafetyStep.FewerApps)) ", and turn off accessibility apps, screen dimmers, blue-light " +
                             "filters and chat bubbles you don't need: they can see or cover SeedTag's screen." else "."),
-                    "The words are hidden again as soon as you leave the app. SeedTag warns if it detects that any other " +
+                    "The words are hidden again as soon as you leave SeedTag. SeedTag warns if it detects that any other " +
                         "app has access to its screen.",
                 ),
             )
@@ -695,11 +695,11 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
                 Tone.Info,
                 "Hold the tag to the phone only when asked",
                 "You don't need to hold it while you read or type. When asked, hold it flat over the phone's NFC spot " +
-                    "and keep it still until the app says it's done. The app only reads or writes the tag while it's " +
+                    "and keep it still until SeedTag says it's done. SeedTag only reads or writes the tag while it's " +
                     "held there.",
                 "The spot is usually near the middle or the top of the back. A thick or metal case can block it. If " +
-                    "the tag moves away too early, nothing is lost – just hold it there again. Small tags and rings have a " +
-                    "small NFC symbol on them; put that side right against the spot. *$FIND_SPOT*, below, shows where it is.",
+                    "the tag moves away too early, nothing is lost – just hold it there again. Small tags and rings usually " +
+                    "have an NFC symbol on them; put that side right against the spot. *$FIND_SPOT*, below, shows where it is.",
             ),
         )
         add(Item(Tone.Advice, "Use at your own risk", "There's no warranty, and it's up to you to make sure this phone is free of malware.", DISCLAIMER))

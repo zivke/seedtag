@@ -60,8 +60,8 @@ private fun ReadPasswordStep(vm: SeedTagViewModel, reveal: Boolean) {
                     "seed – without ever showing the words.",
                 "Type the password from your written copy, not from memory – that checks the copy too. You'll get ✓ " +
                     "and the seed ID, and right after a backup, it also tells you whether the tag holds the seed you " +
-                    "just wrote. Check after every backup, before you make the tag read-only and again every now and " +
-                    "then (say, once a year) to make sure the tag still reads.",
+                    "just wrote. Check every tag again every now and then (say, once a year) to make sure it still reads, " +
+                    "and before you make it read-only.",
             )
         }
     }
@@ -127,7 +127,7 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 )
             } else {
                 Text(
-                    "The words are hidden. To see them again, restore the tag once more.",
+                    "The words are hidden. To see them again, scan the tag once more.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -136,7 +136,7 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
             Notice(
                 Tone.Info,
                 "What this means",
-                "The tag reads correctly, and your password decrypts it to a valid ${result.wordCount}-word seed.",
+                "The tag reads correctly, and your password opens it: the ${result.wordCount}-word seed phrase on it is complete.",
                 "The seed ID is the same for the same seed on any tag, with any password. It " +
                     "isn't secret and doesn't reveal the words. Compare it with the one shown after the backup – if they " +
                     "match, this tag holds that seed. It's SeedTag's own, not the fingerprint a wallet shows.",
@@ -149,7 +149,7 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 Text(
                     "Write this backup to another tag too, to keep somewhere else: the same text, so the same password " +
                         "opens it. No words or password needed. An identical copy gives away nothing more than one tag does. " +
-                        "SeedTag checks the copy on one more tap and protects it against changes, as after a backup; it " +
+                        "SeedTag checks the copy with one more scan and protects it against changes, as after a backup; it " +
                         "isn't made read-only.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -211,7 +211,7 @@ internal const val NOT_PROTECTABLE = // technical: the Chip fact
 private fun chipFacts(info: TagInfo): List<Fact> {
     val readOnly = Fact("Read-only", "Yes: no phone can change or erase it", Tone.Success)
     val id = info.identity ?: return listOfNotNull(
-        readOnly.takeIf { info.readOnly } ?: Fact(PROTECTION, "Not possible on this tag. Keep it somewhere safe."),
+        readOnly.takeIf { info.readOnly } ?: Fact(PROTECTION, "Not possible on this tag. The backup still works; keep the tag somewhere safe."),
         Fact("Chip", NOT_PROTECTABLE, technical = true),
     )
     return buildList {

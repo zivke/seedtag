@@ -138,7 +138,9 @@ All notable user-visible changes to SeedTag. The format follows
   outside the technical details (the tag models to buy, NTAG213, 215 and 216, stay); SeedTag on a computer is
   "SeedTag's computer tool". *Before you start* gives what to do (tap **Close SeedTag**, restart the phone), not
   how memory works, and says simply that SeedTag warns if it detects that any other app has access to its screen.
-  `tools/check-plain.py` (in `make check`) keeps it that way.
+  Erasing, protecting a tag and making it read-only report their steps and problems plainly too (no zeros, write
+  password or lock bits), holding the tag to the phone is never called a tap, and dozens of sentences are shorter
+  and clearer. `tools/check-plain.py` (in `make check`) keeps it that way.
 - Wherever the app's text names something, it stands out: buttons, links and settings to tap in semi-bold (tap
   **Scan tag**), screen and dialog titles and labels to look for in italics (*Tag detected*), as in the README.
   Screen readers read the same words as before.

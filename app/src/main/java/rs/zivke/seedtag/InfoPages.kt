@@ -138,7 +138,7 @@ internal fun NfcFinder(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings
                     "Small tags, stickers and rings have a small antenna and usually a small NFC symbol. Put the side " +
                         "with the symbol directly against the phone's NFC spot.",
                     "Thick or metal cases, magnetic mounts, ring holders and card wallets can block it – take them off.",
-                    "Later, you only need to hold the tag there when the app asks for it, not the whole time.",
+                    "Later, you only need to hold the tag there when SeedTag asks for it, not the whole time.",
                 ),
             )
         }
@@ -230,14 +230,14 @@ internal fun AboutPage() {
                 "Privacy",
                 "SeedTag works entirely offline. It has no internet permission, so it can't send anything anywhere, " +
                     "and it has no analytics or crash reporting. Its only permissions are NFC, hiding other apps' " +
-                    "overlays and vibration. It stores nothing on the phone – everything typed or decrypted is wiped " +
-                    "when you leave the app.",
+                    "overlays and vibration. It stores nothing on the phone – everything typed or shown is wiped " +
+                    "when you leave SeedTag.",
             )
             AboutSection("Closing SeedTag", CLOSE_ADVICE)
             if (LocalTechnical.current) TechNote(CLOSE_DETAILS)
             AboutSection(
                 "Protection on the phone",
-                "Seed words and passwords are typed on the app's own keyboards, never the system keyboard. Screenshots " +
+                "Seed words and passwords are typed on SeedTag's own keyboards, never the system keyboard. Screenshots " +
                     "and screen recording are blocked, and SeedTag warns if it detects that any other app has access to " +
                     "its screen.",
             )
