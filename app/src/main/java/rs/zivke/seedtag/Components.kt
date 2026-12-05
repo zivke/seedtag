@@ -177,7 +177,7 @@ internal fun TagDiffersNotice(differences: List<String>) {
         "This tag isn't exactly as SeedTag writes it",
         "SeedTag writes one Text record with the backup's text and nothing else. This tag has $list. The backup " +
             "still opened.\n\nThat's expected if the tag was written or changed with another app: for example, " +
-            "text from seedtag.py encrypt written with an NFC app. If nobody did that, whatever wrote this tag " +
+            "text made with SeedTag's computer tool and written with an NFC app. If nobody did that, whatever wrote this tag " +
             "wasn't a genuine SeedTag, and it may have hidden your seed on the tag for someone who reads it later. " +
             "Then treat the seed as exposed: move your funds to a new seed, and back that up with a SeedTag you trust.",
     )
@@ -188,15 +188,16 @@ internal fun wrongPasswordText(d: Dialog.WrongPassword): String {
     val words = d.nonWords
     val hint = when {
         words == null -> ""
-        words.isEmpty() -> " Every word is a BIP39 word, so a mistyped word would be another real word: compare each one."
+        words.isEmpty() -> " Every word is on the word list passphrases are made from, so a mistyped word could be another real " +
+            "word: compare each one."
         else -> {
             val list = if (words.size == 1) "${words[0]}" else words.dropLast(1).joinToString(", ") + " and ${words.last()}"
             if (words.size == 1) {
-                " Word $list isn't a BIP39 word. A generated passphrase uses only BIP39 words, so if yours is one, " +
+                " Word $list isn't on the word list. A generated passphrase uses only words from it, so if yours is one, " +
                     "check that word first."
             } else {
-                " Words $list aren't BIP39 words. A generated passphrase uses only BIP39 words, so if yours is one, " +
-                    "check those first."
+                " Words $list aren't on the word list. A generated passphrase uses only words from it, so if yours is " +
+                    "one, check those first."
             }
         }
     }
@@ -206,11 +207,11 @@ internal fun wrongPasswordText(d: Dialog.WrongPassword): String {
     return intro + if (d.erase) {
         "2. Maybe this backup was written with another password. If you're sure it's the backup you mean to " +
             "erase, you can erase it without checking the password.\n\n" +
-            "3. Not sure? Try the password with seedtag.py on a computer before you erase anything (README, " +
+            "3. Not sure? Try the password with SeedTag on a computer before you erase anything (README, " +
             "*Recovering on a computer*)."
     } else {
         "2. Check that this is the right tag: another tag may have another password.\n\n" +
-            "3. Still no luck? Try seedtag.py on a computer (README, *Recovering on a computer*). If the right " +
+            "3. Still no luck? Try SeedTag on a computer (README, *Recovering on a computer*). If the right " +
             "password fails there too, this tag's data is damaged: restore from another backup of your seed."
     }
 }
@@ -606,7 +607,7 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
             } +
                 "This only changes the advice SeedTag shows: it encrypts, writes and checks the backup the same way at " +
                 "every level and never blocks anything" +
-                (if (level != null && level >= SafetyLevel.Paranoid) ", though it rates a password of BIP39 words as made " +
+                (if (level != null && level >= SafetyLevel.Paranoid) ", though it rates a password of words from the list as made " +
                     "with coins or dice, as this level asks" else "") +
                 ". Warnings about a problem right now always show.",
             style = MaterialTheme.typography.bodySmall,
@@ -647,16 +648,16 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
                 if (level >= SafetyLevel.Careful) "Only a SeedTag you've checked" else "Only the official SeedTag",
                 when {
                     level.has(SafetyStep.ReproduceBuild) ->
-                        "Build it yourself from the release tag, or compare the APK's SHA-256 with the one from the release's " +
-                            "CI build, and check its signing certificate."
+                        "Build it yourself from the release tag, or compare the app file's SHA-256 with the one from the " +
+                            "release's official build, and check its signing certificate."
                     level.has(SafetyStep.CheckCertificate) ->
                         "Install it only from its official release page, and check its signing certificate on a computer."
                     else -> "Install it only from its official release page, never from a link someone sent you."
                 },
                 "A fake SeedTag can look exactly like this one and send your seed to someone, and nothing inside an app " +
-                    "can tell you which one you have. On a computer, apksigner verify --print-certs seedtag.apk must show " +
-                    "the certificate's SHA-256 given in the README (*Signing a release*); the README's *Build integrity* says how " +
-                    "to rebuild the APK or compare it with the CI build. If you didn't, do it before a real backup.",
+                    "can tell you which one you have. On a computer, Android's apksigner tool must show the certificate's " +
+                    "SHA-256 given in the README (*Signing a release*); the README's *Build integrity* says how to rebuild " +
+                    "the app or compare it with the official build. If you didn't, do it before a real backup.",
             ),
         )
         when {

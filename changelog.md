@@ -132,6 +132,11 @@ All notable user-visible changes to SeedTag. The format follows
   NXP one, SeedTag asks first: protecting it may ruin such a tag, and leaving it unprotected (*I understand, leave it
   unprotected*) means anyone could change or erase the backup, which it says before you choose. A tag that can't be
   protected is said to be so. The protection is now part of every safety level (`SAFETY-LEVELS.md`).
+- Plainer words everywhere a beginner reads: no NDEF, NTAG21x, BIP39, checksum, Argon2id, APK or seedtag.py
+  outside the technical details (the tag models to buy, NTAG213, 215 and 216, stay). *Not officially supported*
+  is *This isn't an original chip*; **Protect from writes** is **Protect it against changes**; the computer tool is
+  "SeedTag's computer tool", with its commands under technical details. `tools/check-plain.py` (in `make check`)
+  keeps it that way.
 - **Show technical details** (on the start page, off every time SeedTag starts, never saved): the chip, the data
   format, the tag's write-password settings, sizes in bytes and what went wrong in a failed tap's own terms show only
   with it on, in a quiet *Technical* box or as extra facts. Without it, results say what matters in plain words:

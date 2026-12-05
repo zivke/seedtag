@@ -111,8 +111,8 @@ internal val SeedTagViewModel.typingErasePassword: Boolean
 @Composable
 private fun EraseCheckResult(c: EraseCheck, verified: VerifyResult?) {
     val (tone, title, hint) = when {
-        !c.supported -> Triple(Tone.Caution, "Nothing to erase", "This tag doesn't support NDEF, the only data SeedTag reads or writes.")
-        !c.ndef -> Triple(Tone.Info, "Nothing to erase", "This tag is blank: it has never been formatted, so it holds no NDEF data.")
+        !c.supported -> Triple(Tone.Caution, "Nothing to erase", "SeedTag can't use this kind of tag: it holds no data SeedTag can read or write.")
+        !c.ndef -> Triple(Tone.Info, "Nothing to erase", "This tag is blank: it has never been set up, so it holds no data.")
         !c.writable -> Triple(
             Tone.Caution, "Can't be erased",
             "This tag is read-only. If it was made read-only for good, nothing can rewrite or erase it. To get rid of " +

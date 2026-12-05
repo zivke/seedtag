@@ -116,7 +116,7 @@ private fun TagWorking(step: TagStep, inStages: Boolean = false) {
 }
 
 /**
- * The parts of a job of several taps (Protect from writes: Store, Switch on, Check), one segment each: done ones
+ * The parts of a job of several taps (protecting a tag: Store, Switch on, Check), one segment each: done ones
  * filled and ticked, the current one filled and named in bold, the rest empty. Read as "Step 2 of 3: Switch on".
  */
 @Composable
@@ -307,8 +307,8 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             text = {
                 GuardDialogWindow()
                 Text(
-                    "This tag is set up for NFC data but holds no NDEF message, not even an empty one, so Android can't " +
-                        "read or write it. That happens when another app or a write cut short left it that way. No " +
+                    "This tag is set up for NFC data but holds no data at all, not even an empty message, so Android " +
+                        "can't read or write it. That happens when another app or a write cut short left it that way. No " +
                         "app can read a backup from it as it is.\n\nSeedTag can write an empty message to it (three bytes where its data " +
                         "ends; nothing else changes), then you scan it again. Hold the same tag to the phone.",
                 )
@@ -342,7 +342,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                     add(
                         if (d.dice) {
                             // Paranoid and Maximum (SAFETY-LEVELS.md): BIP39 words only, rated as chosen with coins or dice.
-                            "At this level SeedTag counts a password of BIP39 words as chosen with coins or dice, 11 bits " +
+                            "At this level SeedTag counts a password of words from the list as chosen with coins or dice, 11 bits " +
                                 "a word, as the level asks. If you picked the words yourself, it's far weaker: about 6 bits " +
                                 "a word, because people pick common words and phrases."
                         } else {
@@ -390,7 +390,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                             Guarded.NotEnforcedOn -> "This chip can't be protected. $NOT_ENFORCED_ON"
                             Guarded.NotYet -> "It isn't protected against changes yet. $NOT_YET"
                             null -> "The scan ended before SeedTag could check the copy on a fresh tap and protect it. Open " +
-                                "**Check a tag**, check the copy with your password and tap **Protect from writes**."
+                                "**Check a tag**, check the copy with your password and tap **$PROTECT_BUTTON**."
                         } +
                         when (d.rest) {
                             Rest.Cleared -> ""
@@ -610,16 +610,15 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
         is Dialog.ConfirmLock -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { WarningIcon() },
-            title = { Text(if (d.lookalike) "Not officially supported" else "Make tag read-only?") },
+            title = { Text(if (d.lookalike) NOT_ORIGINAL else "Make tag read-only?") },
             text = {
                 GuardDialogWindow()
                 Text(
                     (if (d.lookalike) {
-                        "This tag is an NTAG21x lookalike: it works like NXP's NTAG21x chips, but NXP didn't make it, and " +
-                            "SeedTag doesn't officially support it. SeedTag writes its lock bits where an NTAG213 has them " +
-                            "and reads them back, so it says if any part didn't take, but it can't foresee how every " +
-                            "lookalike behaves: one could stay partly writable, or stop working. Go on only if losing this " +
-                            "tag wouldn't matter: you have other backups of the seed.\n\n"
+                        "This tag works like an original NXP chip, but someone else made it. SeedTag sets its read-only " +
+                            "bits where an original chip has them and reads them back, so it says if any part didn't take, " +
+                            "but it can't foresee how every such chip behaves: one could stay partly writable, or stop " +
+                            "working. Go on only if losing this tag wouldn't matter: you have other backups of the seed.\n\n"
                     } else "") +
                         (if (d.ntag) {
                             (if (d.protected) "SeedTag first removes the tag's protection against changes, with your password: " +
@@ -645,14 +644,12 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
         Dialog.ConfirmUnprotected -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { WarningIcon() },
-            title = { Text("This isn't an original chip") },
+            title = { Text(NOT_ORIGINAL) },
             text = {
                 GuardDialogWindow()
                 Text(
-                    "This tag works like an original NXP chip, but someone else made it. SeedTag protects every tag it " +
-                        "can against changes, so nobody can change or erase your backup. On a chip like this, it can't be " +
-                        "sure how that goes: protecting it may ruin the tag. Protect it only if you have another copy of " +
-                        "your seed phrase, or use an original tag.\n\nIf you leave it unprotected: $UNPROTECTED_MEANS",
+                    "SeedTag protects every tag it can against changes, so nobody can change or erase your backup. " +
+                        "$NOT_ORIGINAL_RISK\n\nIf you leave it unprotected: $UNPROTECTED_MEANS",
                 )
             },
             confirmButton = { TextButton(onClick = vm::protectAnyway) { Text("Protect it") } },
@@ -675,32 +672,25 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
         is Dialog.ConfirmProtect -> SeedTagDialog(
             onDismissRequest = { vm.dialog = null },
             icon = { if (d.otherMaker) WarningIcon() },
-            title = {
-                Text(
-                    if (d.otherMaker) "Not officially supported" else "Give the tag a write password?",
-                )
-            },
+            title = { Text(if (d.otherMaker) NOT_ORIGINAL else "Protect the tag against changes?") },
             text = {
                 GuardDialogWindow()
-                Text(
-                    marked((if (d.otherMaker) {
-                        "This tag is an NTAG21x lookalike: it works like NXP's NTAG21x chips, but NXP didn't make it, and " +
-                            "SeedTag doesn't officially support it. Setting a write password may destroy the tag. It does " +
-                            "seem to support one: SeedTag found the password settings where an NTAG21x has them. At the " +
-                            "end, SeedTag checks that the tag refuses writes without the password, and switches it off " +
-                            "again if it doesn't, but it can't foresee how every lookalike behaves: one could, for " +
-                            "example, never accept a write again. Go on only if losing this tag wouldn't matter: you " +
-                            "have other backups of the seed.\n\n"
-                    } else "") +
-                        "The tag will refuse every write (rewriting, erasing, making it read-only) without the password. " +
-                        "Reading stays open to any phone, as now. The password is made from your backup's password, so " +
-                        "whoever can decrypt the tag can remove it: SeedTag (**Check a tag**, then **Remove write password**) or " +
-                        "seedtag.py tag-key.\n\nIt takes three taps: hold the tag to the phone, take it away and hold " +
-                        "it again when asked. The write password goes to the tag unencrypted, now and whenever it's " +
-                        "removed, so do this where nobody could be listening in with a radio receiver nearby."),
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        (if (d.otherMaker) "$NOT_ORIGINAL_RISK\n\n" else "") +
+                            "Nobody can then change or erase the tag, or make it read-only, without your password. Reading " +
+                            "stays open to any phone. SeedTag removes the protection by itself when you erase the tag, " +
+                            "write a new backup over it or make it read-only.\n\nIt takes three taps: hold the tag to the " +
+                            "phone, take it away and hold it again when asked.",
+                    )
+                    TechNote(
+                        "A write password (PWD, PACK) from an HMAC of the backup's AES key, so whoever can decrypt the tag " +
+                            "can remove it, in SeedTag or with seedtag.py tag-key. It goes to the tag unencrypted, now and " +
+                            "whenever it's removed: do this where nobody could listen in with a radio receiver nearby.",
+                    )
+                }
             },
-            confirmButton = { TextButton(onClick = vm::confirmProtect) { Text(if (d.otherMaker) "Protect anyway" else "Protect") } },
+            confirmButton = { TextButton(onClick = vm::confirmProtect) { Text("Protect it") } },
             dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text("Cancel") } },
         )
     }
@@ -708,3 +698,10 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
 
 /** The answer that leaves a tag without protection against changes: only once what that means was said. */
 internal const val LEAVE_UNPROTECTED = "I understand, leave it unprotected"
+
+/** The question's title for a chip that isn't NXP's (the technical layer calls it an NTAG21x lookalike). */
+internal const val NOT_ORIGINAL = "This isn't an original chip"
+
+internal const val NOT_ORIGINAL_RISK =
+    "This tag works like an original NXP chip, but someone else made it. SeedTag can't be sure how protecting such a " +
+        "chip goes: it may ruin the tag. Protect it only if you have another copy of your seed phrase, or use an original tag."

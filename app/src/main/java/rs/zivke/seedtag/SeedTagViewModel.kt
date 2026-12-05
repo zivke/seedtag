@@ -177,7 +177,7 @@ const val STRAY_SPACES =
 
 /** Argon2id needs 64 MiB of heap at once; a low-memory phone may not have it. */
 private const val OUT_OF_MEMORY =
-    "There wasn't enough free memory for the key derivation (Argon2id needs 64 MiB). Nothing was written or kept. " +
+    "There wasn't enough free memory: the encryption needs 64 MiB at once. Nothing was written or kept. " +
         "Close other apps and try again."
 /**
  * While secrets are in memory the screen stays on (see [SeedTagViewModel.holdsSecrets]), so the app keeps its
@@ -615,7 +615,7 @@ class SeedTagViewModel : ViewModel() {
         if (oldPassword.isEmpty()) return showError("Enter the password first.")
         val pw = oldPassword.copy()
         runKdf(
-            "Checking the password… (Argon2id takes a few seconds, longer if the password needs a second try)", pw,
+            "Checking the password… (this takes a few seconds, longer if the password needs a second try)", pw,
             current = { tagCheck === check && typingOldPassword },
             wrongPassword = Dialog.WrongPassword(Passphrase.nonWordPositions(pw), erase = false),
             work = {
@@ -768,7 +768,7 @@ class SeedTagViewModel : ViewModel() {
         val snapshot = words.toList()
         val pw = password.copy()
         runKdf(
-            "Encrypting and checking… (Argon2id runs three or four times; this takes a few seconds)", pw,
+            "Encrypting and checking… (this takes a few seconds)", pw,
             work = {
                 // Once per run, before the first seal: a known answer for Argon2id and AES-GCM (board B21).
                 if (!SeedBox.selfTest()) throw SeedTagException.SelfTestFailed()
@@ -981,7 +981,7 @@ class SeedTagViewModel : ViewModel() {
         val pw = erasePassword.copy()
         val session = eraseSession
         runKdf(
-            "Checking the password… (Argon2id takes a few seconds, longer if the password needs a second try)", pw,
+            "Checking the password… (this takes a few seconds, longer if the password needs a second try)", pw,
             current = { session == eraseSession },
             // A protected tag can't be erased without its password: the general advice, not "erase without checking".
             wrongPassword = Dialog.WrongPassword(Passphrase.nonWordPositions(pw), erase = !protected),
@@ -1052,7 +1052,7 @@ class SeedTagViewModel : ViewModel() {
         tagSecret = secret
     }
 
-    /** Verify's "Protect from writes": ask first, with a warning for a chip that isn't NXP's. */
+    /** Verify's [PROTECT_BUTTON]: ask first, with a warning for a chip that isn't NXP's. */
     fun requestProtect() {
         val identity = verifyResult?.tagInfo?.identity
         if (tagSecret == null || flow.lockTarget == null || identity == null) return showError("Verify the tag first.")
@@ -1153,16 +1153,17 @@ class SeedTagViewModel : ViewModel() {
         }
         TagNotice.CantMakeReadOnly -> Dialog.Info(
             "Can't be made read-only",
-            "This tag can't be made read-only from this phone. Android usually only offers it for NFC Forum Type 1 " +
-                "and 2 tags (NTAG, MIFARE Ultralight). Nothing was changed: the backup on it is as it was.",
+            "This tag can't be made read-only from this phone. Nothing was changed: the backup on it is as it was.",
+            detail = "Android offers makeReadOnly() mostly for NFC Forum Type 1 and 2 tags (NTAG, MIFARE Ultralight).",
         )
         is TagNotice.ConfirmOtherMaker -> Dialog.ConfirmProtect(n.chip, otherMaker = true)
         TagNotice.Protected -> Dialog.Info(
-            "Write password on",
-            "The tag now refuses every write without its password, and SeedTag checked that on a fresh tap. Reading it " +
-                "works as before, on any phone, with no password.\n\nThe write password comes from your backup's " +
-                "password, so only someone who knows that can remove it: SeedTag (**Check a tag**, then **Remove write password**) " +
-                "or seedtag.py tag-key. Erasing, rewriting or making the tag read-only all need it removed first.",
+            "Protected against changes",
+            "The tag now refuses every change without your password, and SeedTag checked that on a fresh tap. Reading it " +
+                "works as before, on any phone. SeedTag removes the protection by itself when you erase the tag, write a " +
+                "new backup over it or make it read-only.",
+            detail = "The write password comes from the backup's key: seedtag.py tag-key works it out from the password, and " +
+                "**Remove write password** in **Check a tag** switches it off.",
         )
         is TagNotice.NotEnforced -> Dialog.Info(
             "This chip doesn't enforce a write password",
@@ -1175,12 +1176,12 @@ class SeedTagViewModel : ViewModel() {
         TagNotice.ProtectUnchecked -> Dialog.Info(
             "Write password on, not checked",
             "The write password was switched on, but the scan ended before SeedTag could check that the tag refuses " +
-                "writes without it. Check the tag in **Check a tag** and tap **Protect from writes** again to check it.",
+                "writes without it. Check the tag in **Check a tag** and tap **$PROTECT_BUTTON** again to check it.",
         )
         TagNotice.ConfirmPrepare -> Dialog.ConfirmPrepare
         TagNotice.Prepared -> Dialog.Info(
             "Tag prepared",
-            "It holds an empty NDEF message now, so it can be used. Scan it again.",
+            "It holds an empty message now, so it can be used. Scan it again.",
         )
         TagNotice.Unprotected -> Dialog.Info(
             "Write password removed",
@@ -1214,7 +1215,7 @@ class SeedTagViewModel : ViewModel() {
     private fun decrypt(text: String, reveal: Boolean, differences: List<String>, info: TagInfo?) {
         val pw = readPassword.copy()
         runKdf(
-            "Decrypting… (Argon2id takes a few seconds, longer if the password needs a second try)", pw,
+            "Decrypting… (this takes a few seconds, longer if the password needs a second try)", pw,
             wrongPassword = Dialog.WrongPassword(Passphrase.nonWordPositions(pw), erase = false),
             work = {
                 // A wrong password is retried without extra spaces, then lower-cased. Verify also keeps the

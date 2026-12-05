@@ -117,10 +117,10 @@ internal fun NfcFinder(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings
                                 "This tag",
                                 when {
                                     p.ndef && p.writable == false -> "Read-only – SeedTag can read it but can't write to it."
-                                    p.ndef && p.ndefSize != null -> "NDEF tag, " + capacityText(p.ndefSize, estimated = false)
-                                    p.ndef -> "Can hold NDEF data, so SeedTag can use it."
-                                    p.formatable -> "Blank. Back up checks its size first and formats it when the backup is written."
-                                    else -> "Not an NDEF tag. SeedTag can't use it, but it's fine for finding the spot."
+                                    p.ndef && p.ndefSize != null -> "Works with SeedTag. " + roomText(p.ndefSize) + "."
+                                    p.ndef -> "Works with SeedTag."
+                                    p.formatable -> "Blank. Back up checks its size first and sets it up when the backup is written."
+                                    else -> "SeedTag can't use this kind of tag, but it's fine for finding the spot."
                                 },
                             ),
                         ),
@@ -211,7 +211,7 @@ internal fun AboutPage() {
             Text("SeedTag", style = MaterialTheme.typography.headlineSmall)
             Text("Version ${version ?: "unknown"} · beta", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                marked("SeedTag is free, open-source software. It stores a password-encrypted BIP39 seed phrase on an NFC " +
+                marked("SeedTag is free, open-source software. It stores a password-encrypted seed phrase on an NFC " +
                     "tag and reads it back. **Back up my seed phrase** writes it, **Check a tag** checks it without showing " +
                     "the words, and **Show the seed phrase on a tag** shows them."),
                 style = MaterialTheme.typography.bodyMedium,
@@ -222,7 +222,7 @@ internal fun AboutPage() {
             AboutSection(SPARE_PHONE_TITLE, SPARE_PHONE_SUMMARY + "\n\n" + SPARE_PHONE_DETAILS)
             AboutSection(
                 "Open source",
-                "SeedTag's full source code, including seedtag.py, is public on GitHub, so anyone can check what it " +
+                "SeedTag's full source code, its computer tool included, is public on GitHub, so anyone can check what it " +
                     "does and build it themselves.",
                 "github.com/zivke/seedtag" to REPO_URL,
             )
@@ -242,16 +242,20 @@ internal fun AboutPage() {
             )
             AboutSection(
                 "Encryption",
+                "Your password is turned into a key in a way that makes every guess slow and costly, and that key " +
+                    "encrypts the seed. The format is documented and versioned, and SeedTag's computer tool opens it on " +
+                    "any computer, so your backup doesn't depend on this app.",
+            )
+            TechNote(
                 "Argon2id (64 MiB, 3 passes) turns the password into a key, and AES-256-GCM encrypts the seed's raw " +
-                    "entropy. The format is documented and versioned. seedtag.py, a single-file Python tool, encrypts " +
-                    "and decrypts the same format on any computer, so your backup doesn't depend on this app.",
+                    "entropy (FORMAT.md). The computer tool is seedtag.py, a single Python file.",
             )
             AboutSection(
                 "License",
                 "Free and open source under the GNU General Public License, version 3 or later. You may use, share and " +
                     "modify it, but anything you distribute that's based on it must be released under the same license, " +
-                    "together with its source code. seedtag.py is under the BSD Zero Clause license, so anyone can always use it to " +
-                    "recover a tag. © 2026 zivke.",
+                    "together with its source code. The computer tool is under the BSD Zero Clause license, so anyone can always " +
+                    "use it to recover a tag. © 2026 zivke.",
             )
             OpenSourceLicenses()
             AboutSection(
@@ -279,6 +283,7 @@ private fun OpenSourceLicenses() {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Open-source licences", style = MaterialTheme.typography.titleSmall)
+        // technical: the works' own names, as their licences have them.
         Text(
             "SeedTag includes software and data by others, each under its own licence:\n\n" +
                 "• AndroidX and Jetpack Compose, and five Material Symbols icons (Google); Kotlin, kotlinx.coroutines " +
@@ -292,7 +297,7 @@ private fun OpenSourceLicenses() {
         LicenseText("GNU General Public License, version 3", R.raw.license_gpl_3_0)
         LicenseText("Apache License 2.0", R.raw.license_apache_2_0)
         LicenseText("MIT License: Bouncy Castle", R.raw.license_mit_bouncycastle)
-        LicenseText("MIT License: the BIP39 wordlist", R.raw.license_mit_bip39)
+        LicenseText("MIT License: the BIP39 wordlist", R.raw.license_mit_bip39) // technical: the work's own name
     }
 }
 

@@ -84,10 +84,10 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 else -> "Verified"
             },
             if (differs) {
-                "Decrypted a ${result.wordCount}-word seed with a valid checksum, but it's a different seed from the " +
-                    "backup written in this session."
+                "Your password opens it, and the ${result.wordCount}-word seed phrase on it is complete, but it's a " +
+                    "different seed from the backup written in this session."
             } else {
-                "Decrypted a ${result.wordCount}-word seed with a valid checksum."
+                "Your password opens it, and the ${result.wordCount}-word seed phrase on it is complete."
             },
         )
         // From Careful on, the level has you write the codes down; below it, they're technical.
@@ -137,7 +137,7 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 Tone.Info,
                 "What this means",
                 "The tag reads correctly, and your password decrypts it to a valid ${result.wordCount}-word seed.",
-                "The seed ID is the same for the same seed on any tag, with any password and in seedtag.py. It " +
+                "The seed ID is the same for the same seed on any tag, with any password and in SeedTag on a computer. It " +
                     "isn't secret and doesn't reveal the words. Compare it with the one shown after the backup – if they " +
                     "match, this tag holds that seed. It's SeedTag's own, not the fingerprint a wallet shows.",
             )
@@ -198,7 +198,10 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
     }
 }
 
-internal const val NOT_PROTECTABLE =
+/** Check a tag's button for a tag that isn't protected against changes (written before that was the default, say). */
+internal const val PROTECT_BUTTON = "Protect it against changes"
+
+internal const val NOT_PROTECTABLE = // technical: the Chip fact
     "Not possible: SeedTag can give one only to an NTAG213, NTAG215 or NTAG216, or an NTAG21x lookalike that works like one"
 
 /**
@@ -268,7 +271,7 @@ private fun WritePasswordSection(vm: SeedTagViewModel, info: TagInfo) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (!info.settingsLocked) SecondaryButton("Protect from writes", vm::requestProtect)
+                if (!info.settingsLocked) SecondaryButton(PROTECT_BUTTON, vm::requestProtect)
             }
             Protection.Write -> {
                 Text(

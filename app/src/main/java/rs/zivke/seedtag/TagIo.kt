@@ -1324,7 +1324,7 @@ object TagIo {
             val size = (cc[2].toInt() and 0xFF) * 8
             val data = readDataArea(it, size)
             val at = Type2Tlv.preparePosition(data)
-                ?: return TagResult.Failed("This tag doesn't need it any more: it holds NDEF data, or something SeedTag leaves alone. Nothing was changed.")
+                ?: return TagResult.Failed("This tag doesn't need it any more: it holds data, or something SeedTag leaves alone. Nothing was changed.")
             val wanted = data.copyOf()
             byteArrayOf(0x03, 0x00, 0xFE.toByte()).copyInto(wanted, at)
             // Only the pages the three bytes touch, each read first: the rest of each page stays as it was.
