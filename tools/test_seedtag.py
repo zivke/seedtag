@@ -165,6 +165,30 @@ class SeedBoxV1(unittest.TestCase):
                 self.assertEqual(1, seedtag.main(["decrypt", seedtag._KAT_TEXT]))
             self.assertIn("doesn't give the known answer either", err.getvalue())
 
+    def test_wrong_password_help(self):
+        # Board C38: words not on the list are named by position, and the check code decides text or password.
+        self.assertEqual([3], seedtag.non_word_positions("abandon ability xbility able"))
+        self.assertEqual([], seedtag.non_word_positions("Abandon ability able"))
+        self.assertIsNone(seedtag.non_word_positions("hunter2"))
+        self.assertIsNone(seedtag.non_word_positions("a b c d"))  # mostly not words: not a word password
+        err = io.StringIO()
+        with mock.patch.object(seedtag.getpass, "getpass", return_value="abandon ability xbility able"), \
+                contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(1, seedtag.main(["decrypt", seedtag._KAT_TEXT]))
+        self.assertIn("Word 3 of the password isn't on the word list", err.getvalue())
+        self.assertIn("the text is right and it's the password", err.getvalue())
+        self.assertNotIn("corrupted blob", err.getvalue())
+
+    def test_newer_format_is_said_before_the_password(self):
+        # Board RT-9: nobody types the password for a tag this version can't open.
+        blob = bytes([2]) + bytes(16 + 12 + 16 + 16)
+        err = io.StringIO()
+        with mock.patch.object(seedtag.getpass, "getpass") as asked, \
+                contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(1, seedtag.main(["verify", base64.b64encode(blob).decode()]))
+        asked.assert_not_called()
+        self.assertIn("newer version of SeedTag", err.getvalue())
+
     def test_salt_and_nonce_come_together(self):
         # Board C36: a fixed salt alone would give every seed sealed with that password the same key and nonce.
         with self.assertRaises(ValueError):
@@ -452,6 +476,7 @@ class Robustness(unittest.TestCase):
     def test_unexpected_error_suggests_standard_library_only(self):
         stderr = io.StringIO()
         with mock.patch.object(seedtag, "open_forgiving", side_effect=TypeError("secret")), \
+                mock.patch.object(seedtag, "check_format"), \
                 mock.patch.object(seedtag.getpass, "getpass", return_value="pw"), \
                 contextlib.redirect_stderr(stderr):
             self.assertEqual(1, seedtag.main(["decrypt", "AAAA"]))
@@ -462,6 +487,7 @@ class Robustness(unittest.TestCase):
     def test_decrypt_says_to_close_the_terminal(self):
         stdout, stderr = io.StringIO(), io.StringIO()
         with mock.patch.object(seedtag, "open_forgiving", return_value=(bytes(16), None)), \
+                mock.patch.object(seedtag, "check_format"), \
                 mock.patch.object(seedtag.getpass, "getpass", return_value="pw"), \
                 contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
             self.assertEqual(0, seedtag.main(["decrypt", "AAAA"]))
@@ -617,7 +643,8 @@ class BlobText(unittest.TestCase):
                 mock.patch.object(seedtag.getpass, "getpass", return_value="pw"), \
                 contextlib.redirect_stderr(stderr):
             self.assertEqual(1, seedtag.main(["verify", b64]))
-        self.assertIn("one wrong character gives the same error", stderr.getvalue())
+        # Board C38: the check code just printed tells a typo in the text from a wrong password.
+        self.assertIn("the text is right and it's the password; if it doesn't, the text has a typo", stderr.getvalue())
 
 
 

@@ -874,8 +874,8 @@ It's ciphertext, so that's safe. Spaces and line breaks in it, missing `=` at th
 and an `en` in front (the record's language, which some apps show) are all accepted, by `seedtag.py` and the app
 alike. A backup's text is 84, 88, 92, 100 or 104 characters long (12, 15, 18, 21 or 24 words), counting the `=` at
 the end, and starts with `A`. If you type it in by hand, a missing or extra character, or a wrong first one, gets
-its own message. A wrong character elsewhere can't be told from a wrong password by decrypting: both end in "wrong
-password or corrupted blob". That's what the **tag check code** is for: SeedTag shows it on *Backup done*, under a **Check a tag** result
+its own message. A wrong character elsewhere can't be told from a wrong password by decrypting: both end in "the
+password doesn't open this backup, or the tag's text is damaged". That's what the **tag check code** is for: SeedTag shows it on *Backup done*, under a **Check a tag** result
 and in **Erase a tag**'s scan (no password needed there; from Careful on, or with technical details), as `1a2b-3c4d`, and `decrypt` and `verify` print it before
 they ask for the password. Write it on the tag's label or next to your written password. If the code printed isn't
 the tag's, the text has a typo and no password will open it. It isn't secret: it's worked out from the text, like

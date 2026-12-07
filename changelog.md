@@ -135,6 +135,10 @@ All notable user-visible changes to SeedTag. The format follows
   `seedtag.py` with the `cryptography` package on the runner's Python and the newest one it has, with `-W error`.
 
 ### Changed
+- `seedtag.py` helps with a wrong password: for a password made of words it names those not on the word list by
+  position, as the app does, and it uses the tag check code it just printed to tell a typo in the text from a wrong
+  password, instead of suggesting both. "corrupted blob" is gone. A tag in a newer format is said before the password
+  is asked for, and a memory dump's own fields can't put control characters on the terminal (board C38, RT-9).
 - `seedtag.py encrypt` first checks that the computer's Argon2id and AES-GCM give SeedTag's known answer, as the app
   does, and refuses to encrypt if they don't: a backend that computes something else would make backups no phone
   opens. After a wrong password, `decrypt` and `verify` run the same check and say if the fault may be the

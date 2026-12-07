@@ -555,8 +555,9 @@ def open_blob(blob: bytes, password: str) -> bytes:
     return _open_with_key(blob, password)[0]
 
 
-def _open_with_key(blob: bytes, password: str) -> "tuple[bytes, bytes]":
-    """open_blob, plus the AES key that opened it: (entropy, key)."""
+def check_format(blob: bytes) -> None:
+    """Raises ValueError if [blob] isn't a backup this version can open (a newer format, another format, a length no
+    backup has). Before the password is asked for (board RT-9): an heir shouldn't type it for nothing."""
     if not blob or blob[0] != VERSION:
         if blob and VERSION < blob[0] <= MAX_FUTURE_VERSION:
             raise ValueError(f"this tag was written by a newer version of SeedTag (format {blob[0]}): "
@@ -569,6 +570,11 @@ def _open_with_key(blob: bytes, password: str) -> "tuple[bytes, bytes]":
     if ent_len not in (16, 20, 24, 28, 32):
         raise ValueError(f"the text is {(len(blob) + 2) // 3 * 4} characters long, counting = at the end, "
                          f"which isn't a backup's length: a character is missing or one too many. {_LENGTHS_HINT}")
+
+
+def _open_with_key(blob: bytes, password: str) -> "tuple[bytes, bytes]":
+    """open_blob, plus the AES key that opened it: (entropy, key)."""
+    check_format(blob)
     salt = blob[1:1 + SALT_LEN]
     nonce = blob[1 + SALT_LEN:1 + SALT_LEN + NONCE_LEN]
     ct = blob[1 + SALT_LEN + NONCE_LEN:]
@@ -577,7 +583,7 @@ def _open_with_key(blob: bytes, password: str) -> "tuple[bytes, bytes]":
     try:
         return aesgcm(key).decrypt(nonce, ct, blob[:1]), key
     except InvalidTag:
-        raise WrongPassword("wrong password or corrupted blob") from None
+        raise WrongPassword("the password doesn't open this backup, or the tag's text is damaged") from None
     except Exception as e:
         if aesgcm is AesGcmBuiltin:
             raise
@@ -587,7 +593,7 @@ def _open_with_key(blob: bytes, password: str) -> "tuple[bytes, bytes]":
     try:
         return AesGcmBuiltin(key).decrypt(nonce, ct, blob[:1]), key
     except InvalidTagBuiltin:
-        raise WrongPassword("wrong password or corrupted blob") from None
+        raise WrongPassword("the password doesn't open this backup, or the tag's text is damaged") from None
 
 
 FIXES = {"Spaces": "extra spaces", "Case": "capital letters", "SpacesAndCase": "extra spaces and capital letters"}
@@ -657,6 +663,17 @@ def app_cant_type(password: str) -> "tuple[int, int]":
     composed again, so "é" typed as e + accent counts as the app's é key, and "ﬁ" as f and i."""
     typed = unicodedata.normalize("NFC", unicodedata.normalize("NFKD", password))
     return sum(1 for c in typed if c not in APP_KEYBOARD), len(typed)
+
+
+def non_word_positions(password: str) -> "list[int] | None":
+    """For a password made of words (three or more, at least half of them from the word list): the positions,
+    from 1, of those that aren't on the list, any case, most likely typos. None for any other password. Same rule
+    as Passphrase.nonWordPositions in the app (board C38)."""
+    words = password.split()
+    if len(words) < 3:
+        return None
+    bad = [i + 1 for i, w in enumerate(words) if w.lower() not in _INDEX]
+    return bad if len(bad) * 2 <= len(words) else None
 
 
 # The known answer (board C33), as SeedBox.selfTest in the app: test data, not a secret ("hunter2", entropy 7f x16),
@@ -1020,7 +1037,8 @@ def parse_dump(text: str) -> "tuple[dict, dict]":
                 raise ValueError(f"{key} isn't 4 bytes of hex: {value!r}")
             pages[int(key[5:])] = page
         else:
-            fields[key] = value
+            # Printed in messages: no control characters from a crafted file reach the terminal (board RT-9).
+            fields[key] = "".join(c if c.isprintable() else "?" for c in value)
     if fields.get("Filetype") != "Flipper NFC device" or not pages:
         raise ValueError("this isn't a memory dump: a Flipper .nfc file (NFC Tools and the Flipper Zero export "
                          "one), or the text NFC Tools saves from Read memory.")
@@ -1366,6 +1384,7 @@ def main(argv):
     builtin_only = builtin
     if cmd == "check":
         return _check(rest)
+    password = ""
     try:
         if cmd == "encrypt":
             words = normalize_words(getpass.getpass("Mnemonic (hidden): "))
@@ -1416,6 +1435,7 @@ def main(argv):
                 # Before the password too (board B8): a code other than the tag's means a typo in the text.
                 print(f"tag check code: {check_code(blob)} (SeedTag shows the same for this tag; if it doesn't match, "
                       "the text has a typo and no password will open it)", file=sys.stderr)
+            check_format(blob)  # a newer or unknown format: said before the password is typed for nothing
             password = getpass.getpass("Password: ")
             if cmd in ("tag-key", "verify"):
                 entropy, fix, key = _open_forgiving_key(blob, password)
@@ -1480,8 +1500,13 @@ def main(argv):
                 print("This computer's Argon2id or AES-GCM doesn't give the known answer either, so the fault may be "
                       "here, not in the password: run it again with --builtin, or on another computer.", file=sys.stderr)
             else:
-                print("If you typed the tag's text in, check it as well: one wrong character gives the same "
-                      "error as a wrong password.", file=sys.stderr)
+                bad = non_word_positions(password)
+                if bad:
+                    which = " and ".join(str(p) for p in bad)
+                    print(f"Word{'s' if len(bad) > 1 else ''} {which} of the password {'aren' if len(bad) > 1 else 'isn'}'t "
+                          "on the word list: compare it with the written copy first.", file=sys.stderr)
+                print("If the tag check code printed above matches the one on the tag's label or the heir sheet, the "
+                      "text is right and it's the password; if it doesn't, the text has a typo.", file=sys.stderr)
         return 1
     except Exception as e:
         # Only the type: the message could echo input. Most likely a broken or changed package.
