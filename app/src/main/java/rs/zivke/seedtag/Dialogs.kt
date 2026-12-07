@@ -263,7 +263,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             text = {
                 GuardDialogWindow()
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(marked(d.message))
+                    Text(marked(d.message + differsLine(d.differences)))
                     d.detail?.let { TechNote(it) }
                 }
             },
@@ -275,7 +275,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             title = { Text("This password doesn't open the tag") },
             text = {
                 GuardDialogWindow()
-                Text(marked(wrongPasswordText(d, vm.adviceLevel)))
+                Text(marked(wrongPasswordText(d, vm.adviceLevel) + differsLine(d.differences)))
             },
             confirmButton = { TextButton(onClick = { vm.dialog = null }) { Text("OK") } },
         )

@@ -88,6 +88,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import rs.zivke.seedtag.core.Marks
+import rs.zivke.seedtag.core.NdefText
 import rs.zivke.seedtag.core.SafetyLevel
 import rs.zivke.seedtag.core.SafetyStep
 
@@ -171,7 +172,17 @@ internal fun marked(text: String): AnnotatedString = buildAnnotatedString {
 /** The tag's message isn't exactly what SeedTag writes: what's different, when that's fine, and when it isn't. */
 @Composable
 internal fun TagDiffersNotice(differences: List<String>) {
-    val list = if (differences.size == 1) differences[0] else differences.dropLast(1).joinToString(", ") + " and " + differences.last()
+    val list = NdefText.listed(differences)
+    // Board C6: a link or an app on the tag isn't something another app does by accident.
+    if (NdefText.OPENS_SOMETHING in differences) {
+        return Notice(
+            Tone.Caution,
+            "Someone changed this tag",
+            "Besides the backup, it has $list. SeedTag never writes one. Don't open what it opens, and don't use " +
+                "this tag any more: write the backup to a new tag with a SeedTag you trust, then destroy this one. If " +
+                "you didn't add it yourself, whoever did may also have read the tag.",
+        )
+    }
     Notice(
         Tone.Caution,
         "This tag isn't exactly as SeedTag writes it",
@@ -181,6 +192,18 @@ internal fun TagDiffersNotice(differences: List<String>) {
             "wasn't a genuine SeedTag, and it may have hidden your seed on the tag for someone who reads it later. " +
             "Then treat the seed as exposed: move your funds to a new seed, and back that up with a SeedTag you trust.",
     )
+}
+
+/**
+ * For a dialog about a tag that didn't open (wrong password, newer format, damaged): how it differs from what SeedTag
+ * writes, so a tampered tag isn't only seen after a successful decrypt (board C6). Empty if it doesn't differ.
+ */
+internal fun differsLine(differences: List<String>): String = when {
+    differences.isEmpty() -> ""
+    NdefText.OPENS_SOMETHING in differences -> "\n\nThis tag also has ${NdefText.listed(differences)}. SeedTag never " +
+        "writes one: someone changed this tag. Don't open what it opens, and don't trust it."
+    else -> "\n\nThis tag also isn't exactly as SeedTag writes it: it has ${NdefText.listed(differences)}. If nobody " +
+        "changed it with another app, don't trust it."
 }
 
 /** What to check when a password doesn't open a tag, most likely cause first. */

@@ -263,6 +263,11 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- A tag that carries a link, an app or a store record next to the backup (which any phone touching it would open) now
+  gets its own red *Someone changed this tag*, not the general note. How a tag differs from what SeedTag writes is also
+  said when it doesn't open (wrong password, newer format, damaged), and the newer-format message says the tag may
+  have been changed. *Make tag read-only* and *Protect it against changes* refuse a tag that holds anything besides the
+  backup, which they would otherwise make permanent. The heir sheet mentions it too (board C6).
 - The protection against changes no longer claims that nobody can make the tag read-only without your password:
   someone holding it can still freeze its first pages for good, so it can't be erased (the backup stays readable).
   The README and the protection question say so (board C17; a protection that covers this follows once it's been

@@ -6,6 +6,17 @@ package rs.zivke.seedtag.core
 /** NFC Forum Text RTD payload parsing (encoding is done by android.nfc.NdefRecord.createTextRecord). */
 object NdefText {
     /** Returns the text of a Text record payload: status byte | lang code | text. */
+    /**
+     * A difference ([differences] and the app's own) that means someone changed the tag (board C6): a record that
+     * makes any phone touching the tag open a website, an app or a store (a URI, Smart Poster, Android Application
+     * Record or MIME record). SeedTag never writes one, and the app warns about it on its own.
+     */
+    const val OPENS_SOMETHING = "a record that opens a website, an app or a store on any phone that touches it"
+
+    /** As "This tag has [list]": "a, b and c". */
+    fun listed(differences: List<String>): String =
+        if (differences.size == 1) differences[0] else differences.dropLast(1).joinToString(", ") + " and " + differences.last()
+
     fun decodePayload(payload: ByteArray): String {
         if (payload.isEmpty()) throw SeedTagException.Malformed("empty text record")
         val status = payload[0].toInt() and 0xFF

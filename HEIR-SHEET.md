@@ -81,6 +81,8 @@ is one, and move the funds to a wallet of your own. Write nothing of this into a
 - No support person, exchange, lawyer or "recovery service" ever needs the words or the password. Anyone who asks
   for them wants the funds.
 - If several tags are listed, they all hold the same seed: one is enough.
+- If touching a tag makes a phone open a website, an app or a store, someone changed that tag: don't open it, and
+  use another tag if there is one.
 - If the password doesn't work, check every character (capitals, spaces) against the written copy, and try the
   other copy. Nothing can open a tag without its password.
 

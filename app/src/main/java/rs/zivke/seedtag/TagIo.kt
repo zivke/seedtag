@@ -799,14 +799,24 @@ object TagIo {
 
     private fun differences(msg: NdefMessage, text: String): List<String> {
         val out = mutableListOf<String>()
-        if (msg.records.size > 1) out += "other records besides the backup"
         val record = msg.records.first { it.tnf == NdefRecord.TNF_WELL_KNOWN && it.type.contentEquals(NdefRecord.RTD_TEXT) }
+        val others = msg.records.filter { it !== record }
+        // Board C6: what makes any phone open something when it touches the tag, said on its own.
+        if (others.any(::opensSomething)) out += NdefText.OPENS_SOMETHING
+        else if (others.isNotEmpty()) out += "other records besides the backup"
         if (record.id.isNotEmpty()) out += "an ID on the backup's record"
         out += NdefText.differences(record.payload)
         if (out.isEmpty() && !msg.toByteArray().contentEquals(messageFor(text).toByteArray())) {
             out += "a record laid out differently"
         }
         return out
+    }
+
+    /** A link, a Smart Poster, an Android Application Record or a MIME record: Android acts on any of them. */
+    private fun opensSomething(r: NdefRecord): Boolean = when (r.tnf) {
+        NdefRecord.TNF_ABSOLUTE_URI, NdefRecord.TNF_MIME_MEDIA, NdefRecord.TNF_EXTERNAL_TYPE -> true
+        NdefRecord.TNF_WELL_KNOWN -> r.type.contentEquals(NdefRecord.RTD_URI) || r.type.contentEquals(NdefRecord.RTD_SMART_POSTER)
+        else -> false
     }
 
     private fun lock(tag: Tag, req: TagRequest.Lock, report: (TagStep) -> Unit): TagResult {
@@ -818,6 +828,8 @@ object TagIo {
             if (firstText(msg) != req.expected) {
                 return TagResult.Failed("This isn't the tag you last wrote or checked. Nothing was changed.")
             }
+            // Board C6: whatever else is on the tag would stay there for good.
+            if (!msg.toByteArray().contentEquals(messageFor(req.expected).toByteArray())) return TagResult.Failed(MORE_THAN_BACKUP)
             // An NTAG21x, or a lookalike with its layout: SeedTag writes the lock itself and reads it back.
             Type2Raw.of(tag)?.let { raw ->
                 it.close()
@@ -953,14 +965,21 @@ object TagIo {
      * The first part of every Protect and Unprotect tap: the tag holds exactly [expected] (an NDEF read,
      * which a write password never blocks). Null if it does; the NDEF connection is closed either way.
      */
-    private fun notHolding(tag: Tag, expected: String): TagResult? {
+    private fun notHolding(tag: Tag, expected: String, exact: Boolean = false): TagResult? {
         val ndef = Ndef.get(tag) ?: return TagResult.Failed(NOT_READ)
         ndef.use {
             it.connect()
             val msg = readMessage(it) ?: return TagResult.Failed(NOT_READ)
-            return if (firstText(msg) != expected) TagResult.Failed(NOT_THIS_TAG) else null
+            if (firstText(msg) != expected) return TagResult.Failed(NOT_THIS_TAG)
+            // Board C6: protecting a tag that holds more than the backup would protect that too.
+            if (exact && !msg.toByteArray().contentEquals(messageFor(expected).toByteArray())) return TagResult.Failed(MORE_THAN_BACKUP)
+            return null
         }
     }
+
+    private const val MORE_THAN_BACKUP =
+        "This tag holds something besides the backup, exactly as SeedTag writes it, and SeedTag won't make that " +
+            "permanent. Write the backup to a new tag instead. Nothing was changed."
 
     /**
      * Before a content check: the chip's UID or NFC counter mirror switched off, if it's on (board C2). A torn CFG0
@@ -1003,7 +1022,7 @@ object TagIo {
         try {
             if (pwd.all { it == 0.toByte() } && pack.all { it == 0.toByte() }) return TagResult.Failed(CLEARED)
             mirrorOff(tag, pwd, pack)?.let { return it }
-            notHolding(tag, req.expected)?.let { return it }
+            notHolding(tag, req.expected, exact = true)?.let { return it }
             raw.use { r ->
                 r.connect()
                 // Writes follow: no GET_VERSION here. Verify identified the chip just before.

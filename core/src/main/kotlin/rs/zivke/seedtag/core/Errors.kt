@@ -23,7 +23,8 @@ sealed class SeedTagException(message: String, val detail: String? = null) : Exc
 
     class UnsupportedVersion(version: Int) : SeedTagException(
         if (version in SeedBox.VERSION + 1..SeedBox.MAX_FUTURE_VERSION) {
-            "This tag was written by a newer version of SeedTag. Update the app, or use the current SeedTag computer tool."
+            "This tag was written by a newer version of SeedTag. Update the app, or use the current SeedTag computer tool. " +
+                "If you've never used a newer SeedTag, someone may have changed this tag: don't trust it."
         } else {
             "The tag data isn't a SeedTag backup."
         },

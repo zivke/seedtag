@@ -55,4 +55,11 @@ class NdefTextTest {
         // Status byte only, no language and no text: an empty text.
         assertEquals("", NdefText.decodePayload(byteArrayOf(0x00)))
     }
+
+    @Test
+    fun listedJoinsDifferences() {
+        assertEquals("a", NdefText.listed(listOf("a")))
+        assertEquals("a and b", NdefText.listed(listOf("a", "b")))
+        assertEquals("a, b and c", NdefText.listed(listOf("a", "b", "c")))
+    }
 }

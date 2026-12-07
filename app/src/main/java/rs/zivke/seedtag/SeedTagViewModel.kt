@@ -101,13 +101,14 @@ data class VerifyResult(
 enum class SettingsPage { Nfc, Accessibility, Developer }
 
 sealed interface Dialog {
-    data class Error(val message: String, val detail: String? = null) : Dialog
+    /** [differences]: how the tag that failed to open differs from what SeedTag writes (board C6). */
+    data class Error(val message: String, val detail: String? = null, val differences: List<String> = emptyList()) : Dialog
     /**
      * The password didn't open the tag, even with spaces collapsed and lower-cased. [nonWords]: the
      * positions of words that aren't BIP39 words, if it looks like a word passphrase
      * ([Passphrase.nonWordPositions]); [erase]: on the Erase tab.
      */
-    data class WrongPassword(val nonWords: List<Int>?, val erase: Boolean) : Dialog
+    data class WrongPassword(val nonWords: List<Int>?, val erase: Boolean, val differences: List<String> = emptyList()) : Dialog
     /** [detail]: the technical side, shown only with technical details on. */
     data class Info(val title: String, val message: String, val detail: String? = null) : Dialog
     data class ConfirmOverwrite(val looksLikeSeedTag: Boolean) : Dialog
@@ -887,6 +888,8 @@ class SeedTagViewModel : ViewModel() {
         pw: CharArray,
         current: () -> Boolean = { true },
         wrongPassword: Dialog.WrongPassword? = null,
+        /** How the tag being opened differs from what SeedTag writes, for the dialog if it doesn't open (board C6). */
+        differences: List<String> = emptyList(),
         work: () -> T,
         /** The result came after a wipe or a newer step, so [done] isn't called: zero what it holds. */
         dropped: (T) -> Unit = {},
@@ -908,7 +911,10 @@ class SeedTagViewModel : ViewModel() {
             } catch (e: SeedTagException.WrongPassword) {
                 if (!stale()) dialog = wrongPassword ?: Dialog.Error(e.message ?: "Wrong password.")
             } catch (e: SeedTagException) {
-                if (!stale()) showError(e.message ?: "Something went wrong. Nothing was written to a tag. Try again.", e.detail)
+                if (!stale()) {
+                    dialog = Dialog.Error(e.message ?: "Something went wrong. Nothing was written to a tag. Try again.", e.detail, differences)
+                    _haptics.tryEmit(Haptic.Failure)
+                }
             } catch (e: OutOfMemoryError) {
                 if (!stale()) showError(OUT_OF_MEMORY)
             } catch (e: Exception) {
@@ -1249,7 +1255,8 @@ class SeedTagViewModel : ViewModel() {
         val pw = readPassword.copy()
         runKdf(
             "Decrypting… (this takes a few seconds, longer if the password needs a second try)", pw,
-            wrongPassword = Dialog.WrongPassword(Passphrase.nonWordPositions(pw), erase = false),
+            wrongPassword = Dialog.WrongPassword(Passphrase.nonWordPositions(pw), erase = false, differences),
+            differences = differences,
             work = {
                 // A wrong password is retried without extra spaces, then lower-cased. Verify also keeps the
                 // tag's write-password secret, for Protect / Remove write password.
