@@ -7,6 +7,12 @@ All notable user-visible changes to SeedTag. The format follows
 ## [Unreleased]
 
 ### Added
+- `FORMAT.md` walks through one backup step by step in hex (the password after NFKD, both Argon2id outputs, the key,
+  nonce, ciphertext and tag, the NDEF bytes, the seed ID and the tag secret), says how entropy becomes words, gives
+  the wordlist's SHA-256 and what NFKD needs of a Unicode version, and lists the standards it builds on. The new
+  `intermediate-vectors.tsv` holds every step for each word count, checked by both test suites, so a decoder
+  written decades from now can find exactly where it goes wrong (board C35). `FORMAT.md` also notes, for a v2,
+  that copies of one seed under different passwords share a salt (board C34).
 - **A start page** instead of the tabs. SeedTag opens on what it does, its two promises (no internet: it can't go
   online at all; nothing saved), whether airplane mode is on and why that matters (malware could send out the seed
   phrase or password the moment it's typed; NFC keeps working), and *What do you want to do?*: **Back up my seed

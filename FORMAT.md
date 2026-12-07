@@ -128,6 +128,9 @@ Points raised by the expert review (board finding B22), to settle when a v2 is d
 - Derive salt and nonce from the secrets instead of drawing them at random, so that a checker can tell they
   hide nothing (board finding B5, `reports/2026-11-18-salt-nonce-channel.md`). Done as a rule for writing v1
   (section 2); a v2 keeps it.
+- Work the salt out from the seed *and* the password (board finding C34). Today it comes from the seed alone, so
+  two copies of one seed under different passwords share it: anyone holding both sees, without a password, that
+  they hold the same seed, and one Argon2id guess tests a password against both.
 
 ## 5. Test vectors
 
@@ -153,6 +156,11 @@ them.
   (hex), then the character. Not part of the format: a password may hold any character, but one with a character
   outside this list, or longer than 128 characters, can't be typed in the app, so its backup opens only with
   `seedtag.py`, whose `encrypt` warns about it.
+- **`intermediate-vectors.tsv`**: every step of section 2, for the rows of `derived-vectors.tsv`, in this order:
+  password (hex), the password after NFKD in UTF-8 (hex), entropy (hex), the words (space-separated), the full
+  32-byte Argon2id output for the salt, the key, the full 32-byte HMAC output for the nonce, ciphertext and GCM
+  tag, the blob, the tag's text, the NDEF message (section 1), the seed ID, and the tag's 32-byte secret
+  (section 6), all hex. Section 7 walks through its third row.
 - `bip39-vectors.tsv` (entropy, words) is Trezor's BIP39 reference set, from python-mnemonic (MIT), not part of
   this license.
 
@@ -190,6 +198,68 @@ A tag has it on when AUTH0 is at or below its last page. To remove it: `PWD_AUTH
 possibly one more page after PACK, NTAG-only settings bytes read as `00`) read PACK back as stored; SeedTag then
 writes `00 00 00 00` to it once AUTH0 is `FF`, if it's this backup's. SeedTag doesn't set the Ultralight C key
 yet.
+
+## 7. A worked example
+
+The third row of `intermediate-vectors.tsv`, step by step. A decoder that reproduces every line is right.
+
+```
+password            "pässwörd ☃"            70 c3a4 73 73 77 c3b6 72 64 20 e29883   (UTF-8 as typed)
+after NFKD          ä → a + U+0308, ö → o + U+0308; ☃ unchanged
+                    7061cc887373776fcc88726420e29883
+entropy             ffffffffffffffffffffffffffffffffffffffffffffffff   (24 bytes: 18 words)
+words               zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo when
+
+Argon2id(entropy, "seedtag-v1-salt")
+                    0b6ac1e7608c403a89cd1c2315ea24c7fd2afedc8c226abeb0147f5930466921
+salt                0b6ac1e7608c403a89cd1c2315ea24c7   (its first 16 bytes)
+key = Argon2id(NFKD password, salt)
+                    af0eacf22643cff5b63f1a1e6109cefb900af22c2ce10a9287fc1f28e70c733b
+HMAC-SHA256(key, "seedtag-v1-nonce")
+                    977a9fffd61409c8ef6efcc5f7ef5c104b796b88cd6391a4364ad0f6f2e89624
+nonce               977a9fffd61409c8ef6efcc5   (its first 12 bytes)
+AES-256-GCM(key, nonce, entropy, AAD 01)
+  ciphertext        57f3bc14a93a87376735923b464a9fc528b0ac95a87f3752
+  GCM tag           93bbf2b3480d4c7ce39cd3b9780b6aa9
+
+blob                01 | salt | nonce | ciphertext | GCM tag   (77 bytes)
+text                AQtqwedgjEA6ic0cIxXqJMeXep//1hQJyO9u/MVX87wUqTqHN2c1kjtGSp/FKLCslah/N1KTu/KzSA1MfOOc07l4C2qp
+NDEF message        d1 01 5f 54 02 656e 4151747177…   (D1, type length 1, payload 95 = 3 + 92, "T", 02 "en", text)
+seed ID             ac8f7e7d   (SHA-256("seedtag-fp" ‖ entropy), first 4 bytes)
+tag secret          8c2c51fe5d84b61bb94121614d77ed51069e09c82879ab736f4f42d7011ea85a   (section 6)
+  NTAG PWD, PACK    069e09c8, 2879
+```
+
+Opening goes the other way: Base64-decode the text, check the first byte is `01`, take the salt (bytes 1–16) and
+nonce (17–28), derive the key from the NFKD password and that salt, and decrypt the rest with AAD `01`. A wrong
+password, or any changed byte, fails the GCM tag.
+
+**From entropy to words (BIP39).** Append the first *n*/32 bits of SHA-256(entropy) to its *n* bits (*n* = 128,
+160, 192, 224 or 256), split the result into 11-bit groups from the most significant bit, and look each one up,
+from 0, in the English wordlist. Back from words: the groups give entropy and checksum, and the checksum must
+match. SeedTag's list is BIP39's official English list: 2048 words, one per line, each line ending in LF, SHA-256
+`2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda`. Only the entropy is stored; the words are
+for people.
+
+**NFKD and Unicode versions.** Unicode's normalization stability policy keeps the NFKD of every assigned
+character the same in every later version, so any NFKD implementation gives the same bytes for a password whose
+characters it knows. A character assigned after its Unicode version may be passed through unchanged: use a
+library at least as new as the writer's. The vectors were made with Unicode 15.0 (Python 3.12).
+
+## 8. Standards
+
+| What | Where it's defined |
+|---|---|
+| Argon2id, version 13h | RFC 9106 |
+| AES | FIPS 197 |
+| GCM, 96-bit nonce, 128-bit tag | NIST SP 800-38D |
+| HMAC, SHA-256 | RFC 2104 (FIPS 198-1), FIPS 180-4 |
+| Base64, standard alphabet | RFC 4648, section 4 |
+| NFKD | Unicode Standard Annex #15 |
+| UTF-8 | RFC 3629 |
+| Text record, NDEF message | NFC Forum Text RTD 1.0, NDEF 1.0 |
+| Type 2 tag (TLVs, capability container) | NFC Forum Type 2 Tag specification; NXP NTAG213/215/216 datasheet |
+| Words | BIP39 (bitcoin/bips, `bip-0039.mediawiki`) |
 
 ## License
 

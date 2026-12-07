@@ -135,6 +135,29 @@ class SeedBoxV1(unittest.TestCase):
         self.assertEqual(blob[1:17], other[1:17])
         self.assertNotEqual(blob[17:29], other[17:29])
 
+    def test_intermediate_values(self):
+        """Board C35: every step of FORMAT.md section 2 for a decoder written from scratch, the same file the app's
+        IntermediateVectorsTest reads."""
+        import hmac
+        import unicodedata
+        inter = rows("intermediate-vectors.tsv")
+        self.assertEqual(rows("derived-vectors.tsv"), [[r[0], r[2], r[9]] for r in inter])
+        for (pw_hex, nfkd, ent_hex, words, salt_out, key, nonce_out, ct, blob, text, message, seed_id,
+             secret) in inter:
+            pw, ent = bytes.fromhex(pw_hex).decode(), bytes.fromhex(ent_hex)
+            self.assertEqual(nfkd, unicodedata.normalize("NFKD", pw).encode("utf-8").hex())
+            self.assertEqual(words, " ".join(seedtag.entropy_to_words(ent)))
+            self.assertEqual(salt_out, seedtag._argon2(ent, b"seedtag-v1-salt").hex())
+            k = seedtag.derive_key(pw, bytes.fromhex(salt_out)[:16])
+            self.assertEqual(key, k.hex())
+            self.assertEqual(nonce_out, hmac.new(k, b"seedtag-v1-nonce", hashlib.sha256).hexdigest())
+            self.assertEqual(blob, ("01" + salt_out[:32] + nonce_out[:24] + ct))
+            self.assertEqual(blob, seedtag.seal(ent, pw).hex())
+            self.assertEqual(text, base64.b64encode(bytes.fromhex(blob)).decode())
+            self.assertEqual(message, seedtag.seedtag_message(text).hex())
+            self.assertEqual(seed_id, seedtag.fingerprint(ent))
+            self.assertEqual(secret, seedtag.tag_secret(k).hex())
+
     def test_derived_salt_and_nonce_match_app(self):
         derived = rows("derived-vectors.tsv")
         self.assertEqual(5, len(derived))
