@@ -191,18 +191,7 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    // Basic and Careful keep the protection against changes instead (board C42; SAFETY-LEVELS.md).
-                    val level = vm.adviceLevel
-                    if (protection != Protection.ReadWrite && level != null && !level.has(SafetyStep.MakeReadOnly) && !LocalTechnical.current) {
-                        Text(
-                            marked(
-                                "At your safety level, the protection against changes does this job and can still be undone. " +
-                                    "From *Paranoid* up, or with **Show technical details** on, the button is here.",
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    } else if (protection != Protection.ReadWrite) LockButton(vm)
+                    if (protection != Protection.ReadWrite) LockButton(vm)
                     else Text(
                         "Another app set a password on this tag for reading too, so SeedTag can't make it read-only.",
                         style = MaterialTheme.typography.bodyMedium,

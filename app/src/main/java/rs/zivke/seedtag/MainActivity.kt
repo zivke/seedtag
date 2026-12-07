@@ -294,9 +294,12 @@ class MainActivity : ComponentActivity() {
         }
         radios.value = Radios(
             airplane = global(Settings.Global.AIRPLANE_MODE_ON) != 0,
-            // 1 on, 2 on although airplane mode is on; 3 is off because of airplane mode (AOSP WifiSettingsStore).
+            // AOSP WifiSettingsStore: 0 off, 1 on, 2 on although airplane mode is on (turned on in it, or kept on
+            // by Android 13+'s airplane-mode memory), 3 off because airplane mode switched it off.
             wifi = global(Settings.Global.WIFI_ON) in 1..2,
-            // 1 on; 2 means it was on until airplane mode switched it off (AOSP BluetoothManagerService), so off now.
+            // AOSP BluetoothManagerService: 0 off (disable), 1 on (every enable writes it, in airplane mode too),
+            // 2 off because airplane mode switched it off (handleAirplaneModeChanged gets ModeListener's isOnOverrode,
+            // true only when airplane mode actually turns Bluetooth off; when Android 13+ keeps it on, the value stays 1).
             bluetooth = global(Settings.Global.BLUETOOTH_ON) == 1,
         )
         // Readable without a permission, like airplane mode. "adb_wifi_enabled" (Android 11+) has no

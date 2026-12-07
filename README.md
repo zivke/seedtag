@@ -534,8 +534,7 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
    It reads the protection as the chip has it: only SeedTag's own settings count, and anything else (a protection
    cut short, or another app's password on the tag's settings alone) shows as *Only partly*. **Test the protection**
    proves, in two scans, that it's your password and that the tag refuses changes without it, and puts a half-on
-   protection right. It also has **Make tag read-only** (step 5): from the *Paranoid* level up, or with **Show
-   technical details** on; at Basic and Careful the protection against changes does that job and can be undone.
+   protection right. It also has **Make tag read-only** (step 5).
    If the password is wrong, the app tries it again without extra spaces, then in lower case, and tells you if that
    worked, so you can correct your written copy. If it still doesn't open the tag, the app says what to check, in
    order: compare the password with your copy (**Show**); whether it's the right tag; then SeedTag on a computer,
