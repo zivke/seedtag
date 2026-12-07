@@ -566,7 +566,9 @@ private fun PasswordStep(vm: SeedTagViewModel) {
                 "strongly recommended. ") +
                 "Write it down twice, label it \"SeedTag password\" and keep the copies and the tag in different places" +
                 (if (vm.adviceLevel?.has(SafetyStep.CopiesApart) == true) " (at this level, each copy in its own place)" else "") +
-                ". There's no reset and no recovery: keep the copies safe, and keep another backup of the seed itself.",
+                ". There's no reset and no recovery: keep the copies safe, and keep another backup of the seed itself. If " +
+                "the copies go missing, treat them as found by someone: move the funds to a new seed, and destroy the old " +
+                "tags, which nothing can erase without the password.",
         )
         // Paranoid and Maximum (SAFETY-LEVELS.md): a passphrase no app had a hand in.
         if (vm.adviceLevel?.has(SafetyStep.OwnPassphrase) == true && !vm.generatedPassphrase) {

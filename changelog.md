@@ -252,6 +252,9 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- If every written copy of the password goes missing, the README's loss table and *This password is the only key* now
+  say to treat them as found (move the funds) and to destroy the old tags, which can't be erased without the password
+  (board C14).
 - The start page, the README and the heir sheet say that SeedTag never opens by itself when a tag touches the phone:
   any installed app may ask to open for a tag's text, so an app that opens by itself isn't SeedTag, and the password
   must never go into it (board C7).
