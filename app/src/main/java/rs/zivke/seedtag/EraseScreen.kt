@@ -95,7 +95,7 @@ internal fun EraseScreen(vm: SeedTagViewModel) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            else -> ScrollToResult { EraseCheckResult(c, verified) }
+            else -> ScrollToResult { EraseCheckResult(vm, c, verified) }
         }
     }
 }
@@ -108,7 +108,7 @@ internal val SeedTagViewModel.typingErasePassword: Boolean
     }
 
 @Composable
-private fun EraseCheckResult(c: EraseCheck, verified: VerifyResult?) {
+private fun EraseCheckResult(vm: SeedTagViewModel, c: EraseCheck, verified: VerifyResult?) {
     val (tone, title, hint) = when {
         !c.supported -> Triple(Tone.Caution, "Nothing to erase", "SeedTag can't use this kind of tag: it holds no data SeedTag can read or write.")
         !c.ndef -> Triple(Tone.Info, "Nothing to erase", "This tag is blank: it has never been set up, so it holds no data.")
@@ -161,6 +161,8 @@ private fun EraseCheckResult(c: EraseCheck, verified: VerifyResult?) {
             "It holds no data. Erasing it anyway clears anything left over from before.",
         )
     }
+    // Below Careful, the codes are technical like everywhere else (board C10).
+    val codes = !idsShown(vm)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Notice(tone, title, hint)
         if (c.ndef) {
@@ -177,9 +179,11 @@ private fun EraseCheckResult(c: EraseCheck, verified: VerifyResult?) {
                         },
                     )
                     // No password needed: a quick check that the tag still reads, unchanged (board B8, I13).
-                    if (c.content == TagContent.Backup) c.text?.let(SeedBox::checkCodeOf)?.let { add(Fact("Tag check code", it, mono = true)) }
+                    if (c.content == TagContent.Backup) {
+                        c.text?.let(SeedBox::checkCodeOf)?.let { add(Fact("Tag check code", it, mono = true, technical = codes)) }
+                    }
                     verified?.let { v ->
-                        add(Fact("Seed ID", v.fingerprint, mono = true))
+                        add(Fact("Seed ID", v.fingerprint, mono = true, technical = codes))
                         when (v.matchesBackup) {
                             true -> add(Fact("Backup from this session", "Same seed", Tone.Caution))
                             false -> add(Fact("Backup from this session", "A different seed", null))

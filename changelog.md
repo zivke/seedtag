@@ -252,6 +252,9 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- At Basic, where the seed ID and the tag check code aren't shown, no text refers to them any more (*What a check
+  does*, *What this means*, *Close SeedTag?*, Erase's question), and Erase hides them too, as Check a tag does. The heir
+  sheet says to choose *Careful* or turn on technical details to see them (board C10).
 - The banner about apps with accessibility access no longer asks whether you recognize them, since an app chooses its
   own name and malware often names itself after TalkBack or Google: it says none of them is part of Android and to
   turn off every one before you enter your seed. With technical details on, it shows their package names (board C8).

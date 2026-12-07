@@ -185,6 +185,7 @@ private fun SeedTagDialog(
 
 @Composable
 internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (SettingsPage) -> Unit, close: () -> Unit) {
+    val ids = idsShown(vm)
     vm.busy?.let { msg ->
         SeedTagDialog(
             onDismissRequest = {},
@@ -453,8 +454,11 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 GuardDialogWindow()
                 val lost = buildList {
                     vm.backupFingerprint?.let {
-                        add("the seed ID of the backup you just wrote ($it: note it first if you need it), and **Check a tag** " +
-                            "won't be able to say whether a tag holds that backup")
+                        add(
+                            if (ids) "the seed ID of the backup you just wrote ($it: note it first if you need it), and " +
+                                "**Check a tag** won't be able to say whether a tag holds that backup"
+                            else "what **Check a tag** needs to say whether a tag holds the backup you just wrote",
+                        )
                     }
                     vm.verifyResult?.let { add(if (it.restored) "the words shown" else "the check's result") }
                     if (vm.restoredWords != null) add("the restored words")
@@ -594,7 +598,8 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 GuardDialogWindow()
                 Text(
                     when {
-                        d.checked -> "This destroys the backup you just checked (seed ID ${d.fingerprint}) for good. " +
+                        d.checked -> "This destroys the backup you just checked" + (if (ids) " (seed ID ${d.fingerprint})" else "") +
+                            " for good. " +
                             "Make sure you have the seed saved somewhere else. If someone copied the backup from the tag earlier, " +
                             "their copy isn't touched."
                         d.content == TagContent.Backup || d.content == TagContent.NewerBackup ->

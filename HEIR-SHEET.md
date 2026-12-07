@@ -34,10 +34,11 @@ app on any NFC Android phone, or with `seedtag.py`, a small program for any comp
 |---|---|
 | Number of words in the seed | ☐ 12 ☐ 15 ☐ 18 ☐ 21 ☐ 24 |
 | Seed ID (shown after decrypting) | ____________ |
-| Tag check code of tag 1 / tag 2 (shown without the password) | ____-____ / ____-____ |
+| Tag check code of tag 1 / tag 2 (shown after decrypting, and by *Erase a tag* without the password) | ____-____ / ____-____ |
 | SHA-256 of the `seedtag.py` kept with this | ________________________________________________________________ |
 
-If the seed ID shown after decrypting is the one above, it's the right seed. If a tag check code differs, the tag's
+The app shows both only from the safety level *Careful* up, or with **Show technical details** on (both on its start
+page): turn one on before you check. If the seed ID shown after decrypting is the one above, it's the right seed. If a tag check code differs, the tag's
 text was copied with a mistake.
 
 ## 4. The wallet

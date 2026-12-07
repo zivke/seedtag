@@ -769,8 +769,7 @@ private fun DoneStep(vm: SeedTagViewModel) {
             }
             Rest.Cleared, null -> Unit
         }
-        // From Careful on, the level has you write the codes down; below it, they're technical.
-        val codes = vm.adviceLevel?.has(SafetyStep.NoteCodes) == true || LocalTechnical.current
+        val codes = idsShown(vm)
         vm.backupFingerprint?.takeIf { codes }?.let {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Facts(

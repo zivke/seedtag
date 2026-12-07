@@ -496,6 +496,13 @@ internal fun Hero(tone: Tone, title: String, subtitle: String) {
  * Label / value lines in one quiet card. [Fact.tone] colors the value (null: plain). [Fact.technical]: shown only with
  * **Show technical details** on ([LocalTechnical]).
  */
+/**
+ * Whether the seed ID and the tag check code are shown (board C10): from Careful on, where the level has you write
+ * them down, or with technical details. At Basic they're left out, and so is any text that refers to them.
+ */
+@Composable
+internal fun idsShown(vm: SeedTagViewModel): Boolean = vm.adviceLevel?.has(SafetyStep.NoteCodes) == true || LocalTechnical.current
+
 internal class Fact(val label: String, val value: String, val tone: Tone? = null, val mono: Boolean = false, val technical: Boolean = false)
 
 @Composable

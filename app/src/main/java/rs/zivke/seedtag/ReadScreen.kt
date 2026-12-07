@@ -58,8 +58,9 @@ private fun ReadPasswordStep(vm: SeedTagViewModel, reveal: Boolean) {
                 "What a check does",
                 "It checks that the tag can be read, that your written password opens it and that it holds a valid " +
                     "seed – without ever showing the words.",
-                "Type the password from your written copy, not from memory – that checks the copy too. You'll get ✓ " +
-                    "and the seed ID, and right after a backup, it also tells you whether the tag holds the seed you " +
+                "Type the password from your written copy, not from memory – that checks the copy too. You'll get ✓" +
+                    (if (idsShown(vm)) " and the seed ID" else "") + ", and right after a backup, it also tells you " +
+                    "whether the tag holds the seed you " +
                     "just wrote. Check every tag again every now and then (say, once a year) to make sure it still reads, " +
                     "and before you make it read-only.",
             )
@@ -90,8 +91,8 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 "Your password opens it, and the ${result.wordCount}-word seed phrase on it is complete."
             },
         )
-        // From Careful on, the level has you write the codes down; below it, they're technical.
-        val codes = !(vm.adviceLevel?.has(SafetyStep.NoteCodes) ?: false)
+        val ids = idsShown(vm)
+        val codes = !ids
         Facts(
             buildList {
                 add(Fact("Seed ID", result.fingerprint, mono = true, technical = codes))
@@ -104,7 +105,12 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 when (result.matchesBackup) {
                     true -> add(Fact("Backup from this session", "Same seed", Tone.Success))
                     false -> add(
-                        Fact("Backup from this session", "A different seed (seed ID ${result.backupFingerprint}). Check that you scanned the right tag.", Tone.Caution),
+                        Fact(
+                            "Backup from this session",
+                            "A different seed" + (if (ids) " (seed ID ${result.backupFingerprint})" else "") +
+                                ". Check that you scanned the right tag.",
+                            Tone.Caution,
+                        ),
                     )
                     null -> Unit
                 }
@@ -137,7 +143,7 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 Tone.Info,
                 "What this means",
                 "The tag reads correctly, and your password opens it: the ${result.wordCount}-word seed phrase on it is complete.",
-                "The seed ID is the same for the same seed on any tag, with any password. It " +
+                if (!ids) null else "The seed ID is the same for the same seed on any tag, with any password. It " +
                     "isn't secret and doesn't reveal the words. Compare it with the one shown after the backup – if they " +
                     "match, this tag holds that seed. It's SeedTag's own, not the fingerprint a wallet shows.",
             )
