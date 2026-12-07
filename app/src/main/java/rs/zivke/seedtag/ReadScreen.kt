@@ -318,12 +318,11 @@ private fun WritePasswordSection(vm: SeedTagViewModel, info: TagInfo) {
                 if (!info.proven && !info.settingsLocked) {
                     SecondaryButton(TEST_PROTECTION, vm::testProtection)
                     TechNote(
-                        "Scan 1: PWD_AUTH with this backup's PWD (sent unencrypted), and CFG0/CFG1 rewritten to AUTH0 03h, " +
+                        "Scan 1: PWD_AUTH with this backup's PWD (sent unencrypted), and CFG0/CFG1 rewritten to AUTH0 02h, " +
                             "writes only, mirror off if they differ. Scan 2, a new session without the password: a write to a " +
                             "spare page and switching AUTH0 off must both be refused.",
                     )
                 }
-                if (D2Test.AVAILABLE && !info.settingsLocked) D2Section(vm)
                 if (!info.settingsLocked && LocalTechnical.current) {
                     SecondaryButton("Remove write password", vm::unprotect)
                     TechNote(

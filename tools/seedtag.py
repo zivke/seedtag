@@ -1185,7 +1185,7 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
     # The bytes besides AUTH0 and ACCESS as at the factory: NXP's values, or on a lookalike 00 (unused).
     rest_ok = (cfg0[:3] == _NXP_CFG0[:3] or (lookalike and not any(cfg0[:3]))) and \
         (cfg1[1:] == _NXP_CFG1[1:] or (lookalike and not any(cfg1[1:])))
-    write_password = rest_ok and cfg0[3] == 0x03 and cfg1[0] == 0x00
+    write_password = rest_ok and cfg0[3] == 0x02 and cfg1[0] == 0x00
     if rest_ok and frozen:
         ok("Settings frozen for good (CFGLCK), with no page behind a password (AUTH0 FF), as Make tag "
            "read-only leaves them: nobody can ever set one.")
@@ -1193,8 +1193,8 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
         ok("Settings at the factory defaults: no page is behind a password (AUTH0 FF), and the settings "
            "aren't frozen.")
     elif write_password:
-        ok("A write password is on, as SeedTag sets it to protect a tag against changes: from page 3 on, writing needs "
-           "it (AUTH0 03), reading doesn't (PROT 0), and wrong tries are never counted (AUTHLIM 0). So "
+        ok("A write password is on, as SeedTag sets it to protect a tag against changes: from page 2 on, writing needs "
+           "it (AUTH0 02), reading doesn't (PROT 0), and wrong tries are never counted (AUTHLIM 0). So "
            "this dump shows all of the tag.")
     else:
         if cfg0[3] != 0xFF and cfg1[0] & 0x80:
@@ -1203,12 +1203,13 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
                  "never sets that.")
         elif cfg0[3] != 0xFF:
             fail(f"From page {cfg0[3]} on, the tag is behind a password for writing (AUTH0 {cfg0[3]:02X}). "
-                 "SeedTag's own write password starts at page 3, so something else set this one.")
+                 "SeedTag's own write password starts at page 2, so something else set this one" +
+                 (" (or an older SeedTag test build: protect the tag again with SeedTag)." if cfg0[3] == 0x03 else "."))
         if not rest_ok or cfg1[0] != 0x00:
             fail(f"The settings (pages {cfg}-{cfg + 1}: {cfg0.hex(' ')} / {cfg1.hex(' ')}) aren't the "
                  "factory defaults (04 00 00 FF / 00 05 00 00" + (", or 00 in place of 04 and 05 on a lookalike"
                                                                   if lookalike else "") +
-                 "), nor what SeedTag sets (the same with AUTH0 03 in place of FF for a write password, or "
+                 "), nor what SeedTag sets (the same with AUTH0 02 in place of FF for a write password, or "
                  "40 in place of the ACCESS byte's 00 once read-only).")
     if any(pwd) or (any(pack[:2]) and not lookalike):
         fail(f"Pages {cfg + 2}-{cfg + 3} (password and its reply) don't read as zero, which a real chip "

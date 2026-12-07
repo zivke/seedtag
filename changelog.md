@@ -297,10 +297,10 @@ All notable user-visible changes to SeedTag. The format follows
   said when it doesn't open (wrong password, newer format, damaged), and the newer-format message says the tag may
   have been changed. *Make tag read-only* and *Protect it against changes* refuse a tag that holds anything besides the
   backup, which they would otherwise make permanent. The heir sheet mentions it too (board C6).
-- The protection against changes no longer claims that nobody can make the tag read-only without your password:
-  someone holding it can still freeze its first pages for good, so it can't be erased (the backup stays readable).
-  The README and the protection question say so (board C17; a protection that covers this follows once it's been
-  tried on chips).
+- The protection against changes now also covers the tag's lock bits: without your password, nobody can make part of
+  a protected tag read-only for good, which would have kept it from ever being erased (board C17; tried on an NXP
+  NTAG213 and a chip from another maker). A tag protected by an earlier test build shows *Only partly*; **Test the
+  protection** brings it up to date.
 - From *Paranoid* up, *Before you start* has *Make your passphrase first*, with the coin and dice steps and a word list
   printed beforehand: the passphrase used to be asked for only at step 5, with the seed typed and the idle wipe running.
   The password step says to close SeedTag and make it first if it isn't ready (board C13).

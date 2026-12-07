@@ -187,7 +187,8 @@ section 8.5), SeedTag switches it on in three steps, each in its own session:
 
 1. Write PWD and PACK, and CFG1 with PROT 0 (writes only: reading stays open), CFGLCK 0 and AUTHLIM 0 (wrong tries
    are never counted), the NFC counter bits as they were.
-2. `PWD_AUTH` with PWD must return PACK. Then CFG0 with AUTH0 = `03`, the mirror off (MIRROR_CONF and
+2. `PWD_AUTH` with PWD must return PACK. Then CFG0 with AUTH0 = `02` (from page 2, so the static lock bytes need
+   the password too; pages 0-1 are read-only anyway), the mirror off (MIRROR_CONF and
    MIRROR_BYTE 0, MIRROR_PAGE `00`), its other bits as they were.
 3. Without the password, a write to the last free data page and a write of CFG0 with AUTH0 `FF` must both be
    refused, each checked by reading back after a new session. If the data write goes through, the chip may not

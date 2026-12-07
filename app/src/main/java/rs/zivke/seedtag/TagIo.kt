@@ -1012,7 +1012,7 @@ object TagIo {
 
     /**
      * One tap of Protect ([ProtectStage]). Protection covers writes only (PROT 0) and never locks anyone
-     * out (AUTHLIM 0), from page 3 on ([NtagConfig.AUTH0_ON]): reading stays open to every phone.
+     * out (AUTHLIM 0), from page 2 on ([NtagConfig.AUTH0_ON]): reading stays open to every phone.
      * Every settings write is read back. The secret is copied, and the copies zeroed.
      */
     private fun protect(tag: Tag, req: TagRequest.Protect, report: (TagStep) -> Unit): TagResult {

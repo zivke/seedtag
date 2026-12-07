@@ -92,7 +92,7 @@ class NtagTest {
         val c = NtagConfig(extra, hex("00 00 00 FF  00 00 00 00  00 00 00 00  00 00 00 00"))
         assertEquals(Protection.Off, c.protection)
         assertTrue(c.writesOnly)
-        assertArrayEquals(hex("00000003"), c.cfg0With(NtagConfig.AUTH0_ON))
+        assertArrayEquals(hex("00000002"), c.cfg0With(NtagConfig.AUTH0_ON))
         assertArrayEquals(hex("00000000"), c.cfg1WritesOnly())
         // Its PACK reads back once stored (fudan_pwd_pack_stored.txt): not its password, which reads as zero.
         val stored = NtagConfig(extra, hex("00 00 00 FF  00 00 00 00  00 00 00 00  AA A8 00 00"))
@@ -144,7 +144,7 @@ class NtagTest {
         // Writes only, no lock-out; the NFC counter bits (10h, 08h) stay as they were.
         val c = NtagConfig(NtagChip.Ntag213, hex("04000 0FF  9F050000  00000000 00000000".replace(" ", "")))
         assertArrayEquals(hex("18050000"), c.cfg1WritesOnly())
-        assertArrayEquals(hex("04000003"), c.cfg0With(NtagConfig.AUTH0_ON))
+        assertArrayEquals(hex("04000002"), c.cfg0With(NtagConfig.AUTH0_ON))
         // A mirror a torn write switched on goes off again; STRG_MOD_EN (04h) and the RFU byte stay.
         val torn = NtagConfig(NtagChip.Ntag213, hex("F4 7E 2A 03  00050000  00000000 00000000".replace(" ", "")))
         assertArrayEquals(hex("047E00FF"), torn.cfg0With(NtagConfig.AUTH0_OFF))
@@ -156,15 +156,16 @@ class NtagTest {
 
     @Test
     fun protectionAsSeedTagSetsIt() {
-        // Board C2: only AUTH0 03h, writes only, no lock-out and the mirror off is SeedTag's protection.
+        // Board C2: only AUTH0 02h, writes only, no lock-out and the mirror off is SeedTag's protection.
         fun c(cfg: String) = NtagConfig(NtagChip.Ntag213, hex((cfg + " 00000000 00000000").replace(" ", "")))
-        assertTrue(c("04000003 00050000").asSeedTagSets)
+        assertTrue(c("04000002 00050000").asSeedTagSets)
+        assertFalse(c("04000003 00050000").asSeedTagSets) // from page 3: the static lock bytes writable by anyone
         assertFalse(c("040000FF 00050000").asSeedTagSets) // off
         assertFalse(c("04000023 00050000").asSeedTagSets) // a torn switch-on: pages 3-22h writable by anyone
         assertFalse(c("04000029 00050000").asSeedTagSets) // another app's password on the settings only
-        assertFalse(c("44000003 00050000").asSeedTagSets) // the mirror on
-        assertFalse(c("04000003 07050000").asSeedTagSets) // AUTHLIM set
-        assertFalse(c("04000003 80050000").asSeedTagSets) // PROT: reads too
+        assertFalse(c("44000002 00050000").asSeedTagSets) // the mirror on
+        assertFalse(c("04000002 07050000").asSeedTagSets) // AUTHLIM set
+        assertFalse(c("04000002 80050000").asSeedTagSets) // PROT: reads too
         val info = TagInfo(null, Protection.Write, auth0 = 0x23)
         assertFalse(info.asSeedTagSets)
         assertTrue(info.copy(auth0 = NtagConfig.AUTH0_ON).asSeedTagSets)

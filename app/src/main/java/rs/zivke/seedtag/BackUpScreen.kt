@@ -678,7 +678,7 @@ private fun ProtectSwitch(vm: SeedTagViewModel) {
             Text(PROTECT_SWITCH, style = MaterialTheme.typography.titleSmall)
             Text(
                 // technical: the switch shows only with technical details on.
-                "A write password (NTAG21x PWD and PACK, AUTH0 from page 3, writes only) from the backup's key, switched on " +
+                "A write password (NTAG21x PWD and PACK, AUTH0 from page 2, writes only) from the backup's key, switched on " +
                     "and tested on the last tap. Reading stays open.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -810,7 +810,7 @@ private fun DoneStep(vm: SeedTagViewModel) {
                 "from the seed and password. The write read it back and compared every byte, also raw page by page; the " +
                 "last tap did that again on a fresh read" +
                 (if (guarded == Guarded.Protected) {
-                    ", then set the write password: PWD and PACK from an HMAC of the AES key, PROT 0, AUTHLIM 0, AUTH0 03h, " +
+                    ", then set the write password: PWD and PACK from an HMAC of the AES key, PROT 0, AUTHLIM 0, AUTH0 02h, " +
                         "each step in a new session, and checked that a write to a spare page and switching it off are " +
                         "both refused without it. The password goes to the tag unencrypted whenever it's set or removed."
                 } else ".") +

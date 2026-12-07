@@ -880,13 +880,17 @@ class TagDump(unittest.TestCase):
         fails(make_dump(self.message) + "Counter 2: 1234\n", "counter isn't zero")
 
     def test_seedtags_write_password_is_clean(self):
-        # As SeedTag's protection against changes leaves an NTAG213: AUTH0 03, PROT 0, AUTHLIM 0.
-        levels, lines, backup = self.levels(make_dump(self.message, cfg0="04 00 00 03"))
+        # As SeedTag's protection against changes leaves an NTAG213: AUTH0 02, PROT 0, AUTHLIM 0.
+        levels, lines, backup = self.levels(make_dump(self.message, cfg0="04 00 00 02"))
         self.assertNotIn("FAIL", levels)
         self.assertIsNotNone(backup)
         text = " ".join(m for _, m in lines)
         self.assertIn("A write password is on", text)
         self.assertIn("tag-key", text)
+        # From page 3, as test builds before board C17 set it: the static lock bytes open to anyone.
+        levels, lines, _ = self.levels(make_dump(self.message, cfg0="04 00 00 03"))
+        self.assertIn("FAIL", levels)
+        self.assertIn("older SeedTag test build", " ".join(m for _, m in lines))
 
     def test_a_lookalikes_version_is_a_warning(self):
         # Shanghai Feiju's NTAG213 puts its own maker code (53) in GET_VERSION.
@@ -907,8 +911,8 @@ class TagDump(unittest.TestCase):
         self.assertIn("doesn't officially support", text)
         self.assertIn("factory defaults", text)
         self.assertEqual(self.text, backup)
-        # SeedTag's write password on it: AUTH0 03, the unused bytes as they were.
-        levels, lines, _ = check(cfg0="00 00 00 03")
+        # SeedTag's write password on it: AUTH0 02, the unused bytes as they were.
+        levels, lines, _ = check(cfg0="00 00 00 02")
         self.assertNotIn("FAIL", levels)
         self.assertIn("A write password is on", " ".join(m for _, m in lines))
 

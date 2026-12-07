@@ -87,9 +87,10 @@ class NtagConfig(private val lastPage: Int, bytes: ByteArray) {
     val writesOnly: Boolean get() = (access and (PROT or AUTHLIM)) == 0
 
     /**
-     * Protection on exactly as SeedTag switches it on: from page 3 ([AUTH0_ON]), writes only, no lock-out, the mirror
-     * off. Anything else that's on (board C2) is a switch-on cut short (a torn CFG0 write can leave AUTH0 past page 3,
-     * or the mirror on) or another app's password: part of the tag may then be writable by anyone.
+     * Protection on exactly as SeedTag switches it on: from page 2 ([AUTH0_ON]), writes only, no lock-out, the mirror
+     * off. Anything else that's on (board C2) is a switch-on cut short (a torn CFG0 write can leave AUTH0 past page 2,
+     * or the mirror on), an older SeedTag test build's page 3 or another app's password: part of the tag may then be
+     * writable by anyone.
      */
     val asSeedTagSets: Boolean get() = protection == Protection.Write && auth0 == AUTH0_ON && writesOnly && !mirrorOn
 
@@ -141,8 +142,14 @@ class NtagConfig(private val lastPage: Int, bytes: ByteArray) {
     fun settingsAre(cfg0: ByteArray, cfg1: ByteArray): Boolean = this.cfg0.contentEquals(cfg0) && this.cfg1.contentEquals(cfg1)
 
     companion object {
-        /** AUTH0 SeedTag sets: everything from the capability container on (page 3) needs the password to write. */
-        const val AUTH0_ON = 0x03
+        /**
+         * AUTH0 SeedTag sets: everything from page 2 on needs the password to write, the static lock bytes included
+         * (board C17: from page 3, anyone could still make pages 3-15 read-only for good, so the tag could never be
+         * erased). Pages 0-1, the serial number, are read-only anyway. Device test D2 (an NXP NTAG213 and an NTAG215
+         * lookalike): page 2 refused without the password once the tag had left the field, Erase and Make tag
+         * read-only unchanged.
+         */
+        const val AUTH0_ON = 0x02
         /** AUTH0 for protection off: past the last page. */
         const val AUTH0_OFF = 0xFF
 

@@ -184,9 +184,7 @@ Two Gradle modules plus the Python tool:
     tag read-only on an NTAG21x layout (`NtagLock`'s pages, each read back).
   - `ChipTest.kt`: debug builds only (`src/debug`; `src/release` has a stub without commands): the
     NFC-spot page's chip test, one raw command per tap (GET_VERSION, READs, PWD_AUTH with the factory
-    password), to see how an unknown chip answers. Nothing is written. `D2Test.kt` (the same split): board device
-    test D2, a button under Check a tag's protection that sets AUTH0 02h with the backup's password and checks that
-    page 2 refuses an unauthenticated write (its own bytes written back).
+    password), to see how an unknown chip answers. Nothing is written.
   - The UI, one file per part, all in one package (helpers other files use are `internal`):
     `Ui.kt` (`SeedTagApp`, the header with ← and ✕, banners, `IdleWatch`, haptics, `LocalTechnical`), `Theme.kt`,
     `HomeScreen.kt` (the start page), `Components.kt` (notices, buttons, facts (`Fact.technical`, shown only with

@@ -558,9 +558,8 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
 4. Optionally (from Paranoid on, always) check the tag with `seedtag.py` on an offline computer.
 5. **Protection.** Back up protects every tag that can take it against changes (an NTAG213, 215 or 216, and chips
    from other makers that work like one, after *This isn't an original chip*): no phone can rewrite or erase the
-   backup without your password, and reading stays open to any phone. One thing it can't stop: someone holding the
-   tag can still make its first pages read-only for good (the chip keeps those lock bits outside what a password
-   covers), so the tag could no longer be erased or rewritten; the backup on it stays readable. That's a write password made from
+   backup without your password, nor make the tag read-only, and reading stays open to any phone. That's a write
+   password made from
    your backup's password, so it isn't stored anywhere: whoever can decrypt the tag can remove it, with SeedTag or
    with `seedtag.py tag-key` and any NFC app. It also closes the gap below: nobody can set a password of their own.
    But it's only 32 bits, and it goes to the tag unencrypted when it's set and whenever it's removed, so do this
