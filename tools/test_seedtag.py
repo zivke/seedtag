@@ -154,6 +154,17 @@ class SeedBoxV1(unittest.TestCase):
         odd = seedtag.seal(ent, pw, salt, seedtag.derived_nonce(seedtag.derive_key(pw, salt)))
         self.assertEqual("mismatch", seedtag.salt_and_nonce(odd, ent, seedtag._open_with_key(odd, pw)[1]))
 
+    def test_self_test_catches_a_wrong_backend(self):
+        # Board C33: a backend that computes something else is caught, in decrypt after a wrong password.
+        self.assertTrue(seedtag.self_test())
+        with mock.patch.object(seedtag, "derive_key", side_effect=lambda pw, salt: bytes(32)):
+            self.assertFalse(seedtag.self_test())
+            err = io.StringIO()
+            with mock.patch.object(seedtag.getpass, "getpass", return_value="hunter2"), \
+                    contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(1, seedtag.main(["decrypt", seedtag._KAT_TEXT]))
+            self.assertIn("doesn't give the known answer either", err.getvalue())
+
     def test_salt_and_nonce_come_together(self):
         # Board C36: a fixed salt alone would give every seed sealed with that password the same key and nonce.
         with self.assertRaises(ValueError):
@@ -492,6 +503,7 @@ class AppKeyboard(unittest.TestCase):
                 mock.patch("builtins.input", side_effect=answer) as asked, \
                 mock.patch.object(seedtag, "seal", return_value=b"\x01blob"), \
                 mock.patch.object(seedtag, "open_blob", return_value=bytes(16)), \
+                mock.patch.object(seedtag, "self_test", return_value=True), \
                 contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
             code = seedtag.main(["encrypt"])
         return code, stdout.getvalue(), stderr.getvalue(), asked.call_count
@@ -509,6 +521,18 @@ class AppKeyboard(unittest.TestCase):
         code, out, err, asked = self._encrypt("x" * 129, EOFError())
         self.assertEqual((1, "", 1), (code, out, asked))
         self.assertIn("129 characters long, and the app takes 128 at most", err)
+
+    def test_encrypt_refuses_a_backend_without_the_known_answer(self):
+        # Board C33.
+        stderr = io.StringIO()
+        with mock.patch.object(seedtag.getpass, "getpass", side_effect=[self.MNEMONIC, "pw", "pw"]), \
+                mock.patch.object(seedtag, "self_test", return_value=False), \
+                mock.patch.object(seedtag, "seal") as sealed, \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+            self.assertEqual(1, seedtag.main(["encrypt"]))
+        sealed.assert_not_called()
+        self.assertIn("doesn't give the known answer", stderr.getvalue())
+        self.assertIn("Nothing was encrypted.", stderr.getvalue())
 
     def test_encrypt_doesnt_ask_for_a_typeable_password(self):
         code, out, err, asked = self._encrypt("Pässwörd mit Ümlaut ß €", [])

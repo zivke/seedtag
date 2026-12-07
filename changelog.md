@@ -135,6 +135,10 @@ All notable user-visible changes to SeedTag. The format follows
   `seedtag.py` with the `cryptography` package on the runner's Python and the newest one it has, with `-W error`.
 
 ### Changed
+- `seedtag.py encrypt` first checks that the computer's Argon2id and AES-GCM give SeedTag's known answer, as the app
+  does, and refuses to encrypt if they don't: a backend that computes something else would make backups no phone
+  opens. After a wrong password, `decrypt` and `verify` run the same check and say if the fault may be the
+  computer's, not the password (board C33).
 - `seedtag.py verify` prints *OK (derived)* and exits 0 only when the salt and nonce are worked out from the seed and
   password. Random ones, what SeedTag 0.4.2 and earlier wrote but also what a malicious build would write, now print
   *NOT VERIFIED: salt and nonce are random* and exit with 3, unless `--old-tag` says the tag is that old (board C9).

@@ -659,6 +659,28 @@ def app_cant_type(password: str) -> "tuple[int, int]":
     return sum(1 for c in typed if c not in APP_KEYBOARD), len(typed)
 
 
+# The known answer (board C33), as SeedBox.selfTest in the app: test data, not a secret ("hunter2", entropy 7f x16),
+# from seedtag-v1-vectors.tsv. An Argon2id or AES-GCM backend that computes something else (other parameters, a
+# broken build) would make backups no phone opens; this catches it before encrypt writes one.
+_KAT_PASSWORD = "hunter2"
+_KAT_ENTROPY = bytes([0x7F]) * 16
+_KAT_SALT = bytes.fromhex("dc90cf07de907ccc64636ceddb38e552")
+_KAT_NONCE = bytes.fromhex("0a78009591722cc84825ca95")
+_KAT_TEXT = "AdyQzwfekHzMZGNs7ds45VIKeACVkXIsyEglypWU/2ob4X/ACbRlegHDqJFXnOt6zvIIRwDeEFENs4MR5w=="
+
+
+def self_test(sealing: bool = False) -> bool:
+    """Whether this computer's Argon2id and AES-GCM give the known answer: opening the known text gives the
+    known entropy, and with [sealing], sealing that entropy gives the known text. One Argon2id run (two sealing)."""
+    blob = base64.b64decode(_KAT_TEXT)
+    try:
+        if open_blob(blob, _KAT_PASSWORD) != _KAT_ENTROPY:
+            return False
+        return not sealing or seal(_KAT_ENTROPY, _KAT_PASSWORD, _KAT_SALT, _KAT_NONCE) == blob
+    except ValueError:
+        return False
+
+
 def open_forgiving(blob: bytes, password: str) -> "tuple[bytes, str | None]":
     """Like open_blob, but a wrong password is also tried without extra spaces, then lower-cased.
     Returns (entropy, fix), fix being None or a key of FIXES."""
@@ -1374,6 +1396,11 @@ def main(argv):
                 if answer.strip().lower() != "yes":
                     print("Nothing was encrypted.", file=sys.stderr)
                     return 1
+            if not self_test(sealing=True):
+                print("This computer's Argon2id or AES-GCM doesn't give the known answer, so a backup made here might "
+                      "open nowhere else. Nothing was encrypted. Reinstall the cryptography package, or use another "
+                      "computer.", file=sys.stderr)
+                return 1
             blob = seal(entropy, pw)
             if open_blob(blob, pw) != entropy:  # not assert: survives python -O
                 print("Self-check failed: the blob doesn't decrypt.", file=sys.stderr)
@@ -1448,8 +1475,13 @@ def main(argv):
     except ValueError as e:
         print(f"FAIL: {e}", file=sys.stderr)
         if isinstance(e, WrongPassword):
-            print("If you typed the tag's text in, check it as well: one wrong character gives the same "
-                  "error as a wrong password.", file=sys.stderr)
+            if not self_test():
+                # Board C33: not the password, this computer's crypto.
+                print("This computer's Argon2id or AES-GCM doesn't give the known answer either, so the fault may be "
+                      "here, not in the password: run it again with --builtin, or on another computer.", file=sys.stderr)
+            else:
+                print("If you typed the tag's text in, check it as well: one wrong character gives the same "
+                      "error as a wrong password.", file=sys.stderr)
         return 1
     except Exception as e:
         # Only the type: the message could echo input. Most likely a broken or changed package.
