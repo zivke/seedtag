@@ -641,7 +641,7 @@ private fun PasswordStep(vm: SeedTagViewModel) {
         ) {
             if (!vm.generatedPassphrase) vm.passwordField = PwField.Password
         }
-        if (vm.passwordLength(PwField.Password) > 0) StrengthMeter(vm.passwordBits, vm.generatedPassphrase, vm.passwordCountsAsDice)
+        if (vm.passwordLength(PwField.Password) > 0) StrengthMeter(vm.passwordBits, vm.generatedPassphrase, vm.passwordCountsAsDice, vm.passwordIsWords)
         if (vm.passwordHasStraySpaces) {
             Text(STRAY_SPACES, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }
@@ -693,10 +693,17 @@ internal const val PROTECT_SWITCH = "Protect the tag against changes"
  * password the estimate is an upper bound, since it can't recognise a well-known phrase.
  */
 @Composable
-private fun StrengthMeter(bits: Int, generated: Boolean, dice: Boolean) {
+private fun StrengthMeter(bits: Int, generated: Boolean, dice: Boolean, words: Boolean = false) {
     val x = LocalExtra.current
     val (level, msg, color) = when {
         generated -> Triple(3, "Strong · ≈$bits bits · generated at random", x.success)
+        // Board B7: a generated passphrase retyped for another tag is as strong as it was.
+        bits < 50 && words -> Triple(
+            1,
+            "Weak if you chose these words yourself · ≈$bits bits. If SeedTag generated this passphrase earlier (for " +
+                "another tag of the same seed, say), it's as strong as it was then.",
+            MaterialTheme.colorScheme.error,
+        )
         bits < 50 -> Triple(1, "Weak · ≈$bits bits · can be cracked offline. Use a passphrase.", MaterialTheme.colorScheme.error)
         // Paranoid and Maximum: BIP39 words only, rated as chosen with coins or dice (SAFETY-LEVELS.md).
         dice -> Triple(

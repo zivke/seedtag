@@ -348,6 +348,10 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                             "At this level SeedTag counts a password of words from the list as chosen with coins or dice, " +
                                 "as the level asks. If you picked the words yourself, it's far weaker, because people pick " +
                                 "common words and phrases."
+                        } else if (d.words) {
+                            "If SeedTag generated these words for you earlier (for another tag of the same seed, say), " +
+                                "they're as strong as they were then: write anyway. If you chose them yourself, they're far " +
+                                "weaker, because people pick common words and phrases."
                         } else {
                             "A generated 7-word passphrase is far stronger than words you choose yourself, because people " +
                                 "pick common words and phrases."

@@ -166,7 +166,7 @@ sealed interface Dialog {
      * reuses words of the seed.
      */
     /** [dice]: rated as a passphrase made with coins or dice, as the Paranoid and Maximum levels ask. */
-    data class ConfirmWeakPassword(val bits: Int, val sharesSeedWords: Boolean, val dice: Boolean = false) : Dialog {
+    data class ConfirmWeakPassword(val bits: Int, val sharesSeedWords: Boolean, val dice: Boolean = false, val words: Boolean = false) : Dialog {
         val weak: Boolean get() = bits < Passphrase.MIN_BITS || sharesSeedWords
     }
 }
@@ -743,6 +743,16 @@ class SeedTagViewModel : ViewModel() {
             return !generatedPassphrase && level >= SafetyLevel.Paranoid && password.use { c, n -> Passphrase.isWordPassphrase(c, n) }
         }
 
+    /**
+     * Words from the list, typed, below Paranoid: maybe a passphrase SeedTag generated earlier, retyped for a second
+     * tag (board B7), which is as strong as it was; SeedTag can't tell, so it says so instead of only "Weak".
+     */
+    val passwordIsWords: Boolean
+        get() {
+            passwordEdits
+            return !generatedPassphrase && !passwordCountsAsDice && password.use { c, n -> Passphrase.isWordPassphrase(c, n) }
+        }
+
     val passwordBits: Int
         get() {
             passwordEdits
@@ -764,7 +774,7 @@ class SeedTagViewModel : ViewModel() {
         // Only the generated passphrase is known to be random; anything typed is confirmed, however
         // long, since the estimate can't recognise a well-known phrase.
         if (!generatedPassphrase) {
-            dialog = Dialog.ConfirmWeakPassword(passwordBits, passwordSharesSeedWords, dice = passwordCountsAsDice)
+            dialog = Dialog.ConfirmWeakPassword(passwordBits, passwordSharesSeedWords, dice = passwordCountsAsDice, words = passwordIsWords)
             return
         }
         encrypt()

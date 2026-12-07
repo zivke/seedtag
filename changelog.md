@@ -252,6 +252,9 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- A passphrase of list words typed in (below *Paranoid*), such as a generated one retyped for a second tag, is no
+  longer only called *Weak*: the meter and the question before writing say it's as strong as it was if SeedTag
+  generated it, and far weaker if you chose the words yourself (board B7).
 - Smaller corrections from the second board review: the *Accessibility is on* notice shows on password screens too
   (a screen reader speaks every key) (C24); the debugging warning says a paired computer can read the screen as text
   and tap for you on any Android version (C25); on Android 8–11 the app no longer claims to hide other apps' windows,
