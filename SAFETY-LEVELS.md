@@ -100,7 +100,8 @@ Everything in **Careful**, plus, and with two changes:
       build (README, *Build integrity*).
 - [ ] A factory-reset spare phone, with nothing else installed, used only for this.
 - [ ] **Instead of the generated passphrase:** your own 7 words, chosen with coins or dice (below). A passphrase the
-      app generates is only as trustworthy as the app.
+      app generates is only as trustworthy as the app. Make them **before** you start the backup, with the word list
+      printed beforehand: the app asks for them only after the seed, and clears everything after a few idle minutes.
 - [ ] The two written copies of the password in two different places.
 - [ ] An original NXP chip: SeedTag says *This isn't an original chip* when it scans one that isn't (with **Show
       technical details** on, **Check a tag** says *Chip: NTAG213*, 215 or 216, not *lookalike*).

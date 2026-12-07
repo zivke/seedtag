@@ -579,7 +579,9 @@ private fun PasswordStep(vm: SeedTagViewModel) {
                 Tone.Advice,
                 "At this level: your own passphrase",
                 "A passphrase SeedTag generates is only as trustworthy as this build of SeedTag. Make 7 words with coins or " +
-                    "dice instead, and type them here; SeedTag rates a password of words from the list as made that way.",
+                    "dice instead, and type them here; SeedTag rates a password of words from the list as made that way. " +
+                    "If it isn't ready, close SeedTag, make it first and start again: what you typed is cleared after a " +
+                    "few idle minutes anyway.",
                 DICE_PASSPHRASE,
             )
         }

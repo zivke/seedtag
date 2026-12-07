@@ -440,6 +440,7 @@ on hidden data (H…, `TODO.md`). Each change adds its rows here in the same com
 | 7.171 | C26: on an Android 8–11 phone and on 12+: About › *Protection on the phone*, and *Only do this in private*'s Learn more | 8–11: "can't hide windows other apps draw over it… notices one only when it covers the spot you tap"; 12+: "hides windows other apps draw over it" | ⬜ |
 | 7.172 | C42: Check a tag at Basic, then Careful, then Paranoid; then Basic with **Show technical details** | Basic/Careful: no **Make tag read-only** button, the line about the protection doing the job; Paranoid and with technical details: the button; the question says destroying the tag is then the only way | ⬜ |
 | 7.173 | B7: at Basic, Back up with a password typed as 7 list words (a passphrase generated earlier); then **Write** | Meter: *Weak if you chose these words yourself… If SeedTag generated this passphrase earlier… as strong as it was then*; the question says the same; a password not made of list words still says *Use a passphrase* | ⬜ |
+| 7.174 | C13: start page at Careful, then Paranoid and Maximum: *Before you start*; Back up's step 5 at Paranoid | Careful: no passphrase item. Paranoid/Maximum: *Make your passphrase first*, **Learn more** with the coin steps; step 5's notice ends with "If it isn't ready, close SeedTag, make it first…" | ⬜ |
 
 Rows before 7.123 were written before the start page (`start-page` branch) and quote the names of then: the
 Verify, Restore and Erase tabs are now **Check a tag**, **Show the seed phrase on a tag** and **Erase a tag**, opened

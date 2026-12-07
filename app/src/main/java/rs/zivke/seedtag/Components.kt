@@ -693,6 +693,20 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
             )
             level >= SafetyLevel.Careful -> add(Item(Tone.Advice, SPARE_PHONE_TITLE, SPARE_PHONE_SUMMARY, SPARE_PHONE_DETAILS))
         }
+        // Paranoid and up (board C13): the passphrase is asked for at step 5, with the seed typed and the idle wipe
+        // running, so it's made before the start.
+        if (level != null && level.has(SafetyStep.OwnPassphrase)) {
+            add(
+                Item(
+                    Tone.Advice,
+                    "Make your passphrase first",
+                    "Before a backup, make your 7-word passphrase with coins or dice and write it down twice. It takes a " +
+                        "while, and SeedTag asks for it only after the seed, clearing everything if left untouched for a " +
+                        "few minutes. Print the word list beforehand, so you don't need a computer for it.",
+                    DICE_PASSPHRASE,
+                ),
+            )
+        }
         // In private wherever the words are typed or shown; from Careful on, with no app watching either.
         if (level != null) {
             add(

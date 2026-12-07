@@ -252,6 +252,9 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- From *Paranoid* up, *Before you start* has *Make your passphrase first*, with the coin and dice steps and a word list
+  printed beforehand: the passphrase used to be asked for only at step 5, with the seed typed and the idle wipe running.
+  The password step says to close SeedTag and make it first if it isn't ready (board C13).
 - A passphrase of list words typed in (below *Paranoid*), such as a generated one retyped for a second tag, is no
   longer only called *Weak*: the meter and the question before writing say it's as strong as it was if SeedTag
   generated it, and far weaker if you chose the words yourself (board B7).
