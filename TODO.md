@@ -558,3 +558,19 @@ Kept for the future on the owner's word (2026-12-07); none of them is planned ye
   to be checked for every word count): a skim gets no offline verifier for a weak password. Costs: two taps to
   read, the PWD over the air on every check, and no reading with any NFC app (the heir's path; `seedtag.py
   tag-key` would need to work from the salt alone). A design decision, not a fix.
+
+## Ideas
+
+- [ ] **Error report for the developer** (owner, 2026-12-07; if it can be done safely). After a failed tag
+  operation or an unexpected error, a button gathers a plain-text report the user can send back: app version,
+  Android version and phone model, the step and the request, the chip's type and settings bytes, and each command
+  with its reply or error (`Failed.detail`, from the technical layer). It must keep to the security rules:
+  - nothing secret, ever: no words, password, entropy, key, tag secret (PWD, PACK), blob or tag text, and no
+    seed ID or tag check code; only what technical details already show. A test builds reports from every
+    `TagResult` and checks none of these can appear;
+  - the tag's UID left out, or shortened, since it identifies the tag;
+  - only when the user asks, shown in full on screen first, and never kept in memory past the wipe;
+  - no network, and nothing sent by SeedTag: the user passes it on. Ways, each a decision: on screen only (read or
+    photographed), a QR code, or a file the user saves with Android's own *Save as* screen (no permission, but it
+    breaks "store nothing on disk", so ask first). Not the clipboard: other apps can read it;
+  - `check-apk.sh` still passes: no new permission, no crash reporting library.
