@@ -115,7 +115,7 @@ private fun buzz(context: Context, timings: LongArray): Boolean {
 fun SeedTagApp(
     vm: SeedTagViewModel,
     nfcState: NfcState,
-    airplaneMode: Boolean,
+    radios: Radios,
     overlayDetected: Boolean,
     openSettings: (SettingsPage) -> Unit,
     debugging: Boolean = false,
@@ -125,6 +125,8 @@ fun SeedTagApp(
     hideAccessibilityBanner: () -> Unit = {},
     accessibilityNoticeHidden: Boolean = false,
     hideAccessibilityNotice: () -> Unit = {},
+    offlineHidden: Boolean = false,
+    hideOffline: () -> Unit = {},
     leave: () -> Unit = {},
     close: () -> Unit = {},
 ) {
@@ -159,7 +161,7 @@ fun SeedTagApp(
     // Veiled, it's out of a screen reader's reach as well: only the question in front of it is read (board B28).
     Box(if (veiled) Modifier.clearAndSetSemantics {}.then(if (blurs) Modifier.blur(20.dp) else Modifier) else Modifier) {
         CompositionLocalProvider(
-            LocalAirplaneMode provides airplaneMode,
+            LocalRadios provides radios,
             LocalActionsDone provides actionsDone,
             LocalTechnical provides vm.showTechnical,
         ) {
@@ -183,6 +185,10 @@ fun SeedTagApp(
                         vm.tab == Screen.Restore ||
                             (vm.tab == Screen.Backup && (vm.step == BackupStep.Words || vm.step == BackupStep.Review))
                         )
+                    // Where words or a password are typed or shown (board C5): Erase's password only checks a tag.
+                    val secretsOnScreen = wordsOnScreen || (
+                        page == null && (vm.tab == Screen.Verify || (vm.tab == Screen.Backup && vm.step == BackupStep.Password))
+                        )
                     Banners(
                         if (page == Page.Antenna) NfcState.Ready else nfcState, openNfcSettings, overlayDetected, accessibilityApps,
                         { settings(SettingsPage.Accessibility) }, hideAccessibilityBanner,
@@ -190,6 +196,8 @@ fun SeedTagApp(
                         hideSpeaking = hideAccessibilityNotice,
                         debugging = debugging,
                         openDeveloperSettings = { settings(SettingsPage.Developer) },
+                        online = radios.takeIf { secretsOnScreen && !it.offline && !offlineHidden },
+                        hideOnline = hideOffline,
                     )
                     when (page) {
                         Page.Antenna -> AntennaPage(vm, nfcState, openNfcSettings)
@@ -244,8 +252,22 @@ private fun IdleWatch(vm: SeedTagViewModel) {
     }
 }
 
-/** Whether airplane mode is on, for the start page. */
-internal val LocalAirplaneMode = compositionLocalOf { false }
+/**
+ * Airplane mode, Wi-Fi and Bluetooth as the phone's settings have them (readable without a permission, board C5).
+ * Mobile data can't be read, but airplane mode switches it off.
+ */
+data class Radios(val airplane: Boolean = false, val wifi: Boolean = false, val bluetooth: Boolean = false) {
+    /** No connection SeedTag can see. */
+    val offline: Boolean get() = airplane && !wifi && !bluetooth
+
+    /** What's on although airplane mode is on, for the text ("Wi-Fi is", "Wi-Fi and Bluetooth are"); null if nothing. */
+    val stillOn: String?
+        get() = listOfNotNull("Wi-Fi".takeIf { wifi }, "Bluetooth".takeIf { bluetooth }).takeIf { it.isNotEmpty() }
+            ?.let { it.joinToString(" and ") + if (it.size == 1) " is" else " are" }
+}
+
+/** [Radios], for the start page. */
+internal val LocalRadios = compositionLocalOf { Radios() }
 
 /** Counts closed prompts and dialogs; [StepScreen] scrolls to the top when it changes. */
 internal val LocalActionsDone = compositionLocalOf { 0 }
@@ -323,8 +345,10 @@ private fun Banners(
     hideSpeaking: () -> Unit = {},
     debugging: Boolean = false,
     openDeveloperSettings: () -> Unit = {},
+    online: Radios? = null,
+    hideOnline: () -> Unit = {},
 ) {
-    val any = nfcState != NfcState.Ready || overlayDetected || accessibilityApps.isNotEmpty() || speaking || debugging
+    val any = nfcState != NfcState.Ready || overlayDetected || accessibilityApps.isNotEmpty() || speaking || debugging || online != null
     if (!any) return
     Column(Modifier.padding(horizontal = Gutter, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (nfcState != NfcState.Ready) {
@@ -357,6 +381,18 @@ private fun Banners(
                     "**Revoke USB debugging authorizations**.",
             ) {
                 Link("Open Developer options", onClick = openDeveloperSettings)
+            }
+        }
+        // Where words or a password are typed or shown, and the phone isn't offline (board C5).
+        if (online != null) {
+            Notice(
+                Tone.Caution,
+                if (!online.airplane) "Airplane mode is off" else "${online.stillOn} still on",
+                "Another app on this phone could send out what you type or see here. " +
+                    (if (!online.airplane) "Turn airplane mode on before you go on; NFC keeps working."
+                    else "Turn it off before you go on; NFC keeps working."),
+            ) {
+                Link("Hide", onClick = hideOnline)
             }
         }
         if (accessibilityApps.isNotEmpty()) AccessibilityBanner(accessibilityApps, openAccessibilitySettings, hideAccessibilityBanner)

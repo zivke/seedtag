@@ -302,11 +302,12 @@ seed. From safest down:
    ([Signing a release](#signing-a-release)), and a tag kept out of strangers' reach.
 
 The start page reminds you of this (*Safest on a spare phone*, in its checklist *Before you start*, explains it
-under *Learn more*, and so does the About page), says whether airplane mode is on, and warns when USB or wireless
-debugging is on; SeedTag warns about these in every task too, at every level. In that checklist, red means
-something is wrong right now (not offline, debugging on) and amber is advice that's always true, so the red keeps
-standing out. Android lets the app see those settings without any permission, but not Wi-Fi or Bluetooth,
-so those you have to check yourself. The accessibility banner also updates while SeedTag is open, not only when you
+under *Learn more*, and so does the About page), says whether airplane mode is on and whether Wi-Fi or Bluetooth is
+still on, and warns when USB or wireless debugging is on. SeedTag warns about debugging in every task too, and about
+a phone that isn't offline wherever words or a password are typed or shown, at every level. In that checklist, red
+means something is wrong right now (not offline, debugging on) and amber is advice that's always true, so the red
+keeps standing out. Android lets the app see those settings without any permission; mobile data it can't see, but
+airplane mode switches it off. The accessibility banner also updates while SeedTag is open, not only when you
 come back to it.
 
 ### How careful to be: four levels

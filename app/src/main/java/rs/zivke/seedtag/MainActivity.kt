@@ -52,7 +52,10 @@ class MainActivity : ComponentActivity() {
     private var adapter: NfcAdapter? = null
     private val nfcState = mutableStateOf(NfcState.Ready)
     /** Airplane mode is on: a hint that the phone is offline, not proof (Wi-Fi and Bluetooth can be on). */
-    private val airplaneMode = mutableStateOf(false)
+    private val radios = mutableStateOf(Radios())
+
+    /** The task banner about [radios] was hidden for these settings; another change shows it again. */
+    private val offlineHidden = mutableStateOf<Radios?>(null)
     /** USB or wireless debugging is on: whatever the phone was paired with can install or replace apps. */
     private val debugging = mutableStateOf(false)
     /** The last touch came through another app's overlay and was dropped. */
@@ -98,7 +101,9 @@ class MainActivity : ComponentActivity() {
                 SeedTagApp(
                     vm = vm,
                     nfcState = nfcState.value,
-                    airplaneMode = airplaneMode.value,
+                    radios = radios.value,
+                    offlineHidden = offlineHidden.value == radios.value,
+                    hideOffline = { offlineHidden.value = radios.value },
                     debugging = debugging.value,
                     overlayDetected = overlayDetected.value,
                     openSettings = ::openSettings,
@@ -274,9 +279,9 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * NFC on or off, airplane mode, and USB / wireless debugging. Reading those settings needs no permission; Wi-Fi
-     * and Bluetooth state would (ACCESS_WIFI_STATE, BLUETOOTH_CONNECT), so the app only reminds
-     * users to check those.
+     * NFC on or off, airplane mode, Wi-Fi and Bluetooth, and USB / wireless debugging. Reading those settings needs no
+     * permission (board C5): WIFI_ON and BLUETOOTH_ON are the values Android keeps to restore them, which follow the
+     * radios. (Asking the radios themselves would need ACCESS_WIFI_STATE or BLUETOOTH_CONNECT.)
      */
     private fun refreshRadios() {
         val a = adapter
@@ -285,12 +290,20 @@ class MainActivity : ComponentActivity() {
             !a.isEnabled -> NfcState.Disabled
             else -> NfcState.Ready
         }
-        airplaneMode.value = Settings.Global.getInt(contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) != 0
+        radios.value = Radios(
+            airplane = global(Settings.Global.AIRPLANE_MODE_ON) != 0,
+            // 1 on, 2 on although airplane mode is on; 3 is off because of airplane mode (AOSP WifiSettingsStore).
+            wifi = global(Settings.Global.WIFI_ON) in 1..2,
+            // 1 on; 2 means it was on until airplane mode switched it off (AOSP BluetoothManagerService), so off now.
+            bluetooth = global(Settings.Global.BLUETOOTH_ON) == 1,
+        )
         // Readable without a permission, like airplane mode. "adb_wifi_enabled" (Android 11+) has no
         // public constant.
         debugging.value = Settings.Global.getInt(contentResolver, Settings.Global.ADB_ENABLED, 0) != 0 ||
             Settings.Global.getInt(contentResolver, "adb_wifi_enabled", 0) != 0
     }
+
+    private fun global(name: String): Int = runCatching { Settings.Global.getInt(contentResolver, name, 0) }.getOrDefault(0)
 
     /** Full screen: no status or navigation bar. A swipe from the edge shows them briefly. */
     private fun hideSystemBars() {

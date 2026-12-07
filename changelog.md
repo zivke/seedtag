@@ -15,8 +15,9 @@ All notable user-visible changes to SeedTag. The format follows
   tag*, folding open right there; each task's first step also links to it), **Show technical details** and About. A
   task opens on its own, with its name and **←** at the top; **←** or Back returns to the start page, asking first
   if that would clear words or a password, and then clears them. The general advice is said once, here, not at the
-  top of every task, and the warnings about a problem right now (not offline, debugging on, another app's overlay,
-  apps with accessibility access, NFC off) show on every screen.
+  top of every task, and the warnings about a problem right now (debugging on, another app's overlay, apps with
+  accessibility access, NFC off) show on every screen; *not offline* shows where words or a password are typed or
+  shown.
 - **Four safety levels** (Basic, Careful, Paranoid, Maximum): `SAFETY-LEVELS.md` says what each protects against and
   what to do at it, with a printable tick-list per level and how to make your own passphrase with coins or dice;
   README *How careful to be*. In the app, the *Safety advice level* slider in *Before you start* (Basic at first, not
@@ -251,6 +252,10 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- The offline advice now reads Wi-Fi and Bluetooth too, which Android lets an app see without a permission: the start
+  page says *Airplane mode is on* in green only when both are off as well, and otherwise names what's still on. Where
+  words or a password are typed or shown, a red banner says so when the phone isn't offline (with **Hide**), as it
+  did before the start page (board C5).
 - The scans that follow a write or a check take only that same tag, not just any tag with the same backup on it: a
   copy's last scan no longer accepts the original (which holds the same text) and reports the copy as checked and
   protected, and *Make tag read-only*, the protection and *Clear old data* can't act on a copy held to the phone by

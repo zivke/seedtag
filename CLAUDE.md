@@ -153,9 +153,9 @@ Two Gradle modules plus the Python tool:
     `setAccessibilityDataSensitive(YES)` (only accessibility tools see it), and
     every version shows a banner naming non-system apps with accessibility
     access. Dialogs are separate windows and use `GuardDialogWindow()` in `Components.kt`
-    for all of this. Airplane mode is read from `Settings.Global` (no
-    permission) for the offline advice; Wi-Fi / Bluetooth state would need
-    permissions, so they're only mentioned.
+    for all of this. Airplane mode, Wi-Fi and Bluetooth are read from `Settings.Global` (`WIFI_ON`,
+    `BLUETOOTH_ON`: no permission) for the offline advice (`Radios` in `Ui.kt`): the start page, and a banner
+    where words or a password are typed or shown.
   - `SeedTagViewModel.kt`: all UI state and flows. Argon2 runs on
     `Dispatchers.Default`. The tag flow is a `TagFlow` in Compose state, changed
     only on the main thread through `apply()`; its pending scan is mirrored in an
