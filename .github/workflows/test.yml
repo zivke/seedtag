@@ -68,6 +68,16 @@ jobs:
           chmod -R a+rwX .
           docker run --rm -v "$PWD:/src" -w /src seedtag-dev make test test-cross
 
+      # Board C22: the policy checkers make check runs locally (licences, marks, plain text, workflows, shell), so the
+      # rules hold for every push, not only on the owner's machine. No Gradle, no network. git inside the image runs
+      # as another user than the checkout's owner, so /src is marked safe for it alone.
+      - name: Policy checks
+        run: |
+          docker run --rm --pull=never -v "$PWD:/src" -w /src \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src \
+            seedtag-dev sh -c 'python3 tools/check-licenses.py && python3 -W error tools/check-marks.py \
+              && python3 -W error tools/check-plain.py && make check-workflows check-shell'
+
       # Gradle says only "could not resolve" when a download fails. On a failure, run the tests again with --info
       # and show just the lines that say why (an HTTP status, a timeout). Only with the image built here: never
       # pulled from anywhere.
