@@ -7,6 +7,11 @@ All notable user-visible changes to SeedTag. The format follows
 ## [Unreleased]
 
 ### Added
+- `seedtag.py apk-cert seedtag.apk` checks an app file before it's installed, with Python's standard library alone:
+  it prints the file's SHA-256 and its signing certificate, and says *OK* only for SeedTag's release certificate
+  (exit 1 otherwise, also for a second signer or a different key in any signature block). The heir sheet has the
+  certificate pre-printed and a row for the app file kept with `seedtag.py`; the README and heir sheet say to keep
+  `seedtag.apk` and its SHA-256 next to `seedtag.py`, and that SeedTag isn't in any app store (board C32).
 - `FORMAT.md` walks through one backup step by step in hex (the password after NFKD, both Argon2id outputs, the key,
   nonce, ciphertext and tag, the NDEF bytes, the seed ID and the tag secret), says how entropy becomes words, gives
   the wordlist's SHA-256 and what NFKD needs of a Unicode version, and lists the standards it builds on. The new

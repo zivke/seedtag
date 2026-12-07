@@ -181,7 +181,7 @@ SHA-256 29370bf9dc6a272f18b3fbac01837c262bcec4035de162dad4fc5175291ae82c   (tool
 ```
 
 That's also the digest to compare when you install an APK from elsewhere
-(`apksigner verify --print-certs seedtag.apk`).
+(`python3 -I -S seedtag.py apk-cert seedtag.apk`, or `apksigner verify --print-certs seedtag.apk`).
 
 What each step protects against:
 
@@ -363,9 +363,11 @@ The safest way to use SeedTag, from start to finish:
 1. **Prepare a spare phone while it can still go online.** Install all system updates, then factory-reset it. In
    setup, skip Wi-Fi and don't add a Google account (if the setup wizard insists on Wi-Fi, do the updates before
    the reset instead). Take the SIM out. From now on it never goes online.
-2. **Install SeedTag without adb.** On a computer, check the APK: its SHA-256 against the release notes, and its
-   certificate with `apksigner verify --print-certs seedtag.apk` (SHA-256 `29370bf9…`, see
-   [Signing a release](#signing-a-release)). Copy it to the phone over USB file transfer or an SD card, install it
+2. **Install SeedTag without adb.** On a computer, check the APK: `python3 -I -S seedtag.py apk-cert seedtag.apk`
+   prints its SHA-256, to compare with the release notes, and says *OK* only for SeedTag's release certificate
+   (SHA-256 `29370bf9…`, see [Signing a release](#signing-a-release); `apksigner verify --print-certs` shows the
+   same). Get it only from this project's GitHub releases: SeedTag isn't in any app store, so a listing there isn't
+   SeedTag. Copy it to the phone over USB file transfer or an SD card, install it
    with the Files app, then turn *Install unknown apps* off again for that app. Leave Developer options off.
 3. **Practise with a throwaway seed and a spare tag**, for example a [Trezor test phrase](https://github.com/trezor/python-mnemonic/blob/master/vectors.json):
    back up, check the tag, show its words and make the spare tag read-only, so you know every screen and what making
@@ -846,7 +848,8 @@ working. If something else still goes wrong, it suggests `python3 -I -S seedtag.
 
 **Keep a copy of `seedtag.py` with your written password**, printed or on a USB stick. With it and any Python 3.8
 or later, recovering a tag needs neither this app, nor this website, nor any package. The packages' installers
-(`pip download cryptography`) only make it faster.
+(`pip download cryptography`) only make it faster. Keep the app's file (`seedtag.apk`) and its `seedtag.apk.sha256`
+next to it: whoever recovers can check that file with `seedtag.py apk-cert` and install it on any NFC phone.
 
 ```bash
 pip install cryptography          # optional, much faster; before going offline
@@ -855,6 +858,7 @@ python3 seedtag.py check   <DUMP>     # anything on the tag besides the backup? 
 python3 seedtag.py decrypt <BASE64>   # prints the words
 python3 seedtag.py decrypt --builtin <BASE64>   # the same with the built-in code only (slow)
 python3 seedtag.py encrypt            # create a tag string on the computer instead
+python3 seedtag.py apk-cert seedtag.apk   # is this app file the genuine SeedTag? (standard library only)
 ```
 
 On Windows, type `py` instead of `python3`. `<BASE64>` is the tag's text, or a file that holds it (a text file
@@ -974,8 +978,9 @@ SeedTag can only protect you from what happens inside its own window, and only f
   behind it. In *Recents*, SeedTag is always a card of its own; if Back from SeedTag ever leads to something asking
   for your seed or password, it isn't SeedTag.
 - **Fake SeedTag apps.** Nothing inside SeedTag can protect you from a different app that looks like it. Install
-  only an APK you built yourself or got from a source you trust, and check its signing certificate with
-  `apksigner verify --print-certs seedtag.apk`.
+  only an APK you built yourself or got from this project's GitHub releases (SeedTag isn't in any app store), and
+  check its signing certificate with `python3 -I -S seedtag.py apk-cert seedtag.apk` (or `apksigner verify
+  --print-certs seedtag.apk`).
 
 The safest setup is a spare phone that was factory-reset, has nothing else installed and stays offline.
 

@@ -27,6 +27,7 @@ app on any NFC Android phone, or with `seedtag.py`, a small program for any comp
 | The password, written down (copy 2) | |
 | The seed's words on paper or metal, if kept | |
 | `seedtag.py` (printed or on a USB stick) | |
+| The app, `seedtag.apk`, with `seedtag.apk.sha256` (on the same USB stick) | |
 
 ## 3. How to check you have the right things (none of this is secret)
 
@@ -36,6 +37,7 @@ app on any NFC Android phone, or with `seedtag.py`, a small program for any comp
 | Seed ID (shown after decrypting) | ____________ |
 | Tag check code of tag 1 / tag 2 (shown after decrypting, and by *Erase a tag* without the password) | ____-____ / ____-____ |
 | SHA-256 of the `seedtag.py` kept with this | ________________________________________________________________ |
+| SeedTag's release certificate (what `seedtag.py apk-cert` must show) | `29370bf9dc6a272f18b3fbac01837c262bcec4035de162dad4fc5175291ae82c` |
 
 The app shows both only from the safety level *Careful* up, or with **Show technical details** on (both on its start
 page): turn one on before you check. If the seed ID shown after decrypting is the one above, it's the right seed. If a tag check code differs, the tag's
@@ -56,7 +58,9 @@ Without that wallet passphrase, if there is one, the wallet opens **empty**. It 
 
 Do this somewhere private, with no cameras, ideally on a device that's offline.
 
-**With a phone:** install SeedTag from github.com/zivke/seedtag (not from a link someone sends you), tap **Show the
+**With a phone:** install SeedTag from the `seedtag.apk` kept with `seedtag.py`, or from github.com/zivke/seedtag,
+never from an app store (SeedTag isn't in any) or a link someone sends you. Before installing it, on a computer:
+`python3 -I -S seedtag.py apk-cert seedtag.apk` must say *OK* and show the certificate above. Then tap **Show the
 seed phrase on a tag**, type the password, hold the tag to the back of the phone, and the words are shown.
 SeedTag never opens by itself when a tag touches the phone: if an app opens by itself, it isn't SeedTag, so never
 type the password into it.

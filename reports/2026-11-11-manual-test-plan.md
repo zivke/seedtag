@@ -232,6 +232,7 @@ check the lock read-back after it.
 | 5.31 | B18, on the host at the next release: `tools/sign-release.sh` as usual (on a Debian/Ubuntu host, `/bin/sh` is dash: it must reach the signing step, board C4) | Signs as before and prints no `!! The signed APK doesn't have …`; `apksigner verify -v seedtag.apk` shows v2 and v3 true, v1 and v4 false, one signer; the certificate and the install as an update unchanged. | ⬜ |
 | 5.32 | C9: `python3 -I -S seedtag.py verify` on a tag written by this build, then on a 0.4.2 tag (or `seedtag-v1-vectors.tsv`'s first text), then that again with `--old-tag`; `echo $?` after each | *OK (derived)*, exit 0; *NOT VERIFIED: salt and nonce are random*, the hint about `--old-tag`, exit 3; *OK (old tag: …)*, exit 0 | ⬜ |
 | 5.33 | C38: `seedtag.py decrypt` on a backup with its 7-word passphrase, one word misspelt (Trezor-vector test backup) | *Word N of the password isn't on the word list*; then the line that the check code decides text or password; no "corrupted blob" | ⬜ |
+| 5.34 | C32: `python3 -I -S seedtag.py apk-cert` on the released `seedtag.apk` (on the recovery machine, and on Windows with `py`), then on `seedtag-release-test.apk` and on `seedtag-unsigned.apk`; `echo $?` after each | The file's SHA-256 equals `seedtag.apk.sha256`, certificate `29370bf9…` *(v2, v3)*, *OK*, exit 0; the test APK: the debug certificate, *NOT GENUINE*, exit 1; unsigned: *no signature of scheme v2 or later*, exit 1. Same digests as `apksigner verify --print-certs` | ⬜ |
 
 ## 6. Android 8 to 11
 

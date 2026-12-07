@@ -24,7 +24,8 @@ are made only by the maintainer; nothing here runs automatically.
 - optionally `gh`, the GitHub CLI, to publish from the terminal.
 
 **The Android release keystore:** the `.jks` file that signs every SeedTag APK. Its certificate digest is in
-`tools/release-cert.sha256`:
+`tools/release-cert.sha256`, and the same in `seedtag.py` (`RELEASE_CERT_SHA256`, for `apk-cert`; the tests
+check they agree):
 
 ```
 29370bf9dc6a272f18b3fbac01837c262bcec4035de162dad4fc5175291ae82c
@@ -222,7 +223,8 @@ gh release create vX.Y.Z seedtag.apk seedtag.apk.sha256 --verify-tag --title "Se
 **The notes:**
 - the changelog section, plus those of any versions that were never published (see below);
 - the SHA-256 of `seedtag.apk`, from `seedtag.apk.sha256`;
-- the release certificate digest above, with "check it with `apksigner verify --print-certs seedtag.apk`";
+- the release certificate digest above, with "check it with `python3 -I -S seedtag.py apk-cert seedtag.apk` (or
+  `apksigner verify --print-certs seedtag.apk`)" and "SeedTag isn't in any app store";
 - the beta notice: it has been tested only with NXP NTAG21x tags (NTAG213 and NTAG215).
 
 **Then check what GitHub serves.** Download `seedtag.apk` from the release page and compare its SHA-256 with your
