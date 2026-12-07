@@ -534,6 +534,28 @@ class SeedTagViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Debug builds only ([D2Test], board device test D2): a copy of the tag secret Check a tag found, for the next tag
+     * that touches the phone, ahead of any pending scan. Zeroed once used, on cancel and by wipeAll().
+     */
+    private val d2Secret = java.util.concurrent.atomic.AtomicReference<ByteArray?>(null)
+    var d2Armed by mutableStateOf(false)
+        private set
+    var d2Lines by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    fun armD2() {
+        if (!D2Test.AVAILABLE) return
+        val secret = tagSecret ?: return showError("Check the tag first.")
+        d2Secret.getAndSet(secret.copyOf())?.fill(0)
+        d2Armed = true
+    }
+
+    fun disarmD2() {
+        d2Secret.getAndSet(null)?.fill(0)
+        d2Armed = false
+    }
+
     /** Bumped by wipeAll(): Argon2 work that finishes after it is thrown away. */
     private var wipes = 0L
 
@@ -1139,6 +1161,15 @@ class SeedTagViewModel : ViewModel() {
     var splitScreen = false
 
     fun onTagDiscovered(tag: Tag) {
+        if (D2Test.AVAILABLE) d2Secret.getAndSet(null)?.let { secret ->
+            val line = try { D2Test.run(tag, secret) } finally { secret.fill(0) }
+            viewModelScope.launch {
+                d2Lines = d2Lines + "${d2Lines.size + 1}. $line"
+                d2Armed = false
+                _haptics.tryEmit(Haptic.Found)
+            }
+            return
+        }
         if (splitScreen && pending.get()?.request?.changesTag == true) {
             viewModelScope.launch {
                 if (dialog == null) {
@@ -1437,6 +1468,7 @@ class SeedTagViewModel : ViewModel() {
         wipeBackup()
         clearPasswords(PwField.Read); restoredWords = null
         setTagSecret(null)
+        disarmD2(); d2Lines = emptyList()
         protectBackup = true
         clearEraseState() // its scan went with the flow's wipe
         // Every question goes, so nobody picking up the phone later can answer one. Messages stay.

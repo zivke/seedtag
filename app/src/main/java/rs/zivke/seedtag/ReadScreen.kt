@@ -323,6 +323,7 @@ private fun WritePasswordSection(vm: SeedTagViewModel, info: TagInfo) {
                             "spare page and switching AUTH0 off must both be refused.",
                     )
                 }
+                if (D2Test.AVAILABLE && !info.settingsLocked) D2Section(vm)
                 if (!info.settingsLocked && LocalTechnical.current) {
                     SecondaryButton("Remove write password", vm::unprotect)
                     TechNote(
