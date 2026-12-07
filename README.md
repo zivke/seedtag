@@ -254,7 +254,9 @@ SeedTag can't go online: it has no internet permission. Other apps on the phone 
 what you type or see in SeedTag. That matters for **Back up my seed phrase** (the seed is typed in), **Show the
 seed phrase on a tag** (it's on screen) and **Check a tag** too: it never shows the words, but you type the
 password, and the password plus the tag is the
-seed. From safest down:
+seed. SeedTag also never opens by itself when a tag touches the phone: you open it first, then hold the tag. Any
+installed app may ask to open for a tag's text, so if an app opens by itself when you touch the tag, it isn't
+SeedTag: never type the password into it. From safest down:
 
 1. **A spare phone that's never online**, used only for this: factory-reset it and never connect it to Wi-Fi or
    mobile data. Copy the APK over by USB or SD card and check its SHA-256 first. An old phone is fine, though

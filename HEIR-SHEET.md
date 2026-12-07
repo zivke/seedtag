@@ -58,6 +58,8 @@ Do this somewhere private, with no cameras, ideally on a device that's offline.
 
 **With a phone:** install SeedTag from github.com/zivke/seedtag (not from a link someone sends you), tap **Show the
 seed phrase on a tag**, type the password, hold the tag to the back of the phone, and the words are shown.
+SeedTag never opens by itself when a tag touches the phone: if an app opens by itself, it isn't SeedTag, so never
+type the password into it.
 
 **With a computer:**
 

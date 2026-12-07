@@ -252,6 +252,9 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- The start page, the README and the heir sheet say that SeedTag never opens by itself when a tag touches the phone:
+  any installed app may ask to open for a tag's text, so an app that opens by itself isn't SeedTag, and the password
+  must never go into it (board C7).
 - At Basic, where the seed ID and the tag check code aren't shown, no text refers to them any more (*What a check
   does*, *What this means*, *Close SeedTag?*, Erase's question), and Erase hides them too, as Check a tag does. The heir
   sheet says to choose *Careful* or turn on technical details to see them (board C10).

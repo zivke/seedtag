@@ -434,6 +434,7 @@ on hidden data (H…, `TODO.md`). Each change adds its rows here in the same com
 | 7.165 | C5: with Wi-Fi on, open Back up's Words, Review and Password steps, Check a tag and Show the seed phrase; then Erase and the start page; **Hide** on one of them; then turn Bluetooth on as well | Red *Wi-Fi is still on* (or *Airplane mode is off*) on the first five, not on Erase or the start page; **Hide** hides it everywhere until the settings change, then it's back | ⬜ |
 | 7.166 | C8: switch on one installed accessibility app (a test one), open SeedTag; then two; then **Show technical details** | *…has accessibility access…*, "It isn't part of Android, whatever its name says", "Turn it off"; with two, "None of them…", "Turn every one off"; technical: each name with its package name | ⬜ |
 | 7.167 | C10: at Basic, technical details off: Back up, then **✕** (*Close SeedTag?*); Check a tag (open both *Learn more*); Erase a tag on that backup after checking it | No seed ID or tag check code anywhere, and no text naming them: *Close SeedTag?* says what Check a tag needs is lost; Erase's question has no "(seed ID …)". At Careful: all of them back | ⬜ |
+| 7.168 | C7: start page | *Never opens by itself* between *No internet* and *Nothing saved*, green; with SeedTag closed, holding a backup tag to the phone doesn't open SeedTag | ⬜ |
 
 Rows before 7.123 were written before the start page (`start-page` branch) and quote the names of then: the
 Verify, Restore and Erase tabs are now **Check a tag**, **Show the seed phrase on a tag** and **Erase a tag**, opened

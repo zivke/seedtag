@@ -80,6 +80,14 @@ private fun Promises(radios: Radios) {
         Column {
             Promise(Tone.Success, "No internet", "SeedTag can't go online at all: Android doesn't even give it access.")
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            // Board C7: any app may open for a tag's text; SeedTag reads tags only while it's open and in front.
+            Promise(
+                Tone.Success,
+                "Never opens by itself",
+                "Open SeedTag first, then hold the tag to the phone. If an app opens by itself when a tag touches the " +
+                    "phone, it isn't SeedTag: never type your password into it.",
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Promise(
                 Tone.Success,
                 "Nothing saved",
