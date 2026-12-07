@@ -92,7 +92,8 @@ sealed interface TagEffect {
      */
     data class Decrypt(val text: String, val reveal: Boolean, val differences: List<String>, val info: TagInfo? = null) : TagEffect
     /** The tag that holds [text] now has write protection [protection]: what Verify shows about it. */
-    data class ProtectionChanged(val text: String, val protection: Protection) : TagEffect
+    /** [proven]: switched on with this backup's password and tested without it ([TagResult.Protected]). */
+    data class ProtectionChanged(val text: String, val protection: Protection, val proven: Boolean = false) : TagEffect
     /**
      * The tag that holds [text] is read-only now (or was already): what Verify shows about it. [frozen]: every part
      * was checked on an NTAG21x layout, its settings included.
@@ -300,6 +301,20 @@ data class TagFlow(
         return copy(prepareTarget = null).arm(TagRequest.Prepare(uid), Purpose.Prepare, "Hold the same tag to the phone to prepare it")
     }
 
+    /**
+     * Test the protection of the tag that holds [lockTarget] (board C2): the first scan proves it's this backup's
+     * password and puts the settings right if a switch-on was cut short ([ProtectStage.Store] on a protected tag),
+     * the second checks, without the password, that the tag refuses changes.
+     */
+    fun testProtection(secret: ByteArray): Next {
+        val target = lockTarget ?: return next()
+        return arm(
+            TagRequest.Protect(target, secret, ProtectStage.Store), Purpose.Protect,
+            "Hold the same tag to the phone to test its protection",
+            stage = Stage(PROTECT_STAGES, 1),
+        )
+    }
+
     /** Switch the write password of the tag that holds [lockTarget] off again. */
     fun unprotect(secret: ByteArray): Next {
         val target = lockTarget ?: return next()
@@ -503,7 +518,7 @@ data class TagFlow(
                     )
                 } ?: closed.next()
             TagResult.Protected -> closed.next(
-                buzz(Haptic.Success), notify(TagNotice.Protected), *protectionOf(p, Protection.Write),
+                buzz(Haptic.Success), notify(TagNotice.Protected), *protectionOf(p, Protection.Write, proven = true),
             )
             is TagResult.NotEnforced -> closed.next(
                 buzz(Haptic.Failure), notify(TagNotice.NotEnforced(r.switchedOff)),
@@ -518,13 +533,13 @@ data class TagFlow(
     private fun readOnlyNow(p: Pending, frozen: Boolean): Array<TagEffect> =
         (p.request as? TagRequest.Lock)?.let { arrayOf<TagEffect>(TagEffect.MadeReadOnly(it.expected, frozen)) } ?: emptyArray()
 
-    private fun protectionOf(p: Pending, protection: Protection): Array<TagEffect> {
+    private fun protectionOf(p: Pending, protection: Protection, proven: Boolean = false): Array<TagEffect> {
         val text = when (val r = p.request) {
             is TagRequest.Protect -> r.expected
             is TagRequest.Unprotect -> r.expected
             else -> return emptyArray()
         }
-        return arrayOf(TagEffect.ProtectionChanged(text, protection))
+        return arrayOf(TagEffect.ProtectionChanged(text, protection, proven))
     }
 
     private companion object {

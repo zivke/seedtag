@@ -522,8 +522,11 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
    phrase on it is complete.* The words stay hidden. Right after a backup, it also says whether the tag holds the
    same seed you just wrote; later, compare the seed ID with the one shown after the backup. Check every tag again
    every now and then (say once a year) to make sure it still reads. It also says whether the tag is protected
-   against changes, with **Protect it against changes** for one that isn't (a tag written by an older SeedTag, say),
-   and has **Make tag read-only** (step 5).
+   against changes, with **Protect it against changes** for one that isn't (a tag written by an older SeedTag, say).
+   It reads the protection as the chip has it: only SeedTag's own settings count, and anything else (a protection
+   cut short, or another app's password on the tag's settings alone) shows as *Only partly*. **Test the protection**
+   proves, in two scans, that it's your password and that the tag refuses changes without it, and puts a half-on
+   protection right. It also has **Make tag read-only** (step 5).
    If the password is wrong, the app tries it again without extra spaces, then in lower case, and tells you if that
    worked, so you can correct your written copy. If it still doesn't open the tag, the app says what to check, in
    order: compare the password with your copy (**Show**); whether it's the right tag; then SeedTag on a computer,

@@ -155,6 +155,22 @@ class NtagTest {
     }
 
     @Test
+    fun protectionAsSeedTagSetsIt() {
+        // Board C2: only AUTH0 03h, writes only, no lock-out and the mirror off is SeedTag's protection.
+        fun c(cfg: String) = NtagConfig(NtagChip.Ntag213, hex((cfg + " 00000000 00000000").replace(" ", "")))
+        assertTrue(c("04000003 00050000").asSeedTagSets)
+        assertFalse(c("040000FF 00050000").asSeedTagSets) // off
+        assertFalse(c("04000023 00050000").asSeedTagSets) // a torn switch-on: pages 3-22h writable by anyone
+        assertFalse(c("04000029 00050000").asSeedTagSets) // another app's password on the settings only
+        assertFalse(c("44000003 00050000").asSeedTagSets) // the mirror on
+        assertFalse(c("04000003 07050000").asSeedTagSets) // AUTHLIM set
+        assertFalse(c("04000003 80050000").asSeedTagSets) // PROT: reads too
+        val info = TagInfo(null, Protection.Write, auth0 = 0x23)
+        assertFalse(info.asSeedTagSets)
+        assertTrue(info.copy(auth0 = NtagConfig.AUTH0_ON).asSeedTagSets)
+    }
+
+    @Test
     fun lockValuesFollowTheDatasheet() {
         // NTAG213/215/216 datasheet, figures 10-12: every lock and block-locking bit, the RFUI bits 0.
         assertArrayEquals(hex("FF0F3F"), NtagChip.Ntag213.dynamicLock)

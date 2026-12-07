@@ -251,6 +251,12 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- **Check a tag** reads the protection against changes as the chip has it, instead of assuming SeedTag's own: a
+  protection cut short, or another app's password on the tag's settings alone, can leave part of the tag open to
+  anyone, and now shows as *Only partly*. **Test the protection** proves in two scans that it's your password and that
+  the tag refuses changes without it, and puts a half-on protection right. Back up's last scan repairs one too, instead
+  of asking for the tag again forever, and first switches off a chip setting a cut-short write can turn on, which made
+  the backup unreadable everywhere (board C2).
 - Back up no longer leaves old data on the tag after the backup. Android writes only the backup itself, so the rest
   of the tag's memory kept whatever was there: the end of a longer, older backup, or anything another app wrote
   before, such as a seed in plain text, readable with an app that shows a tag's whole memory. On NFC Forum Type 2

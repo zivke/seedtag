@@ -345,6 +345,19 @@ class TagFlowTest {
     private val TagFlow.Next.protect get() = flow.pending!!.request as TagRequest.Protect
 
     @Test
+    fun testProtectionProvesThePasswordInTwoScans() {
+        assertNull(TagFlow().testProtection(secret).flow.pending)
+        val armed = TagFlow().opened(text).flow.testProtection(secret)
+        assertEquals(ProtectStage.Store, armed.protect.stage) // on a protected tag: PWD_AUTH, settings put right
+        assertEquals(1, armed.flow.prompt!!.stage!!.current)
+        val on = armed.tap(TagResult.ProtectSwitchedOn)
+        assertEquals(ProtectStage.Confirm, on.protect.stage)
+        assertTrue(TagEffect.ProtectionChanged(text, Protection.Write, proven = true) in on.tap(TagResult.Protected).effects)
+        // Someone else's password: a plain failure, nothing proven.
+        assertTrue(armed.tap(TagResult.Failed("another password")).effects.none { it is TagEffect.ProtectionChanged })
+    }
+
+    @Test
     fun protectTakesThreeTapsInNewSessions() {
         assertNull(TagFlow().protect(secret).flow.pending) // nothing verified: no tag to protect
         val armed = TagFlow().opened(text).flow.protect(secret)
@@ -364,7 +377,7 @@ class TagFlowTest {
         assertEquals(2, on.tap(TagResult.Failed("moved")).flow.prompt!!.stage!!.current)
         val done = on.tap(TagResult.Protected)
         assertEquals(listOf(TagNotice.Protected), done.notices)
-        assertTrue(TagEffect.ProtectionChanged(text, Protection.Write) in done.effects)
+        assertTrue(TagEffect.ProtectionChanged(text, Protection.Write, proven = true) in done.effects)
         assertEquals(Haptic.Success, done.buzzes.last())
         assertNull(done.flow.pending)
         assertNull(done.flow.prompt)

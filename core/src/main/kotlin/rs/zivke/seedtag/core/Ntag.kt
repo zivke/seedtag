@@ -86,6 +86,13 @@ class NtagConfig(private val lastPage: Int, bytes: ByteArray) {
     /** Protection, when on, covers writes only, and no number of wrong passwords locks anyone out. */
     val writesOnly: Boolean get() = (access and (PROT or AUTHLIM)) == 0
 
+    /**
+     * Protection on exactly as SeedTag switches it on: from page 3 ([AUTH0_ON]), writes only, no lock-out, the mirror
+     * off. Anything else that's on (board C2) is a switch-on cut short (a torn CFG0 write can leave AUTH0 past page 3,
+     * or the mirror on) or another app's password: part of the tag may then be writable by anyone.
+     */
+    val asSeedTagSets: Boolean get() = protection == Protection.Write && auth0 == AUTH0_ON && writesOnly && !mirrorOn
+
     /** CFG0 and CFG1 can never be changed again (CFGLCK). SeedTag sets it only to make a tag read-only ([NtagLock]). */
     val settingsLocked: Boolean get() = (access and CFGLCK) != 0
 
@@ -211,10 +218,16 @@ data class NtagIdentity(val chip: NtagChip, val genuine: Boolean, val extraPage:
 /**
  * What Verify reports about the chip itself. [identity] is null for a tag SeedTag can't protect (not an
  * NTAG21x, or one it couldn't identify on this tap); the fields after it mean nothing then, except [readOnly]:
- * Android says no phone can write to the tag (its NDEF read-only flag), on any kind of tag.
+ * Android says no phone can write to the tag (its NDEF read-only flag), on any kind of tag. [auth0], [writesOnly]:
+ * as [NtagConfig] read them. [proven]: this backup's password switched it on, tested on a scan since (board C2);
+ * until then, nothing shows whose password it is.
  */
 data class TagInfo(val identity: NtagIdentity?, val protection: Protection = Protection.Off, val settingsLocked: Boolean = false,
-                   val mirrorOn: Boolean = false, val readOnly: Boolean = false)
+                   val mirrorOn: Boolean = false, val readOnly: Boolean = false, val auth0: Int = NtagConfig.AUTH0_OFF,
+                   val writesOnly: Boolean = true, val proven: Boolean = false) {
+    /** As [NtagConfig.asSeedTagSets]. */
+    val asSeedTagSets: Boolean get() = protection == Protection.Write && auth0 == NtagConfig.AUTH0_ON && writesOnly && !mirrorOn
+}
 
 /**
  * How far an NTAG21x (or a lookalike with its layout) is made read-only, from READs: [head] (pages 0-3:

@@ -201,6 +201,9 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
 /** Check a tag's button for a tag that isn't protected against changes (written before that was the default, say). */
 internal const val PROTECT_BUTTON = "Protect it against changes"
 
+/** Check a tag's button for a protected tag (board C2): proves it's this backup's password, puts a half-on one right. */
+internal const val TEST_PROTECTION = "Test the protection"
+
 internal const val NOT_PROTECTABLE = // technical: the Chip fact
     "Not possible: SeedTag can give one only to an NTAG213, NTAG215 or NTAG216, or an NTAG21x lookalike that works like one"
 
@@ -221,7 +224,12 @@ private fun chipFacts(info: TagInfo): List<Fact> {
                 Protection.Off ->
                     if (info.readOnly) Fact(PROTECTION, "Not needed: the tag is read-only")
                     else Fact(PROTECTION, "No: any phone can change or erase the backup", Tone.Caution)
-                Protection.Write -> Fact(PROTECTION, "Yes: changes need your password, reading doesn't", Tone.Success)
+                Protection.Write -> when {
+                    // Board C2: anything but SeedTag's own settings may leave part of the tag open to anyone.
+                    !info.asSeedTagSets -> Fact(PROTECTION, "Only partly: part of the tag may be changed without a password", Tone.Caution)
+                    info.proven -> Fact(PROTECTION, "Yes: changes need your password, reading doesn't", Tone.Success)
+                    else -> Fact(PROTECTION, "Yes: changes need a password, reading doesn't", Tone.Success)
+                }
                 Protection.ReadWrite -> Fact(PROTECTION, "Another app put a password on it, for reading too", Tone.Caution)
             },
         )
@@ -234,7 +242,14 @@ private fun chipFacts(info: TagInfo): List<Fact> {
         add(
             when (info.protection) {
                 Protection.Off -> Fact("Write password", "Off (AUTH0 past the last page)", technical = true)
-                Protection.Write -> Fact("Write password", "On for writes from page 3 (PROT 0, AUTH0 03h)", technical = true)
+                Protection.Write -> Fact(
+                    "Write password",
+                    "On for writes from page ${info.auth0} (PROT 0, AUTH0 %02Xh".format(info.auth0) +
+                        (if (info.writesOnly) "" else ", AUTHLIM set") + (if (info.mirrorOn) ", mirror on" else "") + ")" +
+                        (if (info.proven) ", this backup's PWD, tested" else ", whose PWD isn't tested yet"),
+                    if (info.asSeedTagSets) null else Tone.Caution,
+                    technical = true,
+                )
                 Protection.ReadWrite -> Fact("Write password", "On for reads and writes (PROT 1)", Tone.Caution, technical = true)
             },
         )
@@ -276,11 +291,32 @@ private fun WritePasswordSection(vm: SeedTagViewModel, info: TagInfo) {
             }
             Protection.Write -> {
                 Text(
-                    "Nobody can change or erase the tag without your password. SeedTag removes the protection by itself " +
-                        "when you erase the tag, write a new backup over it or make it read-only.",
+                    marked(
+                        when {
+                            !info.asSeedTagSets ->
+                                "The protection isn't on the way SeedTag switches it on, so part of the tag may be changed " +
+                                    "without a password: a protection cut short leaves it like that, and so can another app. " +
+                                    "**$TEST_PROTECTION** puts it right if it's your password; if it isn't, SeedTag can't " +
+                                    "change it."
+                            info.proven ->
+                                "Nobody can change or erase the tag without your password. SeedTag removes the protection " +
+                                    "by itself when you erase the tag, write a new backup over it or make it read-only."
+                            else ->
+                                "Nobody can change or erase the tag without its password. **$TEST_PROTECTION** checks, in " +
+                                    "two scans, that it's your password and that the tag refuses changes without it."
+                        },
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (!info.proven && !info.settingsLocked) {
+                    SecondaryButton(TEST_PROTECTION, vm::testProtection)
+                    TechNote(
+                        "Scan 1: PWD_AUTH with this backup's PWD (sent unencrypted), and CFG0/CFG1 rewritten to AUTH0 03h, " +
+                            "writes only, mirror off if they differ. Scan 2, a new session without the password: a write to a " +
+                            "spare page and switching AUTH0 off must both be refused.",
+                    )
+                }
                 if (!info.settingsLocked && LocalTechnical.current) {
                     SecondaryButton("Remove write password", vm::unprotect)
                     TechNote(

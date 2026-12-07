@@ -662,7 +662,9 @@ object TagIo {
 
     /** An NTAG21x, a chip that answers like one, or the FM11NT021: which it is, and its settings as READ returned them. */
     private class NtagState(val identity: NtagIdentity, val config: NtagConfig) {
-        val info: TagInfo get() = TagInfo(identity, config.protection, config.settingsLocked, config.mirrorOn)
+        val info: TagInfo get() = TagInfo(
+            identity, config.protection, config.settingsLocked, config.mirrorOn, auth0 = config.auth0, writesOnly = config.writesOnly,
+        )
     }
 
     /**
@@ -943,6 +945,35 @@ object TagIo {
     }
 
     /**
+     * Before a content check: the chip's UID or NFC counter mirror switched off, if it's on (board C2). A torn CFG0
+     * write can switch it on; the chip then shows ASCII in place of the backup's bytes, so the tag no longer reads as
+     * the backup and every content check would refuse it for good. Only CFG0's mirror bits change; on a protected
+     * tag only with this backup's password ([pwd], [pack]). Null when there was nothing to do (or nothing SeedTag
+     * can do), so the content check decides.
+     */
+    private fun mirrorOff(tag: Tag, pwd: ByteArray?, pack: ByteArray?): TagResult.Failed? {
+        val raw = Type2Raw.of(tag) ?: return null
+        raw.use { r ->
+            r.connect()
+            val state = ntagState(r, askVersion = false) ?: return null
+            val config = state.config
+            if (!config.mirrorOn || config.settingsLocked) return null
+            if (config.protection != Protection.Off) {
+                if (pwd == null || pack == null) return null
+                val answer = r.pwdAuth(pwd)
+                if (answer == null || !answer.contentEquals(pack)) return null
+            }
+            val cfgPage = state.identity.chip.cfgPage
+            val cfg0 = config.cfg0With(config.auth0)
+            r.write(cfgPage, cfg0)
+            if (!config.reread(r.read(cfgPage)).settingsAre(cfg0, config.cfg1)) {
+                return TagResult.Failed("Couldn't put the tag's settings right. Hold it still and try again.", changedTag = true)
+            }
+        }
+        return null
+    }
+
+    /**
      * One tap of Protect ([ProtectStage]). Protection covers writes only (PROT 0) and never locks anyone
      * out (AUTHLIM 0), from page 3 on ([NtagConfig.AUTH0_ON]): reading stays open to every phone.
      * Every settings write is read back. The secret is copied, and the copies zeroed.
@@ -953,6 +984,7 @@ object TagIo {
         val pack = TagKey.ntagPack(req.secret)
         try {
             if (pwd.all { it == 0.toByte() } && pack.all { it == 0.toByte() }) return TagResult.Failed(CLEARED)
+            mirrorOff(tag, pwd, pack)?.let { return it }
             notHolding(tag, req.expected)?.let { return it }
             raw.use { r ->
                 r.connect()
@@ -982,8 +1014,22 @@ object TagIo {
         if (config.protection != Protection.Off) {
             // Already on: with this backup's password (an earlier Protect), go on to the check; with another, stop.
             val answer = r.pwdAuth(pwd)
-            return if (answer != null && answer.contentEquals(pack)) TagResult.ProtectSwitchedOn
-            else TagResult.Failed("This tag is already protected with another password. SeedTag can't change it. Nothing was changed.")
+            if (answer == null || !answer.contentEquals(pack)) {
+                return TagResult.Failed("This tag is already protected with another password. SeedTag can't change it. Nothing was changed.")
+            }
+            // Ours, but not as SeedTag sets it (board C2): a switch-on cut short can leave AUTH0 past page 3 or the mirror
+            // on. Put right now, in this authenticated session, so the check that follows can pass.
+            if (!config.asSeedTagSets && !config.settingsLocked) {
+                report(TagStep("Switching the protection on", 2, PROTECT_STEPS, writes = true))
+                val cfg1 = config.cfg1WritesOnly()
+                val cfg0 = config.cfg0With(NtagConfig.AUTH0_ON)
+                if (!config.cfg1.contentEquals(cfg1)) r.write(chip.cfgPage + 1, cfg1)
+                r.write(chip.cfgPage, cfg0)
+                if (!config.reread(r.read(chip.cfgPage)).settingsAre(cfg0, cfg1)) {
+                    return TagResult.Failed("Switching the protection on didn't go through. Hold the tag still and try again.", changedTag = true)
+                }
+            }
+            return TagResult.ProtectSwitchedOn
         }
         // A chip that shows its password to anyone (an NXP chip reads PWD as zeros): it would protect nothing.
         if (config.passwordReadable) return TagResult.NotEnforced(switchedOff = true)
@@ -1040,14 +1086,15 @@ object TagIo {
      * finished by the next. A chip that isn't NXP's is protected only if the user said so ([Guard.otherMaker]).
      */
     private fun finish(tag: Tag, req: TagRequest.Finish, report: (TagStep) -> Unit): TagResult {
-        val checked = checkWritten(tag, req.expected)
-        if (checked !is TagResult.Written) return checked
-        val rest = checked.rest
         val guard = req.guard
-        val raw = Type2Raw.of(tag) ?: return TagResult.BackupChecked(Guarded.NotPossible, rest)
         val pwd = guard?.let { TagKey.ntagPwd(it.secret) }
         val pack = guard?.let { TagKey.ntagPack(it.secret) }
         try {
+            mirrorOff(tag, pwd, pack)?.let { return it }
+            val checked = checkWritten(tag, req.expected)
+            if (checked !is TagResult.Written) return checked
+            val rest = checked.rest
+            val raw = Type2Raw.of(tag) ?: return TagResult.BackupChecked(Guarded.NotPossible, rest)
             raw.use { r ->
                 r.connect()
                 // GET_VERSION too: a copy's tag wasn't scanned before, and NXP's chip or not decides the question.
@@ -1105,7 +1152,7 @@ object TagIo {
         r: Type2Raw, chip: NtagChip, config: NtagConfig, req: TagRequest.Protect, pwd: ByteArray, pack: ByteArray,
         report: (TagStep) -> Unit,
     ): TagResult {
-        if (config.protection != Protection.Write || config.auth0 != NtagConfig.AUTH0_ON) {
+        if (!config.asSeedTagSets) {
             return TagResult.Failed(
                 "The protection isn't switched on any more. Hold the tag still to switch it on again.",
                 retry = req.next(ProtectStage.SwitchOn),
@@ -1162,6 +1209,14 @@ object TagIo {
     private fun unprotect(tag: Tag, req: TagRequest.Unprotect, report: (TagStep) -> Unit): TagResult {
         val raw = Type2Raw.of(tag) ?: return TagResult.Failed(CANT_PROTECT)
         if (req.secret.all { it == 0.toByte() }) return TagResult.Failed(CLEARED)
+        val pwd = TagKey.ntagPwd(req.secret)
+        val pack = TagKey.ntagPack(req.secret)
+        try {
+            mirrorOff(tag, pwd, pack)?.let { return it }
+        } finally {
+            pwd.fill(0)
+            pack.fill(0)
+        }
         notHolding(tag, req.expected)?.let { return it }
         raw.use { r ->
             r.connect()

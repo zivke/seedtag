@@ -28,6 +28,7 @@ import rs.zivke.seedtag.core.Guard
 import rs.zivke.seedtag.core.Guarded
 import rs.zivke.seedtag.core.Haptic
 import rs.zivke.seedtag.core.NtagChip
+import rs.zivke.seedtag.core.NtagConfig
 import rs.zivke.seedtag.core.Passphrase
 import rs.zivke.seedtag.core.PasswordFix
 import rs.zivke.seedtag.core.Pending
@@ -447,7 +448,18 @@ class SeedTagViewModel : ViewModel() {
                 is TagEffect.Decrypt -> decrypt(effect.text, effect.reveal, effect.differences, effect.info)
                 is TagEffect.ProtectionChanged -> verifyResult?.let { r ->
                     val info = r.tagInfo
-                    if (r.tagText == effect.text && info != null) verifyResult = r.copy(tagInfo = info.copy(protection = effect.protection))
+                    if (r.tagText == effect.text && info != null) {
+                        verifyResult = r.copy(
+                            tagInfo = when {
+                                effect.protection == Protection.Off -> info.copy(protection = Protection.Off, auth0 = NtagConfig.AUTH0_OFF, proven = false)
+                                // Switched on (or put right) with this backup's password and tested: SeedTag's own settings.
+                                effect.proven -> info.copy(
+                                    protection = Protection.Write, auth0 = NtagConfig.AUTH0_ON, writesOnly = true, mirrorOn = false, proven = true,
+                                )
+                                else -> info.copy(protection = effect.protection)
+                            },
+                        )
+                    }
                 }
                 is TagEffect.MadeReadOnly -> verifyResult?.let { r ->
                     val info = r.tagInfo
@@ -1075,6 +1087,12 @@ class SeedTagViewModel : ViewModel() {
         apply(flow.protect(secret, otherMaker = d?.otherMaker == true))
     }
 
+    /** Verify's *Test the protection* (board C2): proves it's this backup's password, and puts a half-on one right. */
+    fun testProtection() {
+        val secret = tagSecret ?: return showError("Check the tag first.")
+        apply(flow.testProtection(secret))
+    }
+
     /** Verify's "Remove write password". Nothing is lost by it, so no question. */
     fun unprotect() {
         val secret = tagSecret ?: return showError("Check the tag first.")
@@ -1180,7 +1198,7 @@ class SeedTagViewModel : ViewModel() {
         TagNotice.ProtectUnchecked -> Dialog.Info(
             "Protection on, not tested yet",
             "The protection was switched on, but the scan ended before SeedTag could check that the tag refuses " +
-                "changes without your password. Check the tag in **Check a tag** and tap **$PROTECT_BUTTON** again to check it.",
+                "changes without your password. Check the tag in **Check a tag** and tap **$TEST_PROTECTION**.",
         )
         TagNotice.ConfirmPrepare -> Dialog.ConfirmPrepare
         TagNotice.Prepared -> Dialog.Info(
