@@ -251,6 +251,10 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- The scans that follow a write or a check take only that same tag, not just any tag with the same backup on it: a
+  copy's last scan no longer accepts the original (which holds the same text) and reports the copy as checked and
+  protected, and *Make tag read-only*, the protection and *Clear old data* can't act on a copy held to the phone by
+  mistake (board C3).
 - **Check a tag** reads the protection against changes as the chip has it, instead of assuming SeedTag's own: a
   protection cut short, or another app's password on the tag's settings alone, can leave part of the tag open to
   anyone, and now shows as *Only partly*. **Test the protection** proves in two scans that it's your password and that

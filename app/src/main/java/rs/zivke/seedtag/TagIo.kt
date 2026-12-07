@@ -38,6 +38,7 @@ import rs.zivke.seedtag.core.TagKey
 import rs.zivke.seedtag.core.TagRequest
 import rs.zivke.seedtag.core.TagResult
 import rs.zivke.seedtag.core.TagStep
+import rs.zivke.seedtag.core.TagUid
 import rs.zivke.seedtag.core.Type2Memory
 import rs.zivke.seedtag.core.Type2Tlv
 
@@ -52,6 +53,23 @@ object TagIo {
      */
     fun perform(tag: Tag, request: TagRequest, report: (TagStep) -> Unit = {}): TagResult = try {
         report(firstStep(tag, request))
+        // Board C3: a scan after a write or a read takes only that tag, before anything else is read or written. A copy
+        // holds the same text as the original, so the content check alone can't tell them apart.
+        val bound = when (request) {
+            is TagRequest.Finish -> request.uid
+            is TagRequest.ClearRest -> request.uid
+            is TagRequest.Lock -> request.uid
+            is TagRequest.Protect -> request.uid
+            is TagRequest.Unprotect -> request.uid
+            else -> null
+        }
+        if (!TagUid.admits(bound, TagUid.hex(tag.id))) {
+            return TagResult.Failed(
+                if (request is TagRequest.Finish) "This is another tag, not the one just written. Hold that one to the phone. Nothing was changed."
+                else "This isn't the tag you last wrote or checked. Nothing was changed.",
+                detail = "Another UID",
+            )
+        }
         when (request) {
             TagRequest.Check -> check(tag)
             is TagRequest.Write -> write(tag, request, report)
@@ -135,7 +153,7 @@ object TagIo {
             }
             // This Tag object only knows the techs it had when discovered, so Ndef.get()
             // stays null after formatting: the read-back has to wait for the next tap.
-            return TagResult.WrittenUnchecked(req.text)
+            return TagResult.WrittenUnchecked(req.text, TagUid.hex(tag.id))
         }
         ndef.use {
             it.connect()
@@ -186,12 +204,12 @@ object TagIo {
             val first = readBack(it, fresh = false)
             if (first == null || !first.contentEquals(wanted)) {
                 val second = readBack(it, fresh = true)
-                    ?: return TagResult.WrittenUnchecked(req.text) // couldn't read: check on the next tap
+                    ?: return TagResult.WrittenUnchecked(req.text, TagUid.hex(tag.id)) // couldn't read: check on the next tap
                 if (!second.contentEquals(wanted)) return TagResult.Failed(FAULTY, changedTag = true)
             }
             if (!rawHoldsTwice(tag, it, wanted)) return TagResult.Failed(FAULTY, changedTag = true)
             report(TagStep(CLEARING, 4, WRITE_STEPS, writes = true))
-            return TagResult.Written(req.text, clearRest(tag, it))
+            return TagResult.Written(req.text, clearRest(tag, it), TagUid.hex(tag.id))
         }
     }
 
@@ -428,7 +446,7 @@ object TagIo {
     /** Tags (UIDs, not secret) whose last write came back [AfterWrite.Unchanged], for as long as the app runs. */
     private val refusedOnce: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    private fun uidOf(tag: Tag): String = (tag.id ?: ByteArray(0)).joinToString("") { "%02x".format(it) }
+    private fun uidOf(tag: Tag): String = TagUid.hex(tag.id)
 
     /**
      * A write of [what] the tag didn't take, nothing on it changed. Once may be a tag pulled away at the start;
@@ -491,7 +509,7 @@ object TagIo {
                 return TagResult.Failed("This tag doesn't hold what was just written. Hold the same tag to the phone again. If this keeps happening, the tag may be faulty.")
             }
             if (!rawHoldsTwice(tag, it, wanted)) return TagResult.Failed(FAULTY, changedTag = true)
-            return TagResult.Written(expected, clearRest(tag, it))
+            return TagResult.Written(expected, clearRest(tag, it), TagUid.hex(tag.id))
         }
     }
 
@@ -595,7 +613,7 @@ object TagIo {
      */
     private class Type2Raw(private val nfcA: NfcA) : Closeable {
         /** The tag's UID in hex (not secret), to remember what a chip answered. */
-        val uid: String = (nfcA.tag.id ?: ByteArray(0)).joinToString("") { "%02x".format(it) }
+        val uid: String = TagUid.hex(nfcA.tag.id)
 
         fun connect() = nfcA.connect()
 
@@ -656,7 +674,7 @@ object TagIo {
             val differs = differences(msg, text).ifEmpty {
                 if (rawHolds(tag, it, messageFor(text).toByteArray()) == false) listOf(RAW_DIFFERS) else emptyList()
             }
-            return TagResult.Read(text, differs, if (withInfo) tagInfo(tag, it) else null)
+            return TagResult.Read(text, differs, if (withInfo) tagInfo(tag, it) else null, TagUid.hex(tag.id))
         }
     }
 
@@ -1426,7 +1444,7 @@ object TagIo {
      */
     private fun blankCapacity(tag: Tag): Int? {
         val raw = Type2Raw.of(tag) ?: return null
-        val uid = tag.id.joinToString("") { "%02x".format(it) }
+        val uid = TagUid.hex(tag.id)
         if (uid in unprobeable) return null
         return try {
             raw.use {

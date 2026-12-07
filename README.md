@@ -504,7 +504,8 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
    switches it on and checks that the tag refuses a write without it, all on the same tap. If the chip accepts the
    write anyway, SeedTag switches the protection off again and says so: the tag works, but can't be protected.
    You don't check the tag yourself afterwards: *Backup done* says what was checked and whether the tag is
-   protected. If the tag moves away before the last tap, *Backup written, not checked yet* has **Check the tag** to
+   protected. Every scan that follows a write or a check takes only that same tag; another one, even a copy of the
+   same backup, is refused and nothing is changed. If the tag moves away before the last tap, *Backup written, not checked yet* has **Check the tag** to
    do it later (if SeedTag cleared the password meanwhile, after you left Back up, say, **Check a tag** then
    **Protect it against changes** finishes the protection).
    Android writes only the backup and leaves the rest of the tag's memory as it was: the end of a longer, older

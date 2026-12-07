@@ -19,18 +19,17 @@ sealed interface TagRequest {
      * Back up's (and a copy's) last tap: read the tag afresh and check it holds exactly [expected], then, with [guard],
      * protect it against changes and check that it refuses writes ([TagResult.BackupChecked]).
      */
-    class Finish(val expected: String, val guard: Guard?) : TagRequest {
-        fun accepting() = Finish(expected, guard?.copy(otherMaker = true))
+    class Finish(val expected: String, val guard: Guard?, val uid: String? = null) : TagRequest {
+        fun accepting() = Finish(expected, guard?.copy(otherMaker = true), uid)
     }
     /** Read the tag's text; with [withInfo], also its chip and write protection ([TagInfo]), for Verify. */
     data class Read(val withInfo: Boolean = false) : TagRequest
-    /** Make the tag read-only, but only if it holds exactly [expected]. */
     /**
      * Make the tag that holds [expected] read-only. On an NTAG21x layout SeedTag writes the lock itself
      * ([NtagLock]); [lookalike]: the user accepted the warning for a chip that isn't NXP's. [unlock]: the backup's
-     * secret ([TagKey]), which switches its protection against changes off first.
+     * secret ([TagKey]), which switches its protection against changes off first. [uid]: as [TagUid.admits].
      */
-    data class Lock(val expected: String, val lookalike: Boolean = false, val unlock: ByteArray? = null) : TagRequest
+    data class Lock(val expected: String, val lookalike: Boolean = false, val unlock: ByteArray? = null, val uid: String? = null) : TagRequest
     /** The Erase tab, first tap: what the tag holds and whether it can be erased. Writes nothing. */
     data object Inspect : TagRequest
     /**
@@ -41,7 +40,7 @@ sealed interface TagRequest {
      */
     data class Erase(val target: OverwriteTarget, val text: String? = null, val unlock: ByteArray? = null) : TagRequest
     /** Finish [Rest.Interrupted]: clear the old data after the backup, if the tag holds exactly [expected]. */
-    data class ClearRest(val expected: String) : TagRequest
+    data class ClearRest(val expected: String, val uid: String? = null) : TagRequest
     /**
      * Write an empty NDEF message to the Type 2 tag with [uid], where its data area's TLVs end: it's set up for NDEF
      * (capability container E1h) but holds no NDEF message, which Android can't use (board B20e). Only while that's
@@ -54,11 +53,31 @@ sealed interface TagRequest {
      * the user was warned that the chip isn't NXP's and went on; without it, such a chip only gets
      * [TagResult.OtherMaker] back.
      */
-    class Protect(val expected: String, val secret: ByteArray, val stage: ProtectStage, val otherMaker: Boolean = false) : TagRequest {
-        fun next(stage: ProtectStage) = Protect(expected, secret, stage, otherMaker)
+    class Protect(
+        val expected: String, val secret: ByteArray, val stage: ProtectStage, val otherMaker: Boolean = false, val uid: String? = null,
+    ) : TagRequest {
+        fun next(stage: ProtectStage) = Protect(expected, secret, stage, otherMaker, uid)
     }
     /** Switch the write password off again, only if the tag holds exactly [expected]. */
-    class Unprotect(val expected: String, val secret: ByteArray) : TagRequest
+    class Unprotect(val expected: String, val secret: ByteArray, val uid: String? = null) : TagRequest
+}
+
+/**
+ * The scans that follow a write or a read are bound to that tag (board C3), not only to its text: a copy holds the same
+ * text as the original, so without the UID a copy's last scan would accept the original, and Lock, Protect or Erase's
+ * relatives could act on whichever of the two came near the phone. UIDs are hex, as [hex]; not secret.
+ */
+object TagUid {
+    fun hex(uid: ByteArray?): String = (uid ?: ByteArray(0)).joinToString("") { "%02x".format(it) }
+
+    /** A UID that identifies the tag: not empty, and not a random one (4 bytes starting 08h, new on every tap). */
+    fun fixed(uid: String?): Boolean = !uid.isNullOrEmpty() && !(uid.length == 8 && uid.startsWith("08"))
+
+    /**
+     * Whether a tag with [uid] may be the one with [expected]: the same UID, or [expected] doesn't identify a tag
+     * (null: not bound; random: only its content can tell, which every scan checks as well).
+     */
+    fun admits(expected: String?, uid: String?): Boolean = !fixed(expected) || expected == uid
 }
 
 /**
@@ -222,13 +241,13 @@ data class TagStep(val label: String, val step: Int = 0, val of: Int = 0, val wr
 sealed interface TagResult {
     data class Checked(val check: TagCheck) : TagResult
     /** [text] was written and read back; [rest]: what happened to the old data after it. */
-    data class Written(val text: String, val rest: Rest) : TagResult
+    data class Written(val text: String, val rest: Rest, val uid: String? = null) : TagResult
     /** The result of [TagRequest.ClearRest]. */
     data class RestCleared(val rest: Rest) : TagResult
     /** A blank tag was formatted with [text], but couldn't be read back on the same tap. */
-    data class WrittenUnchecked(val text: String) : TagResult
+    data class WrittenUnchecked(val text: String, val uid: String? = null) : TagResult
     /** [differences]: how the tag's message differs from what SeedTag writes; empty if it doesn't. */
-    data class Read(val text: String, val differences: List<String> = emptyList(), val info: TagInfo? = null) : TagResult
+    data class Read(val text: String, val differences: List<String> = emptyList(), val info: TagInfo? = null, val uid: String? = null) : TagResult
     /**
      * Made read-only. [checked]: SeedTag wrote the lock itself and read every part back ([NtagLock]): data and
      * settings locked for good. Otherwise Android did it, and SeedTag can't check this chip's lock bits.

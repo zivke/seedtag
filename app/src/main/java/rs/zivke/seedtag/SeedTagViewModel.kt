@@ -445,7 +445,7 @@ class SeedTagViewModel : ViewModel() {
             when (effect) {
                 is TagEffect.Buzz -> _haptics.tryEmit(effect.haptic)
                 is TagEffect.Notify -> dialog = dialogFor(effect.notice)
-                is TagEffect.Decrypt -> decrypt(effect.text, effect.reveal, effect.differences, effect.info)
+                is TagEffect.Decrypt -> decrypt(effect.text, effect.reveal, effect.differences, effect.info, effect.uid)
                 is TagEffect.ProtectionChanged -> verifyResult?.let { r ->
                     val info = r.tagInfo
                     if (r.tagText == effect.text && info != null) {
@@ -1235,7 +1235,7 @@ class SeedTagViewModel : ViewModel() {
     /** What a decrypt found; [tagSecret] (Verify only) is zeroed by whoever ends up with it. */
     private class Decrypted(val words: List<String>, val fingerprint: String, val fix: PasswordFix, val tagSecret: ByteArray?)
 
-    private fun decrypt(text: String, reveal: Boolean, differences: List<String>, info: TagInfo?) {
+    private fun decrypt(text: String, reveal: Boolean, differences: List<String>, info: TagInfo?, uid: String?) {
         val pw = readPassword.copy()
         runKdf(
             "Decrypting… (this takes a few seconds, longer if the password needs a second try)", pw,
@@ -1260,7 +1260,7 @@ class SeedTagViewModel : ViewModel() {
                 words.size, fp, backupFingerprint?.let { it == fp }, backupFingerprint, d.fix, restored = reveal,
                 tagDifferences = differences, tagText = text, tagInfo = info,
             )
-            apply(flow.opened(text))
+            apply(flow.opened(text, uid))
             if (reveal) restoredWords = words
             clearPasswords(PwField.Read)
             _haptics.tryEmit(Haptic.Success)

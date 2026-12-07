@@ -4,6 +4,7 @@
 package rs.zivke.seedtag.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -343,6 +344,50 @@ class TagFlowTest {
     private val secret = ByteArray(32) { it.toByte() }
 
     private val TagFlow.Next.protect get() = flow.pending!!.request as TagRequest.Protect
+
+    @Test
+    fun scansAfterAWriteOrReadAreBoundToThatTag() {
+        // Board C3: the UID of the tag written to, or read, goes with every scan that follows.
+        val original = "04a1b2c3d4e5f6"
+        val copyUid = "04112233445566"
+        val written = TagFlow().write(sealed, guard).tap(TagResult.Written(text, Rest.Cleared, original))
+        assertEquals(original, written.finish.uid)
+        val done = written.tap(TagResult.BackupChecked(Guarded.Protected, Rest.Cleared)).flow
+        assertEquals(original, done.checkBackup().finish.uid)
+        assertEquals(original, (done.clearRest().flow.pending!!.request as TagRequest.ClearRest).uid)
+        assertEquals(original, (done.lock().flow.pending!!.request as TagRequest.Lock).uid)
+        assertEquals(original, done.protect(secret).protect.uid)
+        assertEquals(original, done.protect(secret).tap(TagResult.ProtectStored).protect.uid) // every stage
+        assertEquals(original, done.testProtection(secret).protect.uid)
+        assertEquals(original, (done.unprotect(secret).flow.pending!!.request as TagRequest.Unprotect).uid)
+        // A copy's last scan takes the copy only, not the original with the same text; Done stays on the original.
+        val copied = done.copyTo(sealed).tap(TagResult.Written(text, Rest.Cleared, copyUid))
+        assertEquals(copyUid, copied.finish.uid)
+        assertEquals(original, copied.flow.lockUid)
+        assertEquals(original, copied.flow.writtenUid)
+        // A blank tag formatted on the write tap: its check is bound too.
+        assertEquals(copyUid, TagFlow().write(sealed).tap(TagResult.WrittenUnchecked(text, copyUid)).finish.uid)
+        // Verify and Restore: the tag that was read.
+        val read = TagFlow().scanToRead(reveal = false).tap(TagResult.Read(text, uid = copyUid))
+        assertEquals(copyUid, (read.effects.last() as TagEffect.Decrypt).uid)
+        assertEquals(copyUid, (TagFlow().opened(text, copyUid).flow.lock().flow.pending!!.request as TagRequest.Lock).uid)
+        // Starting over forgets both.
+        val over = done.startOver().flow
+        assertNull(over.writtenUid)
+        assertNull(over.lockUid)
+    }
+
+    @Test
+    fun tagUidAdmitsOnlyTheSameFixedUid() {
+        assertTrue(TagUid.admits(null, "04a1b2c3d4e5f6")) // not bound
+        assertTrue(TagUid.admits("04a1b2c3d4e5f6", "04a1b2c3d4e5f6"))
+        assertFalse(TagUid.admits("04a1b2c3d4e5f6", "04112233445566"))
+        assertFalse(TagUid.admits("04a1b2c3d4e5f6", ""))
+        assertTrue(TagUid.admits("08a1b2c3", "08d4e5f6")) // random UIDs: only the content can tell
+        assertTrue(TagUid.admits("", "04112233445566"))
+        assertEquals("04a1ff", TagUid.hex(byteArrayOf(4, 0xA1.toByte(), -1)))
+        assertEquals("", TagUid.hex(null))
+    }
 
     @Test
     fun testProtectionProvesThePasswordInTwoScans() {

@@ -130,7 +130,8 @@ Two Gradle modules plus the Python tool:
     the free bytes after the terminator start (`freeAfterTerminator`), which Back up zeroes.
   - `TagModel.kt`: what the app asks of a tag and what comes back (`TagRequest`,
     `TagResult`, `TagCheck`, `EraseCheck`, …), and the pure parts of tag I/O:
-    `OverwriteTarget.matches`, `EraseFiller`, `TagContent.of`, and `Type2Memory`: the
+    `OverwriteTarget.matches`, `TagUid` (every scan after a write or a read is bound to that tag's UID; random
+    08h UIDs aren't), `EraseFiller`, `TagContent.of`, and `Type2Memory`: the
     raw READ / WRITE commands, `wrapPage`, and `freePages` (what Back up and Erase zero).
   - `TagFlow.kt`: the tag flow as an immutable state machine (`TagFlow`): which
     scan waits for a tag, what earlier scans found, and what each result does.
