@@ -403,6 +403,34 @@ class TagFlowTest {
     }
 
     @Test
+    fun aWriteThatWentThroughIsCheckedOnceMoreAfterTheTagLeft() {
+        // A lookalike applied the new protection only after it restarted: the check's first write went through.
+        // TagIo then asks for one more tap with the rechecking request; only a second write means NotEnforced.
+        val on = TagFlow().opened(text).flow.protect(secret).tap(TagResult.ProtectStored).tap(TagResult.ProtectSwitchedOn)
+        assertFalse(on.protect.recheck)
+        val again = on.tap(TagResult.Failed("One more check", changedTag = true, retry = on.protect.rechecking()))
+        assertEquals(ProtectStage.Confirm, again.protect.stage)
+        assertTrue(again.protect.recheck)
+        assertSame(secret, again.protect.secret)
+        assertEquals(on.protect.uid, again.protect.uid)
+        assertEquals(2, again.flow.prompt!!.stage!!.current)
+        assertEquals("One more check", again.flow.prompt!!.error)
+        assertEquals(listOf(TagNotice.Protected), again.tap(TagResult.Protected).notices)
+
+        // Back up's last tap: the same Finish again, rechecking, bound to the same tag.
+        val written = TagFlow().scanToCheck().tap(TagResult.Checked(usable)).flow.write(sealed, guard)
+            .tap(TagResult.Written(text, Rest.Cleared, "04a1b2c3d4e5f6"))
+        val retry = written.finish.rechecking()
+        val once = written.tap(TagResult.Failed("One more check", changedTag = true, retry = retry))
+        assertSame(retry, once.finish)
+        assertTrue(once.finish.recheck)
+        assertSame(guard, once.finish.guard)
+        assertEquals("04a1b2c3d4e5f6", once.finish.uid)
+        assertTrue(once.finish.accepting().recheck)
+        assertEquals(Guarded.Protected, once.tap(TagResult.BackupChecked(Guarded.Protected, Rest.Cleared)).flow.backupGuarded)
+    }
+
+    @Test
     fun protectTakesThreeTapsInNewSessions() {
         assertNull(TagFlow().protect(secret).flow.pending) // nothing verified: no tag to protect
         val armed = TagFlow().opened(text).flow.protect(secret)

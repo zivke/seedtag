@@ -1035,7 +1035,7 @@ object TagIo {
                 return when (req.stage) {
                     ProtectStage.Store -> store(r, state, req, pwd, pack, report)
                     ProtectStage.SwitchOn -> switchOn(r, chip, config, req, pwd, pack, report)
-                    ProtectStage.Confirm -> confirm(r, chip, config, req, pwd, pack, report)
+                    ProtectStage.Confirm -> confirm(r, chip, config, req, pwd, pack, report, again = req.rechecking().takeIf { !req.recheck })
                 }
             }
         } finally {
@@ -1160,7 +1160,8 @@ object TagIo {
                     else -> return guarded(stored, rest)
                 }
                 val state = again()
-                return guarded(confirm(r, state.identity.chip, state.config, protect, pwd, pack, report), rest)
+                val check = confirm(r, state.identity.chip, state.config, protect, pwd, pack, report, again = req.rechecking().takeIf { !req.recheck })
+                return guarded(check, rest)
             }
         } finally {
             pwd?.fill(0)
@@ -1168,11 +1169,14 @@ object TagIo {
         }
     }
 
-    /** What Protect's step [r] means at the end of Back up ([finish]): a failure is tried again from the start. */
+    /**
+     * What Protect's step [r] means at the end of Back up ([finish]): a failure is tried again from the start, or, when
+     * the check asks for a second try ([TagRequest.Finish.recheck]), with that.
+     */
     private fun guarded(r: TagResult, rest: Rest): TagResult = when (r) {
         TagResult.Protected -> TagResult.BackupChecked(Guarded.Protected, rest)
         is TagResult.NotEnforced -> TagResult.BackupChecked(if (r.switchedOff) Guarded.NotEnforced else Guarded.NotEnforcedOn, rest)
-        is TagResult.Failed -> TagResult.Failed(r.message, r.changedTag)
+        is TagResult.Failed -> TagResult.Failed(r.message, r.changedTag, retry = r.retry as? TagRequest.Finish, detail = r.detail)
         else -> r
     }
 
@@ -1187,7 +1191,7 @@ object TagIo {
      */
     private fun confirm(
         r: Type2Raw, chip: NtagChip, config: NtagConfig, req: TagRequest.Protect, pwd: ByteArray, pack: ByteArray,
-        report: (TagStep) -> Unit,
+        report: (TagStep) -> Unit, again: TagRequest?,
     ): TagResult {
         if (!config.asSeedTagSets) {
             return TagResult.Failed(
@@ -1213,6 +1217,16 @@ object TagIo {
             if (config.reread(r.read(chip.cfgPage)).settingsAre(config.cfg0, config.cfg1)) return TagResult.Protected
         } else {
             r.write(page, zeros)
+            // The first time, the chip may not have restarted since the protection was switched on (some apply it only
+            // then): leave it on and check once more, the tag taken away in between ([TagRequest.Protect.recheck]).
+            if (again != null) {
+                return TagResult.Failed(
+                    "One more check is needed: take the tag well away from the phone for a moment, then hold it again.",
+                    changedTag = true, retry = again,
+                    detail = "A write without the password went through in the session after AUTH0 was set. Some chips " +
+                        "apply AUTH0 only after a power cycle, so the check runs once more after the tag leaves the field.",
+                )
+            }
         }
         // It took a write without the password: it doesn't enforce one. Leave it switched off.
         val answer = r.pwdAuth(pwd)

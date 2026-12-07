@@ -19,8 +19,10 @@ sealed interface TagRequest {
      * Back up's (and a copy's) last tap: read the tag afresh and check it holds exactly [expected], then, with [guard],
      * protect it against changes and check that it refuses writes ([TagResult.BackupChecked]).
      */
-    class Finish(val expected: String, val guard: Guard?, val uid: String? = null) : TagRequest {
-        fun accepting() = Finish(expected, guard?.copy(otherMaker = true), uid)
+    class Finish(val expected: String, val guard: Guard?, val uid: String? = null, val recheck: Boolean = false) : TagRequest {
+        fun accepting() = Finish(expected, guard?.copy(otherMaker = true), uid, recheck)
+        /** The same last tap again, its check of the protection a second try ([TagRequest.Protect.recheck]). */
+        fun rechecking() = Finish(expected, guard, uid, recheck = true)
     }
     /** Read the tag's text; with [withInfo], also its chip and write protection ([TagInfo]), for Verify. */
     data class Read(val withInfo: Boolean = false) : TagRequest
@@ -51,12 +53,18 @@ sealed interface TagRequest {
      * Give the tag its write password ([TagKey]), only if it holds exactly [expected], one [stage] per tap.
      * [secret] is the view model's array (it zeroes it); tag I/O copies it for each use. [otherMaker]:
      * the user was warned that the chip isn't NXP's and went on; without it, such a chip only gets
-     * [TagResult.OtherMaker] back.
+     * [TagResult.OtherMaker] back. [recheck]: the check's second try. A chip may apply a new protection only once it
+     * restarts, which it does when it leaves the phone's field (seen on a lookalike: a write without the password
+     * went through in the session that switched it on, and was refused after the tag had been taken away). So a
+     * write that goes through the first time asks for one more tap; only a second one means the chip doesn't
+     * enforce it.
      */
     class Protect(
         val expected: String, val secret: ByteArray, val stage: ProtectStage, val otherMaker: Boolean = false, val uid: String? = null,
+        val recheck: Boolean = false,
     ) : TagRequest {
         fun next(stage: ProtectStage) = Protect(expected, secret, stage, otherMaker, uid)
+        fun rechecking() = Protect(expected, secret, ProtectStage.Confirm, otherMaker, uid, recheck = true)
     }
     /** Switch the write password off again, only if the tag holds exactly [expected]. */
     class Unprotect(val expected: String, val secret: ByteArray, val uid: String? = null) : TagRequest

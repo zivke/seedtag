@@ -283,6 +283,11 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- Back up's last tap said *This chip can't be protected* on a chip that only applies a new protection once it has
+  been away from the phone: its check write, in the same tap that switched the protection on, went through. Protecting
+  from Check a tag failed the same way when the tag wasn't taken far enough away between taps. Now a check write that
+  goes through the first time is undone and asks for one more tap after the tag has been taken away; only a second
+  one switches the protection off as not enforced.
 - Secrets' lifetimes: leaving **Check a tag** or **Show the seed phrase on a tag** now also clears the tag's
   write-password secret (scan the tag again to protect it from there), every question closes when SeedTag clears
   everything (the *prepare this tag* one didn't), and a secret is never cleared while a tag operation is still using

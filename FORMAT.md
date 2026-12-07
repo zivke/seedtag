@@ -190,8 +190,11 @@ section 8.5), SeedTag switches it on in three steps, each in its own session:
 2. `PWD_AUTH` with PWD must return PACK. Then CFG0 with AUTH0 = `03`, the mirror off (MIRROR_CONF and
    MIRROR_BYTE 0, MIRROR_PAGE `00`), its other bits as they were.
 3. Without the password, a write to the last free data page and a write of CFG0 with AUTH0 `FF` must both be
-   refused, each checked by reading back after a new session. If either goes through, SeedTag sets AUTH0 back to
-   `FF` and reports that the chip doesn't enforce the password.
+   refused, each checked by reading back after a new session. If the data write goes through, the chip may not
+   have restarted since step 2 (a lookalike applied a new AUTH0 only once it had left the reader's field), so
+   SeedTag undoes it, leaves the protection on and checks once more after the tag has been taken away. If a write
+   goes through then, or the settings write at any time, SeedTag sets AUTH0 back to `FF` and reports that the chip
+   doesn't enforce the password.
 
 A tag has it on when AUTH0 is at or below its last page. To remove it: `PWD_AUTH` with PWD, then CFG0 with AUTH0 =
 `FF`. PWD and PACK stay stored; an NXP chip reads both as `00`. Some lookalikes from other makers (same layout,
