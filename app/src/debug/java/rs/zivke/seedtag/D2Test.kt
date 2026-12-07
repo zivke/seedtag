@@ -22,10 +22,11 @@ import java.io.IOException
 
 /**
  * Debug builds only (the release source set has a stub): device test D2 of the 2026-12-06 board (finding C17). On a
- * tag Check a tag just opened, protected the way SeedTag protects it, one tap writes page 2 back exactly as it reads
- * without the password (its lock bytes unchanged, so harmless when the chip takes it: the control), sets AUTH0 to 02h
- * with this backup's password, then writes page 2 the same way again in a new session and reports whether the chip
- * refused it this time. Nothing else is written.
+ * tag Check a tag just opened, protected the way SeedTag protects it, the first tap writes page 2 back exactly as it
+ * reads without the password (its lock bytes unchanged, so harmless when the chip takes it: the control), then sets
+ * AUTH0 to 02h with this backup's password. The second tap, after the tag left the field (a lookalike applied the new
+ * AUTH0 to page 2 only after restarting), writes page 2 the same way and reports whether the chip refused it. The
+ * password is checked before anything is written; nothing else is.
  */
 object D2Test {
     const val AVAILABLE = true
@@ -86,36 +87,42 @@ object D2Test {
                         if (now.contentEquals(page2)) " (unchanged)" else " (CHANGED)"
                 }
 
-                // Control: while AUTH0 is past page 2, the same write must be taken. Then a refusal at 02h is the chip
-                // enforcing AUTH0, not this phone or a radio error.
-                val control = if (config.auth0 > 0x02) {
-                    tryPage2().also { out.append("Control at AUTH0 %02Xh, WRITE page 2 (%s): %s\n".format(config.auth0, hex(page2), it.second)) }.first
+                val uid = hex(tag.id ?: ByteArray(0))
+                if (config.auth0 > 0x02) {
+                    // First tap. Control: while AUTH0 is past page 2, the same write must be taken. Then a refusal at
+                    // 02h, on the next tap, is the chip enforcing AUTH0, not this phone or a radio error.
+                    val (control, controlLine) = tryPage2()
+                    controls[uid] = control
+                    out.append("Control at AUTH0 %02Xh, WRITE page 2 (%s): %s\n".format(config.auth0, hex(page2), controlLine))
+                    // The control's session was unauthenticated: the password again.
+                    if (!authenticated()) return "${out}PWD_AUTH refused this time: stopped, AUTH0 unchanged."
+                    val cfg0 = config.cfg0With(0x02)
+                    a.transceive(Type2Memory.writeCommand(chip.cfgPage, cfg0))
+                    val after = config.reread(read(chip.cfgPage))
+                    out.append("Wrote CFG0 %s; reads back AUTH0 %02Xh\n".format(hex(cfg0), after.auth0))
+                    if (after.auth0 != 0x02) return "${out}AUTH0 isn't 02h: stopped."
+                    // Some chips apply a new AUTH0 to page 2 only once they restart (the tag leaves the field): this
+                    // tap's answer is only noted. The test is the next tap's.
+                    val (_, sameTap) = tryPage2()
+                    out.append("Same tap, WRITE page 2 without the password (for information): $sameTap\n")
+                    out.append("Now take the tag away, then tap D2 again and hold it: that tap is the test.")
                 } else {
-                    out.append("Control skipped: AUTH0 is already 02h (Test the protection puts it back to 03h first)\n")
-                    null
+                    // Second tap: AUTH0 was 02h when the chip started.
+                    val (test, line) = tryPage2()
+                    val control = controls[uid]
+                    out.append("At AUTH0 02h from the start, WRITE page 2 without the password: $line\n")
+                    out.append(
+                        when {
+                            test == Reply.Accepted -> "D2: FAIL, the chip took the write without the password."
+                            test == Reply.Unclear || control == Reply.Unclear ->
+                                "D2: UNCLEAR, this phone doesn't pass on the chip's answer. Note the replies above."
+                            control == Reply.Refused -> "D2: INCONCLUSIVE, page 2 was refused at 03h too."
+                            control == null -> "D2: PASS without a control (Test the protection, then D2 twice, to have one)."
+                            else -> "D2: PASS, taken at 03h and refused at 02h."
+                        } + " Then check the tag again (Only partly is expected), try Erase and Make tag read-only. " +
+                            "Test the protection puts AUTH0 back to 03h.",
+                    )
                 }
-
-                // Again, in this session: the control's sessions were unauthenticated.
-                if (!authenticated()) return "${out}PWD_AUTH refused this time: stopped, AUTH0 unchanged."
-                val cfg0 = config.cfg0With(0x02)
-                a.transceive(Type2Memory.writeCommand(chip.cfgPage, cfg0))
-                val after = config.reread(read(chip.cfgPage))
-                out.append("Wrote CFG0 %s; reads back AUTH0 %02Xh\n".format(hex(cfg0), after.auth0))
-                if (after.auth0 != 0x02) return "${out}AUTH0 isn't 02h: stopped."
-
-                val (test, line) = tryPage2()
-                out.append("At AUTH0 02h, WRITE page 2 without the password: $line\n")
-                out.append(
-                    when {
-                        test == Reply.Accepted -> "D2: FAIL, the chip took the write without the password."
-                        test == Reply.Unclear || control == Reply.Unclear ->
-                            "D2: UNCLEAR, this phone doesn't pass on the chip's answer. Note the replies above."
-                        control == Reply.Refused -> "D2: INCONCLUSIVE, page 2 was refused at 03h too."
-                        control == null -> "D2: PASS without the control (run it again from 03h to be sure)."
-                        else -> "D2: PASS, taken at %02Xh and refused at 02h.".format(config.auth0)
-                    } + " Then check the tag again (Only partly is expected), try Erase and Make tag read-only. " +
-                        "Test the protection puts AUTH0 back to 03h.",
-                )
                 out.toString()
             }
         } catch (e: TagLostException) {
@@ -130,6 +137,9 @@ object D2Test {
 
     private enum class Reply { Accepted, Refused, Unclear }
 
+    /** The control's answer per UID (not secret), for the tap after it; debug builds only, until the app ends. */
+    private val controls = java.util.concurrent.ConcurrentHashMap<String, Reply>()
+
     private fun hex(b: ByteArray) = b.joinToString(" ") { "%02X".format(it) }
 }
 
@@ -139,9 +149,10 @@ internal fun D2Section(vm: SeedTagViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionLabel("Device test D2 (debug build only)")
         Text(
-            "Writes page 2 without the password while AUTH0 is 03h (it should be taken), sets AUTH0 to 02h with this " +
-                "backup's password, then writes page 2 without it again (it should be refused). Page 2 gets its own bytes " +
-                "each time, so nothing changes. Test the protection puts AUTH0 back to 03h.",
+            "Two taps, the tag taken away in between. First: page 2 written without the password while AUTH0 is 03h " +
+                "(it should be taken), then AUTH0 set to 02h with this backup's password. Second: page 2 written without " +
+                "the password again (it should be refused). Page 2 gets its own bytes each time, so nothing changes. " +
+                "Test the protection puts AUTH0 back to 03h.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
