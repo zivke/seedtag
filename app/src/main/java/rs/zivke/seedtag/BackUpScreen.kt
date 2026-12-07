@@ -395,12 +395,15 @@ private fun WordsStep(vm: SeedTagViewModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
-            is MnemonicStatus.Invalid -> Text(
-                s.reason,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
+            is MnemonicStatus.Invalid -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    s.reason,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                s.detail?.let { TechNote(it) }
+            }
             is MnemonicStatus.Valid -> Text(
                 "Valid ${s.count}-word phrase",
                 style = MaterialTheme.typography.bodyMedium,

@@ -110,7 +110,9 @@ def problem(src, at, text):
 
 def main():
     selftest()
-    files = sorted(glob.glob(os.path.join(ROOT, "app/src/main/java/**/*.kt"), recursive=True))
+    # Core too (board C21): its exception messages are shown as they are.
+    files = sorted(glob.glob(os.path.join(ROOT, "app/src/main/java/**/*.kt"), recursive=True)
+                   + glob.glob(os.path.join(ROOT, "core/src/main/kotlin/**/*.kt"), recursive=True))
     problems = []
     for f in files:
         with open(f, encoding="utf-8") as fh:

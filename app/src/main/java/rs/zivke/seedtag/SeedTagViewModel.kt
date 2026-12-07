@@ -72,7 +72,7 @@ enum class PwField { Password, Repeat, Read, Erase, Old }
 
 sealed interface MnemonicStatus {
     data class Incomplete(val count: Int) : MnemonicStatus
-    data class Invalid(val reason: String) : MnemonicStatus
+    data class Invalid(val reason: String, val detail: String? = null) : MnemonicStatus
     data class Valid(val count: Int) : MnemonicStatus
 }
 
@@ -540,7 +540,7 @@ class SeedTagViewModel : ViewModel() {
                 Bip39.wordsToEntropy(words.toList()).fill(0)
                 MnemonicStatus.Valid(n)
             } catch (e: SeedTagException) {
-                MnemonicStatus.Invalid(e.message ?: "invalid")
+                MnemonicStatus.Invalid(e.message ?: "invalid", e.detail)
             }
         }
 
@@ -898,7 +898,7 @@ class SeedTagViewModel : ViewModel() {
             } catch (e: SeedTagException.WrongPassword) {
                 if (!stale()) dialog = wrongPassword ?: Dialog.Error(e.message ?: "Wrong password.")
             } catch (e: SeedTagException) {
-                if (!stale()) showError(e.message ?: "Something went wrong. Nothing was written to a tag. Try again.")
+                if (!stale()) showError(e.message ?: "Something went wrong. Nothing was written to a tag. Try again.", e.detail)
             } catch (e: OutOfMemoryError) {
                 if (!stale()) showError(OUT_OF_MEMORY)
             } catch (e: Exception) {

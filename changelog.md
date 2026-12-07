@@ -252,6 +252,9 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- Plain wording for the core's messages too: a wrong word order says *These words don't make a valid seed phrase*
+  instead of "Checksum mismatch … BIP39", and damaged or newer tags no longer show "not Base64", a format number or a
+  file name; those details show with technical details on. `check-plain.py` now scans the core as well (board C21).
 - If every written copy of the password goes missing, the README's loss table and *This password is the only key* now
   say to treat them as found (move the funds) and to destroy the old tags, which can't be erased without the password
   (board C14).

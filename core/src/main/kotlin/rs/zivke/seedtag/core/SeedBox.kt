@@ -55,7 +55,7 @@ object SeedBox {
      * ones, open as before, and so do these in every older version. Two Argon2id runs.
      */
     fun seal(entropy: ByteArray, password: CharArray): ByteArray {
-        require(entropy.size in Bip39.validEntropyLengths) { "bad entropy length ${entropy.size}" }
+        require(entropy.size in Bip39.validEntropyLengths) { "bad entropy length ${entropy.size}" } // technical
         return sealWith(entropy, password, derivedSalt(entropy), null)
     }
 
@@ -151,7 +151,7 @@ object SeedBox {
 
     /** With a fixed salt and nonce: test vectors only (and the self-test). */
     fun seal(entropy: ByteArray, password: CharArray, salt: ByteArray, nonce: ByteArray): ByteArray {
-        require(entropy.size in Bip39.validEntropyLengths) { "bad entropy length ${entropy.size}" }
+        require(entropy.size in Bip39.validEntropyLengths) { "bad entropy length ${entropy.size}" } // technical
         require(salt.size == SALT_LEN && nonce.size == NONCE_LEN)
         return sealWith(entropy, password, salt, nonce)
     }
@@ -162,8 +162,8 @@ object SeedBox {
         try {
             val n = nonce ?: derivedNonce(key)
             val header = byteArrayOf(VERSION.toByte())
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_LEN * 8, n))
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding") // technical
+            cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_LEN * 8, n)) // technical
             cipher.updateAAD(header)
             val ct = cipher.doFinal(entropy)
             return header + salt + n + ct
@@ -196,8 +196,8 @@ object SeedBox {
         val nonce = blob.copyOfRange(1 + SALT_LEN, 1 + SALT_LEN + NONCE_LEN)
         val key = deriveKey(password, salt)
         try {
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_LEN * 8, nonce))
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding") // technical
+            cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_LEN * 8, nonce)) // technical
             cipher.updateAAD(blob, 0, 1)
             val offset = 1 + SALT_LEN + NONCE_LEN
             val entropy = cipher.doFinal(blob, offset, blob.size - offset)
@@ -401,11 +401,11 @@ object SeedBox {
         var s = text.filterNot { isPasswordSpace(it) }
         if (s.startsWith("enA")) s = s.substring(2) // every SeedTag text starts with A
         s = s.replace('-', '+').replace('_', '/').trimEnd('=')
-        if (s.length % 4 == 1 || s.any { it !in BASE64_CHARS }) throw SeedTagException.Malformed("not Base64")
+        if (s.length % 4 == 1 || s.any { it !in BASE64_CHARS }) throw SeedTagException.Malformed("not Base64") // technical
         return try {
             Base64.getDecoder().decode(s + "=".repeat((4 - s.length % 4) % 4))
         } catch (e: IllegalArgumentException) {
-            throw SeedTagException.Malformed("not Base64")
+            throw SeedTagException.Malformed("not Base64") // technical
         }
     }
 

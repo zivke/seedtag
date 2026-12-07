@@ -111,7 +111,7 @@ object Bip39 {
     }
 
     fun entropyToWords(entropy: ByteArray): List<String> {
-        require(entropy.size in validEntropyLengths) { "bad entropy length ${entropy.size}" }
+        require(entropy.size in validEntropyLengths) { "bad entropy length ${entropy.size}" } // technical
         val csBits = entropy.size * 8 / 32
         val hash = sha256(entropy)
         val buf = entropy.copyOf(entropy.size + 1)

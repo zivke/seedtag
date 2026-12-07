@@ -435,6 +435,7 @@ on hidden data (H…, `TODO.md`). Each change adds its rows here in the same com
 | 7.166 | C8: switch on one installed accessibility app (a test one), open SeedTag; then two; then **Show technical details** | *…has accessibility access…*, "It isn't part of Android, whatever its name says", "Turn it off"; with two, "None of them…", "Turn every one off"; technical: each name with its package name | ⬜ |
 | 7.167 | C10: at Basic, technical details off: Back up, then **✕** (*Close SeedTag?*); Check a tag (open both *Learn more*); Erase a tag on that backup after checking it | No seed ID or tag check code anywhere, and no text naming them: *Close SeedTag?* says what Check a tag needs is lost; Erase's question has no "(seed ID …)". At Careful: all of them back | ⬜ |
 | 7.168 | C7: start page | *Never opens by itself* between *No internet* and *Nothing saved*, green; with SeedTag closed, holding a backup tag to the phone doesn't open SeedTag | ⬜ |
+| 7.169 | C21: Back up, type 12 valid words in the wrong order (Trezor vector words, shuffled); then **Show technical details** | *These words don't make a valid seed phrase…* in red; with technical details, *BIP39 checksum mismatch* below it | ⬜ |
 
 Rows before 7.123 were written before the start page (`start-page` branch) and quote the names of then: the
 Verify, Restore and Erase tabs are now **Check a tag**, **Show the seed phrase on a tag** and **Erase a tag**, opened
