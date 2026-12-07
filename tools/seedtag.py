@@ -1196,6 +1196,11 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
         ok("A write password is on, as SeedTag sets it to protect a tag against changes: from page 2 on, writing needs "
            "it (AUTH0 02), reading doesn't (PROT 0), and wrong tries are never counted (AUTHLIM 0). So "
            "this dump shows all of the tag.")
+    elif rest_ok and cfg0[3] == 0x03 and cfg1[0] == 0x00:
+        warn("A write password is on from page 3 (AUTH0 03), as SeedTag test builds before December 2026 set it: "
+             "reading doesn't need it (PROT 0), wrong tries are never counted (AUTHLIM 0), so this dump shows all of "
+             "the tag. But page 2, the lock bits, stays open: anyone holding the tag can make part of it read-only "
+             "for good, so it could never be erased. SeedTag's Test the protection (Check a tag) moves it to page 2.")
     else:
         if cfg0[3] != 0xFF and cfg1[0] & 0x80:
             fail(f"From page {cfg0[3]} on, the tag is behind a password for reading and writing (AUTH0 "
@@ -1203,8 +1208,7 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
                  "never sets that.")
         elif cfg0[3] != 0xFF:
             fail(f"From page {cfg0[3]} on, the tag is behind a password for writing (AUTH0 {cfg0[3]:02X}). "
-                 "SeedTag's own write password starts at page 2, so something else set this one" +
-                 (" (or an older SeedTag test build: protect the tag again with SeedTag)." if cfg0[3] == 0x03 else "."))
+                 "SeedTag's own write password starts at page 2, so something else set this one.")
         if not rest_ok or cfg1[0] != 0x00:
             fail(f"The settings (pages {cfg}-{cfg + 1}: {cfg0.hex(' ')} / {cfg1.hex(' ')}) aren't the "
                  "factory defaults (04 00 00 FF / 00 05 00 00" + (", or 00 in place of 04 and 05 on a lookalike"

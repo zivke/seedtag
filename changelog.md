@@ -300,7 +300,7 @@ All notable user-visible changes to SeedTag. The format follows
 - The protection against changes now also covers the tag's lock bits: without your password, nobody can make part of
   a protected tag read-only for good, which would have kept it from ever being erased (board C17; tried on an NXP
   NTAG213 and a chip from another maker). A tag protected by an earlier test build shows *Only partly*; **Test the
-  protection** brings it up to date.
+  protection** brings it up to date, and `seedtag.py check` warns about it.
 - From *Paranoid* up, *Before you start* has *Make your passphrase first*, with the coin and dice steps and a word list
   printed beforehand: the passphrase used to be asked for only at step 5, with the seed typed and the idle wipe running.
   The password step says to close SeedTag and make it first if it isn't ready (board C13).

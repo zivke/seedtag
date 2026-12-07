@@ -887,10 +887,17 @@ class TagDump(unittest.TestCase):
         text = " ".join(m for _, m in lines)
         self.assertIn("A write password is on", text)
         self.assertIn("tag-key", text)
-        # From page 3, as test builds before board C17 set it: the static lock bytes open to anyone.
-        levels, lines, _ = self.levels(make_dump(self.message, cfg0="04 00 00 03"))
+        # From page 3, as test builds before board C17 set it: a warning (the lock bits open to anyone), not a failure.
+        levels, lines, backup = self.levels(make_dump(self.message, cfg0="04 00 00 03"))
+        self.assertNotIn("FAIL", levels)
+        self.assertIn("WARN", levels)
+        self.assertIsNotNone(backup)
+        text = " ".join(m for _, m in lines)
+        self.assertIn("from page 3 (AUTH0 03)", text)
+        self.assertIn("Test the protection", text)
+        # Another page is still someone else's password.
+        levels, lines, _ = self.levels(make_dump(self.message, cfg0="04 00 00 04"))
         self.assertIn("FAIL", levels)
-        self.assertIn("older SeedTag test build", " ".join(m for _, m in lines))
 
     def test_a_lookalikes_version_is_a_warning(self):
         # Shanghai Feiju's NTAG213 puts its own maker code (53) in GET_VERSION.
