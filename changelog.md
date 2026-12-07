@@ -252,6 +252,10 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- The protection against changes no longer claims that nobody can make the tag read-only without your password:
+  someone holding it can still freeze its first pages for good, so it can't be erased (the backup stays readable).
+  The README and the protection question say so (board C17; a protection that covers this follows once it's been
+  tried on chips).
 - From *Paranoid* up, *Before you start* has *Make your passphrase first*, with the coin and dice steps and a word list
   printed beforehand: the passphrase used to be asked for only at step 5, with the seed typed and the idle wipe running.
   The password step says to close SeedTag and make it first if it isn't ready (board C13).

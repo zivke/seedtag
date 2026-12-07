@@ -690,8 +690,10 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         (if (d.otherMaker) "$NOT_ORIGINAL_RISK\n\n" else "") +
-                            "Nobody can then change or erase the tag, or make it read-only, without your password. Reading " +
-                            "stays open to any phone. SeedTag removes the protection by itself when you erase the tag, " +
+                            "Nobody can then change or erase the backup without your password. Reading stays open to any " +
+                            "phone. Someone holding the tag could still freeze part of it for good, so it couldn't be " +
+                            "erased any more (the backup stays readable): keep it out of strangers' reach. SeedTag " +
+                            "removes the protection by itself when you erase the tag, " +
                             "write a new backup over it or make it read-only.\n\nIt takes three scans: hold the tag to the " +
                             "phone, then take it away and hold it again each time SeedTag asks.",
                     )
