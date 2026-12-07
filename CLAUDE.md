@@ -170,8 +170,9 @@ Two Gradle modules plus the Python tool:
     `backStaysInApp` decide what system Back does (`BackAction`) (`Dialog.ConfirmBack` before
     anything is lost). A successful write resets Verify and Restore
     (`readAnother()`). The view model owns every tag secret (`guardSecret`, `unlockSecret`, `eraseSecret`,
-    `tagSecret`) and zeroes them; `apply()` drops `guardSecret` / `unlockSecret` once the flow no longer holds
-    them. `showTechnical` and `adviceLevel` (Basic at start) live only in memory.
+    `tagSecret`) and zeroes them (`zero()`: while a scan is in flight, only after its result is handled, so tag I/O
+    never derives a password from a half-zeroed array); `apply()` drops `guardSecret` / `unlockSecret` once the flow
+    no longer holds them. Every `Confirm…` dialog is a `Dialog.Question`, which `wipeAll()` closes. `showTechnical` and `adviceLevel` (Basic at start) live only in memory.
   - `TagIo.kt`: blocking NFC I/O (check, write + read-back, Back up's last tap (`finish`: a fresh read, zeroing the
     old data Android leaves after the backup on Type 2 tags, then store, switch on and confirm the protection, with
     reconnects), read, make read-only, erase, then the same zeroing and a raw check), returns a `TagResult`, never

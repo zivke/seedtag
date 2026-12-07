@@ -263,6 +263,10 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- Secrets' lifetimes: leaving **Check a tag** or **Show the seed phrase on a tag** now also clears the tag's
+  write-password secret (scan the tag again to protect it from there), every question closes when SeedTag clears
+  everything (the *prepare this tag* one didn't), and a secret is never cleared while a tag operation is still using
+  it, which could have left a tag protected with a password nobody can work out (board C23).
 - A tag that carries a link, an app or a store record next to the backup (which any phone touching it would open) now
   gets its own red *Someone changed this tag*, not the general note. How a tag differs from what SeedTag writes is also
   said when it doesn't open (wrong password, newer format, damaged), and the newer-format message says the tag may

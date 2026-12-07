@@ -101,6 +101,11 @@ data class VerifyResult(
 enum class SettingsPage { Nfc, Accessibility, Developer }
 
 sealed interface Dialog {
+    /**
+     * A question the user answers (every Confirm…): [SeedTagViewModel.wipeAll] closes them all, so nobody picking up
+     * the phone later can answer one (board C23: a list kept by hand had missed one).
+     */
+    sealed interface Question : Dialog
     /** [differences]: how the tag that failed to open differs from what SeedTag writes (board C6). */
     data class Error(val message: String, val detail: String? = null, val differences: List<String> = emptyList()) : Dialog
     /**
@@ -111,54 +116,54 @@ sealed interface Dialog {
     data class WrongPassword(val nonWords: List<Int>?, val erase: Boolean, val differences: List<String> = emptyList()) : Dialog
     /** [detail]: the technical side, shown only with technical details on. */
     data class Info(val title: String, val message: String, val detail: String? = null) : Dialog
-    data class ConfirmOverwrite(val looksLikeSeedTag: Boolean) : Dialog
+    data class ConfirmOverwrite(val looksLikeSeedTag: Boolean) : Question
     /** A copy of the backup [text] is on another tag ([TagNotice.CopyWritten]); [rest]: its old data after it. */
     data class CopyWritten(val text: String, val rest: Rest, val guarded: Guarded?) : Dialog
     /**
      * The backup's tag (or a copy's) is a chip that isn't NXP's ([TagNotice.ConfirmUnprotected]): protect it anyway, or
      * leave it unprotected, knowing what that means.
      */
-    data object ConfirmUnprotected : Dialog
+    data object ConfirmUnprotected : Question
     /** Back up's protection switch turned off (technical details): what that means, first. */
-    data object ConfirmNoProtection : Dialog
+    data object ConfirmNoProtection : Question
     /**
      * Make the verified tag read-only. [ntag]: Verify found an NTAG21x layout, which SeedTag locks itself, data
      * and settings; [lookalike]: one not made by NXP, so the question carries a warning; [protected]: it has the backup's write
      * password on, which comes off first.
      */
-    data class ConfirmLock(val ntag: Boolean, val lookalike: Boolean, val protected: Boolean = false) : Dialog
+    data class ConfirmLock(val ntag: Boolean, val lookalike: Boolean, val protected: Boolean = false) : Question
     /**
      * Give the verified tag a write password. [otherMaker]: Verify found a chip that answers like [chip] but
      * isn't NXP's, so the question carries a warning.
      */
-    data class ConfirmProtect(val chip: NtagChip, val otherMaker: Boolean) : Dialog
+    data class ConfirmProtect(val chip: NtagChip, val otherMaker: Boolean) : Question
     /** Erase the scanned tag, which holds [content]; [checked] if its backup was decrypted with its password first. */
-    data class ConfirmErase(val content: TagContent, val checked: Boolean, val fingerprint: String?) : Dialog
+    data class ConfirmErase(val content: TagContent, val checked: Boolean, val fingerprint: String?) : Question
     /** Generate a passphrase over a password that's already there; [generated] if that one was generated too. */
-    data class ConfirmNewPassphrase(val generated: Boolean) : Dialog
+    data class ConfirmNewPassphrase(val generated: Boolean) : Question
     /** *Type my own instead*: clears the generated passphrase, which may already be written down. */
-    data object ConfirmOwnPassword : Dialog
+    data object ConfirmOwnPassword : Question
     /** Back would drop what was entered: [toReview] for the Password step's Back (clears the passwords), else leaving the app. */
-    data class ConfirmBack(val toReview: Boolean) : Dialog
+    data class ConfirmBack(val toReview: Boolean) : Question
     /**
      * Close SeedTag: clear everything and end the process, so the copies [wipeAll] can't zero go with it
      * (board B4). MainActivity does the closing; this only asks.
      */
-    data object ConfirmClose : Dialog
+    data object ConfirmClose : Question
     /** A tag set up for NDEF without an NDEF message: prepare it ([TagNotice.ConfirmPrepare])? */
-    data object ConfirmPrepare : Dialog
+    data object ConfirmPrepare : Question
     /** Opening Settings at [page] would leave the app, which drops what was entered or restored. */
-    data class ConfirmSettings(val page: SettingsPage) : Dialog
+    data class ConfirmSettings(val page: SettingsPage) : Question
     /** Opening [url] in the browser would leave the app too: the same question. */
-    data class ConfirmLink(val url: String) : Dialog
+    data class ConfirmLink(val url: String) : Question
     /** The Words step's Clear would drop the [count] words entered so far. */
-    data class ConfirmClearWords(val count: Int) : Dialog
+    data class ConfirmClearWords(val count: Int) : Question
     /**
      * Switching to tab [to] would hide the restored [words] and/or clear a typed [password]; from Back up
      * ([backup]), [words] are the seed words typed for the backup.
      */
     /** Leaving a task for [to] (null: the start page) clears what's listed. */
-    data class ConfirmLeaveTask(val to: Screen?, val words: Boolean, val password: Boolean, val backup: Boolean = false) : Dialog
+    data class ConfirmLeaveTask(val to: Screen?, val words: Boolean, val password: Boolean, val backup: Boolean = false) : Question
     /** Nothing was touched for [IDLE_WARN_MS] while secrets are in memory: they're wiped [IDLE_GRACE_MS] later. */
     data object StillThere : Dialog
     /**
@@ -167,7 +172,7 @@ sealed interface Dialog {
      * reuses words of the seed.
      */
     /** [dice]: rated as a passphrase made with coins or dice, as the Paranoid and Maximum levels ask. */
-    data class ConfirmWeakPassword(val bits: Int, val sharesSeedWords: Boolean, val dice: Boolean = false, val words: Boolean = false) : Dialog {
+    data class ConfirmWeakPassword(val bits: Int, val sharesSeedWords: Boolean, val dice: Boolean = false, val words: Boolean = false) : Question {
         val weak: Boolean get() = bits < Passphrase.MIN_BITS || sharesSeedWords
     }
 }
@@ -232,7 +237,9 @@ class SeedTagViewModel : ViewModel() {
 
     private fun switchTask(to: Screen?) {
         when (tab) {
-            Screen.Verify, Screen.Restore -> { clearPasswords(PwField.Read); restoredWords = null }
+            // The tag's write-password secret too (board C23): it isn't counted in holdsSecrets, so the idle wipe
+            // wouldn't reach it on another screen. Back on Check a tag, scanning again brings it back.
+            Screen.Verify, Screen.Restore -> { clearPasswords(PwField.Read); restoredWords = null; setTagSecret(null) }
             Screen.Erase -> resetErase()
             Screen.Backup -> {
                 wipeBackup()
@@ -610,7 +617,7 @@ class SeedTagViewModel : ViewModel() {
     private var unlockSecret: ByteArray? = null
 
     private fun setUnlockSecret(secret: ByteArray?) {
-        if (unlockSecret !== secret) unlockSecret?.fill(0)
+        if (unlockSecret !== secret) zero(unlockSecret)
         unlockSecret = secret
     }
 
@@ -829,7 +836,7 @@ class SeedTagViewModel : ViewModel() {
     private var guardSecret: ByteArray? = null
 
     private fun setGuardSecret(secret: ByteArray?) {
-        if (guardSecret !== secret) guardSecret?.fill(0)
+        if (guardSecret !== secret) zero(guardSecret)
         guardSecret = secret
     }
 
@@ -1026,7 +1033,7 @@ class SeedTagViewModel : ViewModel() {
             dropped = { it.secret?.fill(0) },
         ) { r ->
             eraseVerified = VerifyResult(r.count, r.fingerprint, backupFingerprint?.let { it == r.fingerprint }, backupFingerprint, r.fix)
-            eraseSecret?.fill(0)
+            zero(eraseSecret)
             eraseSecret = r.secret
             clearPasswords(PwField.Erase)
             _haptics.tryEmit(Haptic.Success)
@@ -1059,7 +1066,7 @@ class SeedTagViewModel : ViewModel() {
     private fun clearEraseState() {
         eraseSession++
         eraseVerified = null; eraseWithPassword = false
-        eraseSecret?.fill(0); eraseSecret = null
+        zero(eraseSecret); eraseSecret = null
         clearPasswords(PwField.Erase)
         if (below is Dialog.ConfirmErase) below = null
     }
@@ -1073,13 +1080,13 @@ class SeedTagViewModel : ViewModel() {
 
     /**
      * The verified tag's write-password secret ([TagKey.secret]), from Verify's decrypt; zeroed by
-     * [readAnother] and [wipeAll]. A Protect scan refers to this very array, so a wipe during it reaches
-     * tag I/O too (which then refuses a zeroed secret).
+     * [readAnother], [wipeAll] and leaving the task. A Protect scan refers to this very array: a wipe before the scan
+     * reaches tag I/O (which then refuses a zeroed secret), one during it waits for its end ([zero]).
      */
     private var tagSecret: ByteArray? = null
 
     private fun setTagSecret(secret: ByteArray?) {
-        tagSecret?.fill(0)
+        if (tagSecret !== secret) zero(tagSecret)
         tagSecret = secret
     }
 
@@ -1124,7 +1131,7 @@ class SeedTagViewModel : ViewModel() {
 
     /** Called on the NFC reader thread. Blocking I/O is fine here. */
     fun onTagDiscovered(tag: Tag) {
-        val p = pending.getAndSet(null)
+        val p = synchronized(scanLock) { pending.getAndSet(null)?.also { inFlight = it } }
         if (p == null) {
             if (ChipTest.AVAILABLE && chipTesting.get()) chipTested(tag) else if (probing.get()) probed(tag)
             return
@@ -1132,7 +1139,33 @@ class SeedTagViewModel : ViewModel() {
         // Posted to the main thread in order: the claim first, then the steps, the result last.
         viewModelScope.launch { apply(flow.claimed(p)) }
         val result = TagIo.perform(tag, p.request) { step -> viewModelScope.launch { apply(flow.working(p, step)) } }
-        viewModelScope.launch { apply(flow.handle(p, result)) }
+        viewModelScope.launch {
+            apply(flow.handle(p, result))
+            scanDone(p)
+        }
+    }
+
+    /**
+     * Board C23: tag I/O derives the tag's password from a secret the view model owns, on the NFC thread. Zeroing it
+     * on the main thread meanwhile could leave a half-zeroed copy, and a password on the tag nobody can derive. So
+     * while a scan is in flight ([inFlight], set under [scanLock] together with taking [pending]), [zero] only queues
+     * the array, and [scanDone] zeroes it once the scan's result is handled.
+     */
+    private val scanLock = Any()
+    private var inFlight: Pending? = null // guarded by scanLock
+    private val zeroLater = ArrayList<ByteArray>() // guarded by scanLock
+
+    private fun zero(secret: ByteArray?) {
+        if (secret == null) return
+        synchronized(scanLock) { if (inFlight != null) zeroLater += secret else secret.fill(0) }
+    }
+
+    /** [p]'s result was handled. A newer scan may already be in flight (the next tap): its arrays wait for it. */
+    private fun scanDone(p: Pending) = synchronized(scanLock) {
+        if (inFlight !== p) return@synchronized
+        inFlight = null
+        zeroLater.forEach { it.fill(0) }
+        zeroLater.clear()
     }
 
     /** Only the info Android hands over with the tag (no I/O): its type, NDEF size and lock state. */
@@ -1387,12 +1420,7 @@ class SeedTagViewModel : ViewModel() {
         clearEraseState() // its scan went with the flow's wipe
         // Every question goes, so nobody picking up the phone later can answer one. Messages stay.
         idle = false
-        val d = below
-        if (d is Dialog.ConfirmOverwrite || d is Dialog.ConfirmWeakPassword || d is Dialog.ConfirmNewPassphrase || d == Dialog.ConfirmOwnPassword ||
-            d is Dialog.ConfirmBack || d is Dialog.ConfirmSettings || d is Dialog.ConfirmLink || d is Dialog.ConfirmLeaveTask ||
-            d is Dialog.ConfirmClearWords || d is Dialog.ConfirmErase || d is Dialog.ConfirmLock || d is Dialog.ConfirmProtect ||
-            d == Dialog.ConfirmUnprotected || d == Dialog.ConfirmNoProtection || d == Dialog.ConfirmClose
-        ) below = null
+        if (below is Dialog.Question) below = null
     }
 
     private fun showError(msg: String, detail: String? = null) {
