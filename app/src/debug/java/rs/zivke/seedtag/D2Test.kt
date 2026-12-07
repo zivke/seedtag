@@ -22,9 +22,10 @@ import java.io.IOException
 
 /**
  * Debug builds only (the release source set has a stub): device test D2 of the 2026-12-06 board (finding C17). On a
- * tag Check a tag just opened, protected the way SeedTag protects it, one tap sets AUTH0 to 02h with this backup's
- * password, then, in a new session without it, writes page 2 back exactly as it reads (its lock bytes unchanged, so
- * harmless even if the chip takes it) and reports whether the chip refused. Nothing else is written.
+ * tag Check a tag just opened, protected the way SeedTag protects it, one tap writes page 2 back exactly as it reads
+ * without the password (its lock bytes unchanged, so harmless when the chip takes it: the control), sets AUTH0 to 02h
+ * with this backup's password, then writes page 2 the same way again in a new session and reports whether the chip
+ * refused it this time. Nothing else is written.
  */
 object D2Test {
     const val AVAILABLE = true
@@ -54,42 +55,66 @@ object D2Test {
                 if (config.protection != Protection.Write || !config.writesOnly) {
                     return "${out}Protection isn't on for writes only: protect the tag with the app first. Nothing written."
                 }
-                val answer = try { a.transceive(byteArrayOf(0x1B) + pwd) } catch (e: IOException) { null }
-                if (answer == null || !answer.copyOf(2).contentEquals(pack) || answer.size != 2) {
-                    return "${out}PWD_AUTH refused or PACK differs: not this backup's tag. Nothing written."
+                fun authenticated(): Boolean {
+                    val answer = try { a.transceive(byteArrayOf(0x1B) + pwd) } catch (e: IOException) { null }
+                    return answer != null && answer.size == 2 && answer.contentEquals(pack)
                 }
+                // This backup's tag first: nothing is written to any other.
+                if (!authenticated()) return "${out}PWD_AUTH refused or PACK differs: not this backup's tag. Nothing written."
                 val page2 = head.copyOfRange(8, 12)
+
+                /** An unauthenticated WRITE of page 2's own bytes in a new session: what the chip answered. */
+                fun tryPage2(): Pair<Reply, String> {
+                    a.close()
+                    a.connect()
+                    val result = try {
+                        val r = a.transceive(Type2Memory.writeCommand(2, page2))
+                        when {
+                            r.size == 1 && (r[0].toInt() and 0x0F) == 0x0A -> Reply.Accepted to "reply ${hex(r)} (ACK: accepted)"
+                            r.size == 1 -> Reply.Refused to "reply ${hex(r)} (NAK: refused)"
+                            else -> Reply.Unclear to "reply ${hex(r)} (UNCLEAR: no ACK or NAK in it)"
+                        }
+                    } catch (e: TagLostException) {
+                        throw e
+                    } catch (e: IOException) {
+                        Reply.Refused to "refused (${e.javaClass.simpleName})"
+                    }
+                    a.close()
+                    a.connect()
+                    val now = read(0).copyOfRange(8, 12)
+                    return result.first to result.second + "; page 2 now ${hex(now)}" +
+                        if (now.contentEquals(page2)) " (unchanged)" else " (CHANGED)"
+                }
+
+                // Control: while AUTH0 is past page 2, the same write must be taken. Then a refusal at 02h is the chip
+                // enforcing AUTH0, not this phone or a radio error.
+                val control = if (config.auth0 > 0x02) {
+                    tryPage2().also { out.append("Control at AUTH0 %02Xh, WRITE page 2 (%s): %s\n".format(config.auth0, hex(page2), it.second)) }.first
+                } else {
+                    out.append("Control skipped: AUTH0 is already 02h (Test the protection puts it back to 03h first)\n")
+                    null
+                }
+
+                // Again, in this session: the control's sessions were unauthenticated.
+                if (!authenticated()) return "${out}PWD_AUTH refused this time: stopped, AUTH0 unchanged."
                 val cfg0 = config.cfg0With(0x02)
                 a.transceive(Type2Memory.writeCommand(chip.cfgPage, cfg0))
                 val after = config.reread(read(chip.cfgPage))
                 out.append("Wrote CFG0 %s; reads back AUTH0 %02Xh\n".format(hex(cfg0), after.auth0))
                 if (after.auth0 != 0x02) return "${out}AUTH0 isn't 02h: stopped."
 
-                // A new session, no password: page 2 written back as it is.
-                a.close()
-                a.connect()
-                val reply = try {
-                    val r = a.transceive(Type2Memory.writeCommand(2, page2))
-                    "reply ${hex(r)}" + when {
-                        r.size == 1 && (r[0].toInt() and 0x0F) == 0x0A -> " (ACK: accepted)"
-                        r.size == 1 -> " (NAK: refused)"
-                        else -> " (UNCLEAR: no ACK or NAK in it)"
-                    }
-                } catch (e: TagLostException) {
-                    throw e
-                } catch (e: IOException) {
-                    "refused (${e.javaClass.simpleName})"
-                }
-                a.close()
-                a.connect()
-                val now = read(0).copyOfRange(8, 12)
-                out.append("Unauthenticated WRITE page 2 (${hex(page2)}): $reply\n")
-                out.append("Page 2 now ${hex(now)}" + if (now.contentEquals(page2)) " (unchanged)\n" else " (CHANGED)\n")
+                val (test, line) = tryPage2()
+                out.append("At AUTH0 02h, WRITE page 2 without the password: $line\n")
                 out.append(
-                    if (reply.contains("UNCLEAR")) "D2: UNCLEAR, this phone doesn't pass on the chip's answer. Note the reply above."
-                    else if (!reply.contains("ACK")) "D2 so far: PASS. Now check the tag again (it shows Only partly, expected), then try Erase and " +
-                        "Make tag read-only. Test the protection puts AUTH0 back to 03h."
-                    else "D2: FAIL, the chip took the write without the password. Test the protection puts AUTH0 back to 03h.",
+                    when {
+                        test == Reply.Accepted -> "D2: FAIL, the chip took the write without the password."
+                        test == Reply.Unclear || control == Reply.Unclear ->
+                            "D2: UNCLEAR, this phone doesn't pass on the chip's answer. Note the replies above."
+                        control == Reply.Refused -> "D2: INCONCLUSIVE, page 2 was refused at 03h too."
+                        control == null -> "D2: PASS without the control (run it again from 03h to be sure)."
+                        else -> "D2: PASS, taken at %02Xh and refused at 02h.".format(config.auth0)
+                    } + " Then check the tag again (Only partly is expected), try Erase and Make tag read-only. " +
+                        "Test the protection puts AUTH0 back to 03h.",
                 )
                 out.toString()
             }
@@ -103,6 +128,8 @@ object D2Test {
         }
     }
 
+    private enum class Reply { Accepted, Refused, Unclear }
+
     private fun hex(b: ByteArray) = b.joinToString(" ") { "%02X".format(it) }
 }
 
@@ -112,9 +139,9 @@ internal fun D2Section(vm: SeedTagViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionLabel("Device test D2 (debug build only)")
         Text(
-            "Sets AUTH0 to 02h on this tag with this backup's password, then checks, without the password, that page 2 " +
-                "refuses a write (its own bytes written back, so nothing changes even if it doesn't). Test the protection " +
-                "puts AUTH0 back to 03h.",
+            "Writes page 2 without the password while AUTH0 is 03h (it should be taken), sets AUTH0 to 02h with this " +
+                "backup's password, then writes page 2 without it again (it should be refused). Page 2 gets its own bytes " +
+                "each time, so nothing changes. Test the protection puts AUTH0 back to 03h.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
