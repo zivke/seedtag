@@ -179,7 +179,8 @@ class SeedBoxV1(unittest.TestCase):
 
     def test_self_test_catches_a_wrong_backend(self):
         # Board C33: a backend that computes something else is caught, in decrypt after a wrong password.
-        self.assertTrue(seedtag.self_test())
+        if fast_argon2():  # the real answer: a minute with the built-in Argon2id
+            self.assertTrue(seedtag.self_test())
         with mock.patch.object(seedtag, "derive_key", side_effect=lambda pw, salt: bytes(32)):
             self.assertFalse(seedtag.self_test())
             err = io.StringIO()
@@ -194,6 +195,8 @@ class SeedBoxV1(unittest.TestCase):
         self.assertEqual([], seedtag.non_word_positions("Abandon ability able"))
         self.assertIsNone(seedtag.non_word_positions("hunter2"))
         self.assertIsNone(seedtag.non_word_positions("a b c d"))  # mostly not words: not a word password
+        if not fast_argon2():
+            self.skipTest("no Argon2id package installed: a wrong password takes the built-in Argon2id minutes")
         err = io.StringIO()
         with mock.patch.object(seedtag.getpass, "getpass", return_value="abandon ability xbility able"), \
                 contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
@@ -312,6 +315,18 @@ class Argon2Backends(unittest.TestCase):
             return False
 
 
+def fast_argon2() -> bool:
+    """Whether an Argon2id package is installed. Without one, every derive_key() takes the built-in code about a
+    minute, so tests that need many runs skip before the first (board C37), not after it."""
+    fast = tuple(b for b in seedtag.KDF_BACKENDS if b[0] != "built-in")
+    try:
+        with mock.patch.object(seedtag, "KDF_BACKENDS", fast):
+            seedtag.derive_key("x", bytes(16))
+    except seedtag.NoArgon2:
+        return False
+    return True
+
+
 def without(*packages):
     """Imports of these packages fail, as if they weren't installed."""
     real_import = __import__
@@ -370,6 +385,8 @@ class BuiltinCrypto(unittest.TestCase):
 
     def test_open_without_cryptography(self):
         """Every vector decrypts with the built-in AES-GCM (the key from a fast Argon2id, if any)."""
+        if not fast_argon2():
+            self.skipTest("no Argon2id package installed")
         try:
             keys = {(pw, salt): seedtag.derive_key(bytes.fromhex(pw).decode("utf-8"), bytes.fromhex(salt))
                     for pw, _, salt, _, _, _ in rows("seedtag-v1-vectors.tsv")}
@@ -479,6 +496,8 @@ class Robustness(unittest.TestCase):
                 raise AttributeError("renamed")
         pw, ent, salt, _, b64, _ = rows("seedtag-v1-vectors.tsv")[0]
         pw = bytes.fromhex(pw).decode("utf-8")
+        if not fast_argon2():
+            self.skipTest("no Argon2id package installed")
         try:
             key = seedtag.derive_key(pw, bytes.fromhex(salt))
         except seedtag.NoArgon2:

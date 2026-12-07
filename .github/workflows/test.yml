@@ -46,15 +46,18 @@ jobs:
           PYTHONPATH="$RUNNER_TEMP/py" SEEDTAG_REQUIRE_BACKENDS=cryptography python3 -W error tools/test_seedtag.py
 
       # Board B10: a newer Python may deprecate what seedtag.py uses; -W error turns that into a failure. The
-      # newest Python in the runner's tool cache (no extra action), with the same hash-pinned packages; if they
-      # have no wheel for it yet, a warning instead (that's not seedtag.py's fault).
+      # newest Python in the runner's tool cache (no extra action), with the same hash-pinned packages. If they
+      # have no wheel for it yet, that's when the standard-library recovery path matters (board C37): its tests run
+      # without any package, the slow one included (about two minutes in all), and a warning says what was left out.
       - name: seedtag.py on the newest Python in the runner's tool cache
         run: |
           py="$(ls -d /opt/hostedtoolcache/Python/3.*/x64 2>/dev/null | sort -V | tail -n 1)"
           if [ -z "$py" ]; then echo "::warning::no Python in the runner's tool cache; skipped"; exit 0; fi
           "$py/bin/python3" --version
           if ! "$py/bin/python3" -m pip install --require-hashes --only-binary :all: --target "$RUNNER_TEMP/py-new" -r tools/requirements-ci.txt; then
-            echo "::warning::the pinned packages don't install on $("$py/bin/python3" --version); skipped"; exit 0
+            echo "::warning::the pinned packages don't install on $("$py/bin/python3" --version); only the tests that need no package"
+            SEEDTAG_SLOW_TESTS=1 "$py/bin/python3" -I -S -W error tools/test_seedtag.py Bip39 BlobText BuiltinCrypto TagDump AppKeyboard
+            exit $?
           fi
           PYTHONPATH="$RUNNER_TEMP/py-new" SEEDTAG_REQUIRE_BACKENDS=cryptography "$py/bin/python3" -W error tools/test_seedtag.py
 
