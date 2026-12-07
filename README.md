@@ -286,14 +286,15 @@ SeedTag: never type the password into it. From safest down:
 5. **Check a new tag on another computer.** Any library inside SeedTag could, if it were poisoned, weaken the
    encryption so that the tag looks fine but opens for anyone. To rule that out, verify the tag with `seedtag.py`'s
    own code on another, offline computer: `python3 -I -S seedtag.py verify <BASE64>` (`-I -S` keeps installed
-   packages out; about two minutes). It must print the seed ID the app shows, and say the salt and nonce are
-   *worked out from the seed and password*. Read the tag with another NFC app too: it should hold one Text record
+   packages out; about two minutes). It must print *OK (derived)* and the seed ID the app shows: the salt and nonce
+   are *worked out from the seed and password*. Read the tag with another NFC app too: it should hold one Text record
    and nothing else. [The dependency report](reports/2026-11-14-dependency-risk.md)
    lists what else a poisoned library could do.
    This rules out a weak key, extra records on the tag and anything hidden in the blob: every byte of it is fixed
    by the seed and the password. A tag written by SeedTag 0.4.2 or earlier has a random salt and nonce (28 bytes),
-   which nothing can tell apart from a hidden secret, and `verify` says *random* for it; one written by a later
-   version must say *worked out*, and if it says *random*, don't trust it. A poisoned app could still hide a
+   which nothing can tell apart from a hidden secret: `verify` then prints *NOT VERIFIED: salt and nonce are random*
+   and exits with 3, and only `--old-tag`, for a tag you know is that old, makes it *OK*. One written by a later
+   version must say *OK (derived)*; if it says *random*, don't trust it. A poisoned app could still hide a
    secret, such as the seed encrypted for an attacker who later reads the tag, in places this check doesn't see:
    - **The generated passphrase.** It comes from the app's random generator, and a poisoned app could make it one
      its maker can work out. A password you made yourself (dice and the BIP39 list, say) closes this.
@@ -850,7 +851,7 @@ or later, recovering a tag needs neither this app, nor this website, nor any pac
 
 ```bash
 pip install cryptography          # optional, much faster; before going offline
-python3 seedtag.py verify  <BASE64>   # OK + seed ID, no words
+python3 seedtag.py verify  <BASE64>   # OK (derived) + seed ID, no words; random salt and nonce: exit 3 (--old-tag)
 python3 seedtag.py check   <DUMP>     # anything on the tag besides the backup? (no password)
 python3 seedtag.py decrypt <BASE64>   # prints the words
 python3 seedtag.py decrypt --builtin <BASE64>   # the same with the built-in code only (slow)

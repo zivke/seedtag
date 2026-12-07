@@ -155,23 +155,32 @@ class SeedBoxV1(unittest.TestCase):
         self.assertEqual("mismatch", seedtag.salt_and_nonce(odd, ent, seedtag._open_with_key(odd, pw)[1]))
 
     def test_verify_reports_salt_and_nonce(self):
-        def verify(text, pw):
-            err = io.StringIO()
+        def verify(text, pw, *flags):
+            err, out = io.StringIO(), io.StringIO()
             with mock.patch.object(seedtag.getpass, "getpass", return_value=pw), \
-                    contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
-                code = seedtag.main(["verify", text])
-            return code, err.getvalue()
+                    contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+                code = seedtag.main(["verify", text, *flags])
+            return code, err.getvalue(), out.getvalue()
         pw_hex, ent_hex, text = rows("derived-vectors.tsv")[1]
         pw = bytes.fromhex(pw_hex).decode()
-        code, err = verify(text, pw)
+        code, err, out = verify(text, pw)
         self.assertEqual(0, code)
+        self.assertTrue(out.startswith("OK (derived)"), out)
         self.assertIn("salt and nonce: worked out from the seed and password", err)
-        code, err = verify(self.vecs[0][4], self.vecs[0][0])
-        self.assertEqual(0, code)
+        # Board C9: random salt and nonce, what a malicious writer would use, aren't OK without --old-tag.
+        code, err, out = verify(self.vecs[0][4], self.vecs[0][0])
+        self.assertEqual(3, code)
+        self.assertTrue(out.startswith("NOT VERIFIED: salt and nonce are random"), out)
         self.assertIn("salt and nonce: random", err)
+        self.assertIn("--old-tag", err)
+        code, err, out = verify(self.vecs[0][4], self.vecs[0][0], "--old-tag")
+        self.assertEqual(0, code)
+        self.assertTrue(out.startswith("OK (old tag: random salt and nonce)"), out)
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(2, seedtag.main(["decrypt", "--old-tag"]))
         salt = bytes([0x5A]) * 16
         odd = seedtag.seal(bytes.fromhex(ent_hex), pw, salt, seedtag.derived_nonce(seedtag.derive_key(pw, salt)))
-        code, err = verify(base64.b64encode(odd).decode(), pw)
+        code, err, _ = verify(base64.b64encode(odd).decode(), pw)
         self.assertEqual(1, code)
         self.assertIn("its salt isn't the one worked out from the seed", err)
 
@@ -550,7 +559,7 @@ class BlobText(unittest.TestCase):
         with mock.patch.object(seedtag.getpass, "getpass", return_value=pw), \
                 mock.patch.object(seedtag, "_open_forgiving_key", return_value=(bytes(32), None, bytes(32))), \
                 contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(0, seedtag.main(["verify", text]))
+            self.assertEqual(0, seedtag.main(["verify", text, "--old-tag"]))
         return stderr.getvalue()
 
     def test_verify_says_whether_the_text_is_exact(self):

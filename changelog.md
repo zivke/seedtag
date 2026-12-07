@@ -135,6 +135,9 @@ All notable user-visible changes to SeedTag. The format follows
   `seedtag.py` with the `cryptography` package on the runner's Python and the newest one it has, with `-W error`.
 
 ### Changed
+- `seedtag.py verify` prints *OK (derived)* and exits 0 only when the salt and nonce are worked out from the seed and
+  password. Random ones, what SeedTag 0.4.2 and earlier wrote but also what a malicious build would write, now print
+  *NOT VERIFIED: salt and nonce are random* and exit with 3, unless `--old-tag` says the tag is that old (board C9).
 - Plainer words everywhere a beginner reads: no NDEF, NTAG21x, BIP39, checksum, Argon2id, APK or `seedtag.py`
   outside the technical details (the tag models to buy, NTAG213, 215 and 216, stay); SeedTag on a computer is
   "SeedTag's computer tool". *Before you start* gives what to do (tap **Close SeedTag**, restart the phone), not

@@ -38,6 +38,8 @@ Run it on an offline machine.
     python3 seedtag.py verify  [BLOB]   # like decrypt, but only prints OK / FAIL
                                         # plus the seed ID, not the words, and
                                         # whether salt and nonce are the derived ones
+                                        # (exit 0 only if they are; 3 if they're
+                                        # random, unless --old-tag)
     python3 seedtag.py check   DUMP     # is anything on the tag besides the backup?
     python3 seedtag.py tag-key [BLOB]   # the tag's write password, for other NFC
                                         # tools, if the app isn't there to remove it
@@ -55,6 +57,12 @@ exports one), or the text NFC Tools saves from Read memory (lines like
 215 or 216 for anything SeedTag doesn't write (data after the backup, other
 records, a password-protected area, changed settings) and exits 1 if it finds
 any. decrypt and verify also take such a dump in place of BLOB.
+
+verify's OK means the salt and nonce are worked out from the seed and
+password, so nothing can be hidden in them. Random ones are what SeedTag
+0.4.2 and earlier wrote, and also what a malicious build would write: verify
+then prints NOT VERIFIED and exits 3. Add --old-tag for a tag you know an old
+version wrote.
 
 Add --builtin to decrypt or verify to use only the built-in Argon2id and
 AES-GCM, even when a package is installed. If an installed package fails,
@@ -1320,8 +1328,12 @@ def main(argv):
     if not argv or argv[0] not in ("encrypt", "decrypt", "verify", "check", "tag-key"):
         print(__doc__)
         return 2
-    cmd, rest = argv[0], [a for a in argv[1:] if a != "--builtin"]
-    builtin = len(rest) != len(argv) - 1
+    cmd, rest = argv[0], [a for a in argv[1:] if a not in ("--builtin", "--old-tag")]
+    builtin = "--builtin" in argv[1:]
+    old_tag = "--old-tag" in argv[1:]
+    if old_tag and cmd != "verify":
+        print("--old-tag works with verify only.", file=sys.stderr)
+        return 2
     if builtin and cmd in ("encrypt", "check"):
         print("--builtin works with decrypt and verify only.", file=sys.stderr)
         return 2
@@ -1408,7 +1420,15 @@ def main(argv):
                           "someone with a key to it. Don't trust this tag or the build that wrote it: make a new backup "
                           "with a SeedTag you've checked, and move the funds to a new seed if you can.", file=sys.stderr)
                     return 1
-                print(f"OK  {len(entropy) * 3 // 4} words  seed ID: {fingerprint(entropy)}")
+                # Board C9: random salt and nonce are exactly what a malicious writer would use, so only derived
+                # ones are OK. An old tag (SeedTag 0.4.2 or earlier) passes only when the user says so.
+                words = len(entropy) * 3 // 4
+                if how == "derived":
+                    print(f"OK (derived)  {words} words  seed ID: {fingerprint(entropy)}")
+                elif old_tag:
+                    print(f"OK (old tag: random salt and nonce)  {words} words  seed ID: {fingerprint(entropy)}")
+                else:
+                    print(f"NOT VERIFIED: salt and nonce are random  {words} words  seed ID: {fingerprint(entropy)}")
                 print("(SeedTag's own seed ID, not the fingerprint a wallet shows)", file=sys.stderr)
                 if how == "derived":
                     print("salt and nonce: worked out from the seed and password, as SeedTag writes them, so "
@@ -1416,7 +1436,11 @@ def main(argv):
                 else:
                     print("salt and nonce: random. That's how SeedTag 0.4.2 and earlier, and seedtag.py from then, "
                           "wrote them; newer versions work them out from the seed and password. If a newer version "
-                          "wrote this tag, don't trust it: random bytes there could hide the seed.", file=sys.stderr)
+                          "wrote this tag, don't trust it: random bytes there could hide the seed." +
+                          ("" if old_tag else " If you know an old version wrote it, run verify again with --old-tag."),
+                          file=sys.stderr)
+                    if not old_tag:
+                        return 3
     except ValueError as e:
         print(f"FAIL: {e}", file=sys.stderr)
         if isinstance(e, WrongPassword):

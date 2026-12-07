@@ -105,8 +105,8 @@ Everything in **Careful**, plus, and with two changes:
 - [ ] The two written copies of the password in two different places.
 - [ ] An original NXP chip: SeedTag says *This isn't an original chip* when it scans one that isn't (with **Show
       technical details** on, **Check a tag** says *Chip: NTAG213*, 215 or 216, not *lookalike*).
-- [ ] `python3 -I -S seedtag.py verify` on an offline computer, with the tag's text: the same seed ID, the text
-      exactly as SeedTag writes it, and salt and nonce *worked out from the seed and password*.
+- [ ] `python3 -I -S seedtag.py verify` on an offline computer, with the tag's text: *OK (derived)* (salt and nonce
+      *worked out from the seed and password*), the same seed ID, and the text exactly as SeedTag writes it.
 - [ ] A full memory dump of the tag (NFC Tools: **OTHER › Read memory**, then **Export .nfc**; README, *Recovering
       on a computer*), and `seedtag.py check` on it says nothing else is on the tag.
 - [ ] **Instead of the protection against changes:** **Make tag read-only** in **Check a tag**, after all of the above.
