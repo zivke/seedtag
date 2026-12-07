@@ -119,7 +119,7 @@ fun SeedTagApp(
     overlayDetected: Boolean,
     openSettings: (SettingsPage) -> Unit,
     debugging: Boolean = false,
-    accessibilityApps: List<String> = emptyList(),
+    accessibilityApps: List<AccessApp> = emptyList(),
     accessibilityOn: Boolean = false,
     paused: Boolean = false,
     hideAccessibilityBanner: () -> Unit = {},
@@ -338,7 +338,7 @@ private fun Banners(
     nfcState: NfcState,
     openNfcSettings: () -> Unit,
     overlayDetected: Boolean,
-    accessibilityApps: List<String>,
+    accessibilityApps: List<AccessApp>,
     openAccessibilitySettings: () -> Unit,
     hideAccessibilityBanner: () -> Unit,
     speaking: Boolean = false,
@@ -414,22 +414,34 @@ private fun Banners(
     }
 }
 
-/** Apps with accessibility access can read the screen and see every tap, seed words included. */
+/** An app with an accessibility service switched on: its own name ([name], chosen by whoever made it) and package. */
+data class AccessApp(val name: String, val pkg: String)
+
+/**
+ * Apps with accessibility access can read the screen and see every tap, seed words included. The name is the app's own
+ * choice, so the banner doesn't ask the user to judge it (board C8): none of them is part of Android.
+ */
 @Composable
-private fun AccessibilityBanner(apps: List<String>, openSettings: () -> Unit, hide: () -> Unit) {
-    val names = apps.joinToString(", ")
-    val text = "${Marks.escape(names)} ${if (apps.size == 1) "has" else "have"} accessibility access, which lets an app read the " +
-        "screen and see what you tap. If you don't recognize " + (if (apps.size == 1) "it" else "one of them") +
-        " or don't need it, turn it off in **Settings › Accessibility** before you enter your seed." +
+private fun AccessibilityBanner(apps: List<AccessApp>, openSettings: () -> Unit, hide: () -> Unit) {
+    val one = apps.size == 1
+    val names = apps.map { it.name }.distinct().joinToString(", ")
+    val text = "${Marks.escape(names)} ${if (one) "has" else "have"} accessibility access, which lets an app read the " +
+        "screen and see what you tap. " + (if (one) "It isn't part of Android, whatever its name says: it was" else "None of them is " +
+            "part of Android, whatever the names say: they were") + " installed on this phone, and malware often names itself " +
+        "after TalkBack or Google. Turn " + (if (one) "it" else "every one") + " off in **Settings › Accessibility** before you " +
+        "enter your seed." +
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             " SeedTag hides its screen from apps that aren't accessibility tools, but a malicious app can pretend to be one."
         } else {
             " On this Android version, SeedTag can't hide its screen from them."
         }
     Notice(Tone.Caution, "Apps that can read your screen", text) {
-        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Link("Open settings", onClick = openSettings)
-            Link("Hide", onClick = hide)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TechNote("Enabled accessibility services without FLAG_SYSTEM: " + Marks.escape(apps.joinToString(", ") { "${it.name} (${it.pkg})" })) // technical
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                Link("Open settings", onClick = openSettings)
+                Link("Hide", onClick = hide)
+            }
         }
     }
 }

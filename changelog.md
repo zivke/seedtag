@@ -252,6 +252,9 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- The banner about apps with accessibility access no longer asks whether you recognize them, since an app chooses its
+  own name and malware often names itself after TalkBack or Google: it says none of them is part of Android and to
+  turn off every one before you enter your seed. With technical details on, it shows their package names (board C8).
 - The offline advice now reads Wi-Fi and Bluetooth too, which Android lets an app see without a permission: the start
   page says *Airplane mode is on* in green only when both are off as well, and otherwise names what's still on. Where
   words or a password are typed or shown, a red banner says so when the phone isn't offline (with **Hide**), as it

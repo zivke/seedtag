@@ -63,9 +63,9 @@ class MainActivity : ComponentActivity() {
     /** The current gesture is being dropped because an overlay covered it. */
     private var droppingGesture = false
     /** Names of the enabled accessibility services that aren't part of the system. */
-    private val accessibilityApps = mutableStateOf<List<String>>(emptyList())
+    private val accessibilityApps = mutableStateOf<List<AccessApp>>(emptyList())
     /** The list the user tapped Hide on; the banner comes back if it changes. */
-    private val accessibilityHidden = mutableStateOf<List<String>>(emptyList())
+    private val accessibilityHidden = mutableStateOf<List<AccessApp>>(emptyList())
 
     /**
      * Any accessibility service is on, preinstalled ones too (TalkBack, Select to Speak), or touch exploration
@@ -211,14 +211,16 @@ class MainActivity : ComponentActivity() {
      * screen and see every tap (on Android 14+ only if they declare themselves accessibility
      * tools). Needs no permission. Checked on every resume, e.g. after a visit to Settings.
      */
-    private fun enabledAccessibilityApps(): List<String> {
+    private fun enabledAccessibilityApps(): List<AccessApp> {
         val am = getSystemService(AccessibilityManager::class.java) ?: return emptyList()
         return am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
             .mapNotNull { it.resolveInfo?.serviceInfo }
             .filter { it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 0 }
-            .map { s -> runCatching { s.applicationInfo.loadLabel(packageManager).toString() }.getOrDefault(s.packageName) }
+            .map { s ->
+                AccessApp(runCatching { s.applicationInfo.loadLabel(packageManager).toString() }.getOrDefault(s.packageName), s.packageName)
+            }
             .distinct()
-            .sorted()
+            .sortedWith(compareBy({ it.name }, { it.pkg }))
     }
 
     private fun refreshAccessibility() {

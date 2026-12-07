@@ -429,7 +429,8 @@ safety advice level and its checklist, see [How careful to be](#how-careful-to-b
 the tag* (the NFC-spot finder, folded away), **Show technical details** and **About SeedTag**. A task opens full
 screen with its name at the top and **←** back to the start page; going back with words or a password entered asks
 first, then clears them. Red warnings about a problem right now (another app's overlay, debugging on, an app with
-accessibility access, NFC off) show on the start page and in every task.
+accessibility access, NFC off) show on the start page and in every task; *not offline* shows where words or a
+password are typed or shown.
 
 **Show technical details** is for experts. It's off each time SeedTag starts, at every level, and never saved.
 Off, SeedTag says what matters in plain words: *This tag works*, room for a 24-word phrase, *Protected against
@@ -952,8 +953,10 @@ SeedTag can only protect you from what happens inside its own window, and only f
   it. On **Android 14 and later**, SeedTag hides its screen from every accessibility service that isn't an
   *accessibility tool* (screen readers such as TalkBack keep working), but a malicious app installed from outside
   Google Play can claim to be one. On **Android 8–13 it can't hide anything.** On every version, SeedTag shows a red
-  banner naming the installed apps that have accessibility access (preinstalled system services aren't listed).
-  Open *Settings › Accessibility* and turn off any you don't recognize or don't need before entering your seed.
+  banner naming the installed apps that have accessibility access (preinstalled system services aren't listed;
+  with technical details on, it adds their package names). None of them is part of Android, whatever its name
+  says, and malware often names itself after TalkBack or Google: open *Settings › Accessibility* and turn off every
+  one before entering your seed.
   The phone's own screen reader or Select to Speak, when on, can read the words aloud and hands what it reads to
   a text-to-speech app, which may be another company's: while words are on screen (Back up's words and their
   check, **Show the seed phrase on a tag**), SeedTag says so in a neutral notice (**Hide** puts it away until SeedTag closes or
