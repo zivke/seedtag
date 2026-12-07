@@ -135,6 +135,10 @@ All notable user-visible changes to SeedTag. The format follows
   `seedtag.py` with the `cryptography` package on the runner's Python and the newest one it has, with `-W error`.
 
 ### Changed
+- Builds: every Gradle run through `make` verifies dependencies strictly, `check-deps.py --config` also refuses a
+  `gradle.properties` that loosens verification, and CI fails if the build changed anything Gradle verifies against.
+  The release workflow installs `seedtag.py`'s test packages only after the APK is uploaded. `make build` warns
+  loudly when the tree has uncommitted changes, since the APK records only the commit (board C28–C30).
 - `seedtag.py` helps with a wrong password: for a password made of words it names those not on the word list by
   position, as the app does, and it uses the tag check code it just printed to tell a typo in the text from a wrong
   password, instead of suggesting both. "corrupted blob" is gone. A tag in a newer format is said before the password

@@ -24,7 +24,10 @@ DEVICE_IP ?=
 DEVICE    ?=
 
 ADB       := adb $(if $(DEVICE),-s $(DEVICE))
-GRADLE    := ./gradlew --console=plain
+# Dependency verification strict on every run (board C28): no property or flag elsewhere can make it lenient or
+# switch it off. deps-metadata, which writes the checksums, runs without it.
+GRADLE_RUN := ./gradlew --console=plain
+GRADLE    := $(GRADLE_RUN) --dependency-verification=strict
 OUT       := app/build/outputs/apk
 
 .DEFAULT_GOAL := build
@@ -43,6 +46,13 @@ wrapper-check:
 # Always from scratch, as in CI: an incremental build on top of output from another Gradle home once
 # produced a different classes.dex, which would fail sign-release.sh --expect.
 build: wrapper-check
+	@# Board C30: the APK records HEAD; built from a changed tree, it holds what HEAD doesn't.
+	@if [ -n "$$(git status --porcelain 2>/dev/null)" ]; then \
+		echo "!! ================================================================================"; \
+		echo "!! Uncommitted changes: this APK records commit $$(git rev-parse --short HEAD) but holds them too."; \
+		echo "!! Fine for trying it on a phone; never sign or publish it. Commit first for a release."; \
+		echo "!! ================================================================================"; \
+	fi
 	$(GRADLE) clean :app:assembleRelease
 	cp $(OUT)/release/app-release-unsigned.apk $(UNSIGNED_APK)
 	tools/check-apk.sh --unsigned $(UNSIGNED_APK)
@@ -101,7 +111,7 @@ check-workflows:
 # fresh machine needs: with a cached .pom, Gradle never fetches the .module that CI then fetches.
 deps-metadata: wrapper-check
 	@home="$$(mktemp -d)"; trap 'rm -rf "$$home"' EXIT; \
-	GRADLE_USER_HOME="$$home" $(GRADLE) --no-daemon --write-verification-metadata sha256 \
+	GRADLE_USER_HOME="$$home" $(GRADLE_RUN) --no-daemon --write-verification-metadata sha256 \
 	    help :core:test :app:assembleDebug :app:assembleRelease :app:lintDebug && \
 	GRADLE_USER_HOME="$$home" python3 tools/check-deps.py
 

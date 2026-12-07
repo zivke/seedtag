@@ -119,11 +119,40 @@ def config_problems(root):
     return problems
 
 
+GRADLE_PROPERTIES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "gradle.properties")
+
+
+def properties_problems(path=GRADLE_PROPERTIES):
+    """Board C28: gradle.properties can switch verification off (org.gradle.dependency.verification=off or lenient)
+    without touching the guarded <configuration> block. Only strict, or nothing, passes."""
+    problems = []
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except FileNotFoundError:
+        return problems
+    for n, line in enumerate(lines, 1):
+        if line.lstrip().startswith(("#", "!")):
+            continue
+        key, sep, value = line.partition("=")
+        key, value = key.strip(), value.strip()
+        if not sep:
+            continue
+        if key == "org.gradle.dependency.verification" and value != "strict":
+            problems.append(f"line {n} sets dependency verification to {value!r}")
+        elif "verification" in key and key != "org.gradle.dependency.verification":
+            problems.append(f"line {n} sets {key}, which may change dependency verification")
+    return problems
+
+
 def main():
     root = ET.parse(META).getroot()
     problems = config_problems(root)
     for p in problems:
         print(f"!! gradle/verification-metadata.xml: {p}", file=sys.stderr)
+    for p in properties_problems():
+        print(f"!! gradle.properties: {p}", file=sys.stderr)
+        problems.append(p)
     if problems or sys.argv[1:] == ["--config"]:
         if not problems:
             print(">> gradle/verification-metadata.xml: configuration OK")
