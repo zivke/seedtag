@@ -63,6 +63,17 @@ sealed interface TagRequest {
 }
 
 /**
+ * Whether this request may write to the tag: everything but the reads ([TagRequest.Check], [TagRequest.Read],
+ * [TagRequest.Inspect]). In split screen another app may get the tag too, so these wait for the full screen (board C27).
+ */
+val TagRequest.changesTag: Boolean
+    get() = when (this) { // every kind named: a new one doesn't compile until it's sorted here
+        TagRequest.Check, is TagRequest.Read, TagRequest.Inspect -> false
+        is TagRequest.Write, is TagRequest.Finish, is TagRequest.Lock, is TagRequest.Erase, is TagRequest.ClearRest,
+        is TagRequest.Prepare, is TagRequest.Protect, is TagRequest.Unprotect -> true
+    }
+
+/**
  * The scans that follow a write or a read are bound to that tag (board C3), not only to its text: a copy holds the same
  * text as the original, so without the UID a copy's last scan would accept the original, and Lock, Protect or Erase's
  * relatives could act on whichever of the two came near the phone. UIDs are hex, as [hex]; not secret.

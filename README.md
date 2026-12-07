@@ -973,6 +973,10 @@ SeedTag can only protect you from what happens inside its own window, and only f
   check, **Show the seed phrase on a tag**), SeedTag says so in a neutral notice (**Hide** puts it away until SeedTag closes or
   accessibility is turned off). And an accessibility service's own overlay isn't hidden by overlay hiding, nor does
   it make SeedTag ignore taps.
+- **Split screen and pop-up windows.** Sharing the screen, another app is running too and could get a tag held
+  to the phone. SeedTag shows *SeedTag shares the screen* and, until it fills the screen again, only checks tags:
+  a tap that would write, erase, make read-only or protect one gets *Use SeedTag on the full screen*, and the scan
+  waits.
 - **Other apps' screens around SeedTag.** SeedTag always runs in a task of its own: no app can put its screens into
   SeedTag's task, or start SeedTag inside its own, where Back would lead to a lookalike screen the other app put
   behind it. In *Recents*, SeedTag is always a card of its own; if Back from SeedTag ever leads to something asking

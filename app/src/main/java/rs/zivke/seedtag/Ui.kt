@@ -122,6 +122,7 @@ fun SeedTagApp(
     accessibilityApps: List<AccessApp> = emptyList(),
     accessibilityOn: Boolean = false,
     paused: Boolean = false,
+    splitScreen: Boolean = false,
     hideAccessibilityBanner: () -> Unit = {},
     accessibilityNoticeHidden: Boolean = false,
     hideAccessibilityNotice: () -> Unit = {},
@@ -199,6 +200,7 @@ fun SeedTagApp(
                         openDeveloperSettings = { settings(SettingsPage.Developer) },
                         online = radios.takeIf { secretsOnScreen && !it.offline && !offlineHidden },
                         hideOnline = hideOffline,
+                        splitScreen = splitScreen,
                     )
                     when (page) {
                         Page.Antenna -> AntennaPage(vm, nfcState, openNfcSettings)
@@ -348,8 +350,10 @@ private fun Banners(
     openDeveloperSettings: () -> Unit = {},
     online: Radios? = null,
     hideOnline: () -> Unit = {},
+    splitScreen: Boolean = false,
 ) {
-    val any = nfcState != NfcState.Ready || overlayDetected || accessibilityApps.isNotEmpty() || speaking || debugging || online != null
+    val any = nfcState != NfcState.Ready || overlayDetected || accessibilityApps.isNotEmpty() || speaking || debugging ||
+        online != null || splitScreen
     if (!any) return
     Column(Modifier.padding(horizontal = Gutter, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (nfcState != NfcState.Ready) {
@@ -367,6 +371,15 @@ private fun Banners(
                 "Another app is covering SeedTag",
                 "SeedTag ignores your taps while it's there. Close it, or turn off apps such as screen dimmers or " +
                     "chat bubbles, then try again. If you don't know which app it is, don't enter your seed.",
+            )
+        }
+        // Board C27: the other app may get a tag held to the phone; SeedTag writes nothing until it has the screen.
+        if (splitScreen) {
+            Notice(
+                Tone.Caution,
+                "SeedTag shares the screen",
+                "Another app on screen could also get a tag you hold to the phone. SeedTag still checks tags here, " +
+                    "but writes, erases or protects one only when it fills the screen.",
             )
         }
         if (debugging) {

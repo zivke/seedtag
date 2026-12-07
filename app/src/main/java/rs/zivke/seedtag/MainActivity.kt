@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.nfc.NfcAdapter
+import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Process
 import android.provider.Settings
@@ -81,6 +82,9 @@ class MainActivity : ComponentActivity() {
      */
     private val paused = mutableStateOf(false)
 
+    /** Sharing the screen with another app: split screen or a pop-up window (board C27). */
+    private val splitScreen = mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // No screenshots, no screen recording, blank thumbnail in Recents. Set before anything else
         // runs, so the window is never shown or captured without it.
@@ -113,6 +117,7 @@ class MainActivity : ComponentActivity() {
                     accessibilityNoticeHidden = accessibilityOnHidden.value || (apps.isNotEmpty() && apps == accessibilityHidden.value),
                     hideAccessibilityNotice = { accessibilityOnHidden.value = true },
                     paused = paused.value,
+                    splitScreen = splitScreen.value,
                     hideAccessibilityBanner = { accessibilityHidden.value = apps },
                     leave = { finish() },
                     close = ::closeSeedTag,
@@ -145,6 +150,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         paused.value = false
+        refreshWindowMode()
         refreshRadios()
         refreshAccessibility()
         watchAccessibility(true)
@@ -316,6 +322,25 @@ class MainActivity : ComponentActivity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsetsCompat.Type.systemBars())
         }
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        refreshWindowMode()
+    }
+
+    private fun refreshWindowMode() {
+        splitScreen.value = isInMultiWindowMode
+        vm.splitScreen = isInMultiWindowMode
+    }
+
+    /**
+     * Android 10+ keeps both apps of a split screen resumed; the one last tapped is on top, and its reader mode may
+     * have replaced ours. Back on top, SeedTag takes the reader again (board C27).
+     */
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        if (isTopResumedActivity && adapter?.isEnabled == true) enableReader()
     }
 
     override fun onPause() {

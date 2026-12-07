@@ -146,6 +146,9 @@ All notable user-visible changes to SeedTag. The format follows
   `seedtag.py` with the `cryptography` package on the runner's Python and the newest one it has, with `-W error`.
 
 ### Changed
+- In split screen or a pop-up window, SeedTag says another app could also get a tag held to the phone, and only
+  checks tags until it fills the screen again: a tap that would write, erase, make read-only or protect one is
+  refused, and the scan waits. Taken back to the front, it takes the tag reader again (board C27).
 - `RELEASING.md` lists the release blockers: the test plan rows that change chips for good or decide protection,
   which must pass on two genuine NXP chips per model before a release (board C16).
 - Builds: every Gradle run through `make` verifies dependencies strictly, `check-deps.py --config` also refuses a

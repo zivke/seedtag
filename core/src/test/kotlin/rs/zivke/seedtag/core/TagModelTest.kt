@@ -14,6 +14,21 @@ import org.junit.Test
 /** The pure parts of tag I/O: which tag an overwrite or erase is bound to, the erase filler, chip size, content. */
 class TagModelTest {
 
+    @Test
+    fun onlyReadsRunInSplitScreen() {
+        // Board C27: every request that may write waits for the full screen (changesTag's when names every kind).
+        val s = ByteArray(32)
+        val target = OverwriteTarget(ByteArray(7), ByteArray(0))
+        val reads = listOf(TagRequest.Check, TagRequest.Read(), TagRequest.Read(withInfo = true), TagRequest.Inspect)
+        val writes = listOf(
+            TagRequest.Write("x"), TagRequest.Finish("x", null), TagRequest.Lock("x"), TagRequest.Erase(target),
+            TagRequest.ClearRest("x"), TagRequest.Prepare(ByteArray(7)), TagRequest.Protect("x", s, ProtectStage.Store),
+            TagRequest.Unprotect("x", s),
+        )
+        reads.forEach { assertFalse(it.toString(), it.changesTag) }
+        writes.forEach { assertTrue(it.toString(), it.changesTag) }
+    }
+
     private fun bytes(vararg b: Int) = ByteArray(b.size) { b[it].toByte() }
 
     @Test

@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import rs.zivke.seedtag.core.BackAction
 import rs.zivke.seedtag.core.Bip39
+import rs.zivke.seedtag.core.changesTag
 import rs.zivke.seedtag.core.EraseCheck
 import rs.zivke.seedtag.core.Guard
 import rs.zivke.seedtag.core.Guarded
@@ -1130,7 +1131,27 @@ class SeedTagViewModel : ViewModel() {
     // ================================================================= NFC ===
 
     /** Called on the NFC reader thread. Blocking I/O is fine here. */
+    /**
+     * Board C27: SeedTag shares the screen with another app (split screen or a pop-up window), set by MainActivity.
+     * The other app may get a tag held to the phone too, so a scan that may write waits, armed, for the full screen.
+     */
+    @Volatile
+    var splitScreen = false
+
     fun onTagDiscovered(tag: Tag) {
+        if (splitScreen && pending.get()?.request?.changesTag == true) {
+            viewModelScope.launch {
+                if (dialog == null) {
+                    dialog = Dialog.Info(
+                        "Use SeedTag on the full screen",
+                        "SeedTag shares the screen with another app, which could get the tag while you hold it. " +
+                            "Nothing was written. Close the other app or make SeedTag fill the screen, then hold the " +
+                            "tag to the phone again.",
+                    )
+                }
+            }
+            return
+        }
         val p = synchronized(scanLock) { pending.getAndSet(null)?.also { inFlight = it } }
         if (p == null) {
             if (ChipTest.AVAILABLE && chipTesting.get()) chipTested(tag) else if (probing.get()) probed(tag)
