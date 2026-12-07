@@ -495,7 +495,7 @@ object TagIo {
         return TagResult.Failed(
             "This tag is too small for a $words-word backup. $fits Nothing was written. Cancel and use a bigger tag, or hold " +
                 "another tag to the phone.",
-            detail = "The backup needs $needed bytes of NDEF space; the tag has ${if (estimated) "about " else ""}$has. An NTAG215 or NTAG216 has room for any backup.",
+            detail = "The backup needs $needed bytes of NDEF space; the tag has ${if (estimated) "about " else ""}$has. An NTAG215 has room for any backup.",
         )
     }
 

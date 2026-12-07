@@ -252,6 +252,13 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- Smaller corrections from the second board review: the *Accessibility is on* notice shows on password screens too
+  (a screen reader speaks every key) (C24); the debugging warning says a paired computer can read the screen as text
+  and tap for you on any Android version (C25); on Android 8–11 the app no longer claims to hide other apps' windows,
+  and says it notices one only under your finger (C26); the memory-dump step says to use NFC Tools on another phone,
+  not the spare one (C39); the app no longer suggests the untested NTAG216 (C41); *Make tag read-only* says that
+  destroying the tag is then the only way to retire it, and its button shows from *Paranoid* up (or with technical
+  details on), since Basic and Careful keep the protection against changes instead (C42).
 - Plain wording for the core's messages too: a wrong word order says *These words don't make a valid seed phrase*
   instead of "Checksum mismatch … BIP39", and damaged or newer tags no longer show "not Base64", a format number or a
   file name; those details show with technical details on. `check-plain.py` now scans the core as well (board C21).

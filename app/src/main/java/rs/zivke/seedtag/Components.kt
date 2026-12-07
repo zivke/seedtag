@@ -503,6 +503,16 @@ internal fun Hero(tone: Tone, title: String, subtitle: String) {
 @Composable
 internal fun idsShown(vm: SeedTagViewModel): Boolean = vm.adviceLevel?.has(SafetyStep.NoteCodes) == true || LocalTechnical.current
 
+/**
+ * What SeedTag does about other apps on its screen, true to this Android version (board C26): before Android 12 it can't
+ * hide other apps' windows, and notices one only when a touch lands under it.
+ */
+internal val SCREEN_GUARD: String =
+    "SeedTag warns about apps that can read its screen" +
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) ", and hides windows other apps draw over it."
+        else ". On this Android version it can't hide windows other apps draw over it, and notices one only when it " +
+            "covers the spot you tap: turn off screen dimmers, blue-light filters and chat bubbles first."
+
 internal class Fact(val label: String, val value: String, val tone: Tone? = null, val mono: Boolean = false, val technical: Boolean = false)
 
 @Composable
@@ -692,8 +702,7 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
                     "When you type your seed phrase or show it, make sure no one – and no camera – can see the screen" +
                         (if (level.has(SafetyStep.FewerApps)) ", and turn off accessibility apps, screen dimmers, blue-light " +
                             "filters and chat bubbles you don't need: they can see or cover SeedTag's screen." else "."),
-                    "The words are hidden again as soon as you leave SeedTag. SeedTag warns if it detects that any other " +
-                        "app has access to its screen.",
+                    "The words are hidden again as soon as you leave SeedTag. $SCREEN_GUARD",
                 ),
             )
         }

@@ -180,7 +180,7 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 } else {
                     Text(
                         "Once you're sure, you can make the tag read-only. That's permanent: its data can never be rewritten or " +
-                            "erased. " +
+                            "erased, and destroying the tag is then the only way to get rid of the backup. " +
                             if (info?.identity != null) {
                                 "On this tag SeedTag also freezes its settings, so nobody can put a password on it either, and " +
                                     "it reads all of it back. Keep other backups."
@@ -191,7 +191,18 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (protection != Protection.ReadWrite) LockButton(vm)
+                    // Basic and Careful keep the protection against changes instead (board C42; SAFETY-LEVELS.md).
+                    val level = vm.adviceLevel
+                    if (protection != Protection.ReadWrite && level != null && !level.has(SafetyStep.MakeReadOnly) && !LocalTechnical.current) {
+                        Text(
+                            marked(
+                                "At your safety level, the protection against changes does this job and can still be undone. " +
+                                    "From *Paranoid* up, or with **Show technical details** on, the button is here.",
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else if (protection != Protection.ReadWrite) LockButton(vm)
                     else Text(
                         "Another app set a password on this tag for reading too, so SeedTag can't make it read-only.",
                         style = MaterialTheme.typography.bodyMedium,

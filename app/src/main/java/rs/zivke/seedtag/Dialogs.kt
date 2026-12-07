@@ -631,9 +631,11 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                             (if (d.protected) "SeedTag first removes the tag's protection against changes, with your password: " +
                                 "being read-only takes its place. " else "") +
                             "This is permanent: the tag's data becomes read-only and its settings are frozen for good. Nobody can ever " +
-                                "rewrite or erase it, or put a password on it. Reading stays open to any phone. "
+                                "rewrite or erase it, or put a password on it, so destroying the tag is the only way to get rid " +
+                                "of the backup. Reading stays open to any phone. "
                         } else {
-                            "This is permanent: the tag's data can never be rewritten or erased. On many chips it doesn't " +
+                            "This is permanent: the tag's data can never be rewritten or erased, so destroying the tag is the " +
+                                "only way to get rid of the backup. On many chips it doesn't " +
                                 "stop someone who gets hold of the tag from making it unreadable, so keep the tag out of " +
                                 "strangers' reach and keep other backups. "
                         }) +

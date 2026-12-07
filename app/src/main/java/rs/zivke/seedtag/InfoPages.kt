@@ -238,8 +238,7 @@ internal fun AboutPage() {
             AboutSection(
                 "Protection on the phone",
                 "Seed words and passwords are typed on SeedTag's own keyboards, never the system keyboard. Screenshots " +
-                    "and screen recording are blocked, and SeedTag warns if it detects that any other app has access to " +
-                    "its screen.",
+                    "and screen recording are blocked. $SCREEN_GUARD",
             )
             if (LocalTechnical.current) {
                 TechNote(

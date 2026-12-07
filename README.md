@@ -277,7 +277,9 @@ SeedTag: never type the password into it. From safest down:
 4. **No debugging on that phone.** Turn off USB debugging and wireless debugging (*Settings › System › Developer
    options*, the path varies by phone), and tap *Revoke USB debugging authorizations*. Anything with adb access to
    the phone, such as a computer or dev container it was ever paired with, can silently swap SeedTag for a
-   look-alike (SeedTag keeps no data, so you wouldn't notice) or turn on an accessibility service. On Android 11
+   look-alike (SeedTag keeps no data, so you wouldn't notice), read everything on the screen as text on any Android
+   version (the words included: blocking screenshots doesn't stop that), tap for you, or turn on an accessibility
+   service. On Android 11
    and older it can also mirror the screen, SeedTag's included: what stops screenshots doesn't stop a mirror
    made with adb's permissions there (the mirroring tool scrcpy does it that way). Don't enter a real seed on a
    phone you develop or test apps with.
@@ -531,7 +533,8 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
    It reads the protection as the chip has it: only SeedTag's own settings count, and anything else (a protection
    cut short, or another app's password on the tag's settings alone) shows as *Only partly*. **Test the protection**
    proves, in two scans, that it's your password and that the tag refuses changes without it, and puts a half-on
-   protection right. It also has **Make tag read-only** (step 5).
+   protection right. It also has **Make tag read-only** (step 5): from the *Paranoid* level up, or with **Show
+   technical details** on; at Basic and Careful the protection against changes does that job and can be undone.
    If the password is wrong, the app tries it again without extra spaces, then in lower case, and tells you if that
    worked, so you can correct your written copy. If it still doesn't open the tag, the app says what to check, in
    order: compare the password with your copy (**Show**); whether it's the right tag; then SeedTag on a computer,

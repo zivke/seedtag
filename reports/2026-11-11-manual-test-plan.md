@@ -436,6 +436,9 @@ on hidden data (H…, `TODO.md`). Each change adds its rows here in the same com
 | 7.167 | C10: at Basic, technical details off: Back up, then **✕** (*Close SeedTag?*); Check a tag (open both *Learn more*); Erase a tag on that backup after checking it | No seed ID or tag check code anywhere, and no text naming them: *Close SeedTag?* says what Check a tag needs is lost; Erase's question has no "(seed ID …)". At Careful: all of them back | ⬜ |
 | 7.168 | C7: start page | *Never opens by itself* between *No internet* and *Nothing saved*, green; with SeedTag closed, holding a backup tag to the phone doesn't open SeedTag | ⬜ |
 | 7.169 | C21: Back up, type 12 valid words in the wrong order (Trezor vector words, shuffled); then **Show technical details** | *These words don't make a valid seed phrase…* in red; with technical details, *BIP39 checksum mismatch* below it | ⬜ |
+| 7.170 | C24: TalkBack on, no other accessibility app; Back up's Password step and Check a tag | *Accessibility is on* there too, "each key of a password" | ⬜ |
+| 7.171 | C26: on an Android 8–11 phone and on 12+: About › *Protection on the phone*, and *Only do this in private*'s Learn more | 8–11: "can't hide windows other apps draw over it… notices one only when it covers the spot you tap"; 12+: "hides windows other apps draw over it" | ⬜ |
+| 7.172 | C42: Check a tag at Basic, then Careful, then Paranoid; then Basic with **Show technical details** | Basic/Careful: no **Make tag read-only** button, the line about the protection doing the job; Paranoid and with technical details: the button; the question says destroying the tag is then the only way | ⬜ |
 
 Rows before 7.123 were written before the start page (`start-page` branch) and quote the names of then: the
 Verify, Restore and Erase tabs are now **Check a tag**, **Show the seed phrase on a tag** and **Erase a tag**, opened

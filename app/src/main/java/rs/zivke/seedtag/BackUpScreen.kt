@@ -189,7 +189,7 @@ internal fun NfcSpotLink(vm: SeedTagViewModel) {
 private fun TagCheckResult(c: TagCheck, otherMakerAnswer: Boolean?, unlocked: Boolean) {
     val (title, hint) = when {
         !c.supported -> "This tag can't be used" to
-            "It can't store data the way SeedTag needs. Use another tag (an NTAG215 or NTAG216, for example)."
+            "It can't store data the way SeedTag needs. Use another tag (an NTAG215, for example)."
         !c.writable -> "This tag can't be used" to "It's read-only, so nothing can be written to it. Use another tag."
         c.replaceable && unlocked -> "Password checked" to
             "The new backup will replace the one on this tag (SeedTag asks once more first), and the tag is protected " +
@@ -200,7 +200,7 @@ private fun TagCheckResult(c: TagCheck, otherMakerAnswer: Boolean?, unlocked: Bo
         c.protected -> "This tag can't be used" to
             "It's protected against changes with a password SeedTag can't work out, so nothing can be written to it. Use " +
             "another tag."
-        c.tooSmall -> "This tag is too small" to "Use a bigger tag (an NTAG215 or NTAG216, for example)."
+        c.tooSmall -> "This tag is too small" to "Use a bigger tag (an NTAG215, for example)."
         c.classic -> "Another tag would be better" to
             "This is a MIFARE Classic tag. Many phones can't read MIFARE Classic at all, so a backup on it may not be " +
             "readable on the phone you have when you need it. Use another tag (an NTAG213 or NTAG215, the chips SeedTag " +
@@ -847,7 +847,8 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
     }
     if (has(SafetyStep.DumpCheck)) {
         add(
-            "Read the tag's whole memory with NFC Tools (**OTHER › Read memory**, then **Export .nfc**) and check it with " +
+            "Read the tag's whole memory with NFC Tools on any other phone, not the spare one (**OTHER › Read memory**, then " +
+                "**Export .nfc**), and check it with " +
                 "SeedTag's computer tool: nothing else may be on the tag.",
         )
     }

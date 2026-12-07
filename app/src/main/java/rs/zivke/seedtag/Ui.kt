@@ -192,7 +192,8 @@ fun SeedTagApp(
                     Banners(
                         if (page == Page.Antenna) NfcState.Ready else nfcState, openNfcSettings, overlayDetected, accessibilityApps,
                         { settings(SettingsPage.Accessibility) }, hideAccessibilityBanner,
-                        speaking = accessibilityOn && !accessibilityNoticeHidden && accessibilityApps.isEmpty() && wordsOnScreen,
+                        // Password screens too: a screen reader speaks every key (board C24).
+                        speaking = accessibilityOn && !accessibilityNoticeHidden && accessibilityApps.isEmpty() && secretsOnScreen,
                         hideSpeaking = hideAccessibilityNotice,
                         debugging = debugging,
                         openDeveloperSettings = { settings(SettingsPage.Developer) },
@@ -372,8 +373,9 @@ private fun Banners(
             Notice(
                 Tone.Caution,
                 "USB or wireless debugging is on",
-                "A computer this phone was ever allowed to debug can silently replace SeedTag with a look-alike or " +
-                    "turn on an accessibility service" +
+                "A computer this phone was ever allowed to debug can silently replace SeedTag with a look-alike, " +
+                    "read everything on the screen as text (the words included), tap for you, or turn on an accessibility " +
+                    "service" +
                     (if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) ", and on this Android version it can also " +
                         "mirror the screen, SeedTag's included" else "") +
                     ". Don't use this phone for a real seed while debugging is on.",
@@ -402,8 +404,8 @@ private fun Banners(
                 Tone.Info,
                 "Accessibility is on",
                 "A screen reader or another accessibility feature of this phone is on (TalkBack or Select to Speak, " +
-                    "say). It may read the words aloud, and passes what it reads to a text-to-speech app. If you don't " +
-                    "need it now, turn it off before you enter or restore a seed.",
+                    "say). It may read aloud the words, or each key of a password, and passes what it reads to a " +
+                    "text-to-speech app. If you don't need it now, turn it off before you enter or restore a seed.",
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                     Link("Open settings", onClick = openAccessibilitySettings)
