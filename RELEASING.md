@@ -88,9 +88,22 @@ The first signed release is the exception (see below).
    debug key; `make run-test` installs it. A phone with the release-signed app needs `make uninstall` first: the
    signatures differ. SeedTag stores nothing, so nothing is lost. Run:
    - the [short regression check](reports/2026-11-11-manual-test-plan.md#short-regression-check-for-every-release);
-   - the test plan rows for what changed since the last release.
+   - the test plan rows for what changed since the last release;
+   - the **release blockers** below, every one.
 
    Record the results in the test plan.
+
+   **Release blockers** (board C16). These change chips for good or decide whether a backup is protected, so
+   each must be ✔️ on two genuine NXP chips of every model it names (an NTAG213 and an NTAG215 at least) before a
+   release that contains them; a ❌ or ⬜ here holds the release, whatever else passes:
+   - 7.63 (make read-only on NXP chips);
+   - 7.132–7.144 (protection by default: Back up, its last scan, copies);
+   - 7.157–7.160 (the protection read from the chip, *Test the protection*, a cut-short switch-on repaired);
+   - 7.161–7.163 (scans bound to the tag: a copy's last scan refuses the original);
+   - 7.175 (a tampered tag refused by make read-only and protect) and 7.177 (a wipe during a protect scan).
+
+   With this many unreleased changes, consider releasing in two steps: the start page and wording first,
+   protection by default once its rows pass.
 3. **The release commit.** Ask Claude for it, or do it yourself:
    - rename `[Unreleased]` to `[X.Y.Z] - YYYY-MM-DD`;
    - in `app/build.gradle.kts`, add 1 to `versionCode` and set `versionName` to `X.Y.Z`;

@@ -135,6 +135,8 @@ All notable user-visible changes to SeedTag. The format follows
   `seedtag.py` with the `cryptography` package on the runner's Python and the newest one it has, with `-W error`.
 
 ### Changed
+- `RELEASING.md` lists the release blockers: the test plan rows that change chips for good or decide protection,
+  which must pass on two genuine NXP chips per model before a release (board C16).
 - Builds: every Gradle run through `make` verifies dependencies strictly, `check-deps.py --config` also refuses a
   `gradle.properties` that loosens verification, and CI fails if the build changed anything Gradle verifies against.
   The release workflow installs `seedtag.py`'s test packages only after the APK is uploaded. `make build` warns
