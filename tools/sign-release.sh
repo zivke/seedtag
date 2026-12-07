@@ -177,13 +177,13 @@ echo ">> $IN was built from $TAG ($HEAD_SHA)"
 rm -f "$OUT" "$OUT.sha256"
 # The schemes spelled out rather than left to apksigner's defaults, which follow minSdk and the build-tools
 # version (board B18): v2 and v3 as every release so far, no v1 (JAR signing: minSdk 26 doesn't need it), no
-# separate v4 file.
-SCHEMES=(--v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false)
+# separate v4 file. POSIX sh has no arrays (dash is /bin/sh on Debian and Ubuntu): the flags go in "$@".
+set -- --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false \
+    --ks "$KS"
 if [ -n "$ALIAS" ]; then
-    "$APKSIGNER" sign "${SCHEMES[@]}" --ks "$KS" --ks-key-alias "$ALIAS" --out "$OUT" "$IN"
-else
-    "$APKSIGNER" sign "${SCHEMES[@]}" --ks "$KS" --out "$OUT" "$IN"
+    set -- "$@" --ks-key-alias "$ALIAS"
 fi
+"$APKSIGNER" sign "$@" --out "$OUT" "$IN"
 rm -f "$OUT.idsig"
 
 # One signer, v2 and v3, and valid for every Android version SeedTag installs on (minSdk 26).

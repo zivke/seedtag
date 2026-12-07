@@ -28,7 +28,7 @@ GRADLE    := ./gradlew --console=plain
 OUT       := app/build/outputs/apk
 
 .DEFAULT_GOAL := build
-.PHONY: build build-test debug test test-core test-py test-cross check check-workflows deps-metadata check-deps wrapper-check \
+.PHONY: build build-test debug test test-core test-py test-cross check check-shell check-workflows deps-metadata check-deps wrapper-check \
         connect install install-test install-debug run run-test run-debug stop uninstall logcat clean help
 
 # Every Gradle run first checks the wrapper jar against its pinned SHA-256 (the official wrapper
@@ -79,12 +79,18 @@ test-cross: wrapper-check
 	SEEDTAG_CROSS_DIR=$(CURDIR)/build/cross $(GRADLE) :core:test --tests '*CrossTest*'
 	python3 -W error tools/cross_test.py open build/cross/kt.tsv
 
-## check: tests, the workflow check, plus lint on the app
-check: test check-workflows
+## check: tests, the workflow and shell checks, plus lint on the app
+check: test check-workflows check-shell
 	python3 tools/check-licenses.py
 	python3 -W error tools/check-marks.py
 	python3 -W error tools/check-plain.py
 	$(GRADLE) :app:lintDebug
+
+## check-shell: every #!/bin/sh script parses as POSIX sh (dash, Debian/Ubuntu's /bin/sh) and in bash's POSIX mode
+check-shell:
+	@for f in $$(git ls-files | xargs grep -l '^#!/bin/sh' 2>/dev/null); do \
+		dash -n "$$f" && bash --posix -n "$$f" || { echo "!! $$f isn't POSIX sh"; exit 1; }; \
+	done; echo ">> shell scripts parse as POSIX sh"
 
 ## check-workflows: the GitHub Actions files parse, declare permissions and pin every action by SHA
 check-workflows:

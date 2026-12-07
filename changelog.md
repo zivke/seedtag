@@ -235,7 +235,8 @@ All notable user-visible changes to SeedTag. The format follows
   host); the two Android SDK files the compiler reads are checked by SHA-256.
 - Releasing: `sign-release.sh` names the signature schemes instead of leaving them to `apksigner`'s defaults (v2 and
   v3, no v1, no v4 file) and refuses a signed APK that doesn't have exactly those and one signer
-  (`apksigner verify --min-sdk-version 26`). RELEASING.md says what its refusal means.
+  (`apksigner verify --min-sdk-version 26`). RELEASING.md says what its refusal means. It stays plain POSIX `sh`,
+  so it also runs where `/bin/sh` is dash (Debian, Ubuntu); `make check` parses every `sh` script with dash.
 - Releasing, `tools/release-tag.sh`: tags only the release commit itself (it refuses a later commit, whose parent
   already has the version), and RELEASING.md passes it with `--commit`. A changed Gradle wrapper jar, and the Gradle
   release a changed `gradle-wrapper.properties` names (it must be on services.gradle.org), must match a checksum you
