@@ -461,9 +461,13 @@ def derived_nonce(key: bytes) -> bytes:
 
 def seal(entropy: bytes, password: str, salt: "bytes | None" = None,
          nonce: "bytes | None" = None) -> bytes:
-    """A backup's blob. Without salt and nonce, the derived ones; fixed ones are for test vectors only."""
+    """A backup's blob. Without salt and nonce, the derived ones; fixed ones are for test vectors only, and come
+    together (board C36): a fixed salt with the derived nonce gives one key and one nonce for every seed sealed
+    with that password, which breaks AES-GCM. Same rule as SeedBox.seal in the app."""
     if len(entropy) not in (16, 20, 24, 28, 32):
         raise ValueError("bad entropy length")
+    if (salt is None) != (nonce is None):
+        raise ValueError("give both salt and nonce, or neither")
     header = bytes([VERSION])
     aesgcm, _ = _aesgcm()
     salt = salt if salt is not None else derived_salt(entropy)

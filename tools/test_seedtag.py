@@ -154,6 +154,13 @@ class SeedBoxV1(unittest.TestCase):
         odd = seedtag.seal(ent, pw, salt, seedtag.derived_nonce(seedtag.derive_key(pw, salt)))
         self.assertEqual("mismatch", seedtag.salt_and_nonce(odd, ent, seedtag._open_with_key(odd, pw)[1]))
 
+    def test_salt_and_nonce_come_together(self):
+        # Board C36: a fixed salt alone would give every seed sealed with that password the same key and nonce.
+        with self.assertRaises(ValueError):
+            seedtag.seal(bytes(16), "pw", salt=bytes(16))
+        with self.assertRaises(ValueError):
+            seedtag.seal(bytes(16), "pw", nonce=bytes(12))
+
     def test_verify_reports_salt_and_nonce(self):
         def verify(text, pw, *flags):
             err, out = io.StringIO(), io.StringIO()
