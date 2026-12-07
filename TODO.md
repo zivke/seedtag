@@ -541,3 +541,20 @@ left is around the blob, where nothing checks it:
   sheet's table), the *Safety advice level* slider atop Before you start (No advice to Maximum, red to green, the
   GitHub link asking first like Settings: `Dialog.ConfirmLink`), the level's checklist items, the password step's dice advice and
   rating (`Passphrase.isWordPassphrase`, `passwordCountsAsDice`), Done's next steps; device rows 7.102-7.105 and tools 5.28 passed (2026-11-30, 2026-12-03).
+
+## Possibly later (second expert board, [2026-12-06](reports/2026-12-06-expert-board-review.md))
+
+Kept for the future on the owner's word (2026-12-07); none of them is planned yet.
+
+- [ ] **C15: tag I/O under test.** A `Type2Transport` interface in `core` (only the Android adapters stay in
+  `app`), a simulated NTAG213/215/216 and lookalike (PWD, AUTH0, PROT, CFGLCK, lock bits that only add up, READ
+  wrap, a NAK ends the session), and tear injection after every command: the chip never ends with a password
+  nobody can derive, CFGLCK without lock bits or the mirror on, and the next scan finishes the job. Its own
+  branch, after the current round's device tests.
+- [ ] **C34: copies under different passwords share a salt** (it's worked out from the seed alone), so anyone
+  holding two such tags sees they hold the same seed, and one Argon2id guess tests both. Needs a format v2 (salt
+  from seed and password) with v1 still read; meanwhile it could be documented in `FORMAT.md`.
+- [ ] **RT-8: read protection of the ciphertext.** PROT 1 with AUTH0 at the page after salt and nonce (page 10h,
+  to be checked for every word count): a skim gets no offline verifier for a weak password. Costs: two taps to
+  read, the PWD over the air on every check, and no reading with any NFC app (the heir's path; `seedtag.py
+  tag-key` would need to work from the salt alone). A design decision, not a fix.
