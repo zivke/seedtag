@@ -1,6 +1,6 @@
 # How to run an expert board review
 
-This is the exact procedure the third board used (`reports/2026-12-09-expert-board-review.md`). It's written for a
+This is the exact procedure the third board used (`reports/2026-12-09-expert-board-review.md`). The same procedure, for any project, is the personal `expert-board` skill (`/expert-board`); its setup for this repository is `reports/BOARD-SETUP.md`. It's written for a
 Claude Code session working in this repository. Follow it step by step. When the owner asks for "an expert board
 pass" or "a board check", that **is** their explicit request for the seven subagents below. Don't do the review
 alone, and don't spawn more seats.
@@ -10,7 +10,7 @@ alone, and don't spawn more seats.
 1. Read `CLAUDE.md`. Its rules bind the board too: no network, no keys, never read `other/`, throwaway mnemonics only.
 2. Find the previous board report: the newest `reports/*-expert-board-review.md`. Note:
    - its commit (the "Reviewed: `develop` at …" line);
-   - its ID letter (first board B, second C, third E; the next is **F**; D is taken by device tests);
+   - its ID letter (first board B, second C, third E; the next is **F**; `BOARD-SETUP.md` lists the letters taken);
    - its findings, and its device tests.
 3. Collect the owner's decisions since then. Sources: the memory file `board-plan.md`, if your session has it; the
    commit log; `TODO.md` ("Possibly later"); and the owner's messages. These go into the brief as *not findings*.
