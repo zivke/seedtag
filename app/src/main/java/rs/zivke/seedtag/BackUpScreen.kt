@@ -5,6 +5,7 @@ package rs.zivke.seedtag
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +44,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -358,8 +361,8 @@ private fun LengthTile(n: Int, enabled: Boolean, modifier: Modifier, onClick: ()
 @Composable
 private fun WordsStep(vm: SeedTagViewModel) {
     val scroll = rememberScrollState()
-    // Keep the word being typed in view as the grid grows.
-    LaunchedEffect(scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+    // Keep the word being typed in view as the grid grows (not while an earlier word is typed again).
+    LaunchedEffect(scroll.maxValue) { if (vm.retyping == null) scroll.scrollTo(scroll.maxValue) }
     StepScreen(
         scroll = scroll,
         scrollToTop = false,
@@ -371,7 +374,11 @@ private fun WordsStep(vm: SeedTagViewModel) {
                 TextButton(onClick = vm::backToLength) { Text("Back") }
                 TextButton(onClick = vm::requestClearWords, enabled = vm.words.isNotEmpty()) { Text("Clear") }
                 Spacer(Modifier.weight(1f))
-                Button(onClick = vm::toReviewStep, enabled = vm.mnemonicStatus is MnemonicStatus.Valid, modifier = Modifier.height(48.dp)) {
+                Button(
+                    onClick = vm::toReviewStep,
+                    enabled = vm.retyping == null && vm.mnemonicStatus is MnemonicStatus.Valid,
+                    modifier = Modifier.height(48.dp),
+                ) {
                     Text("Next")
                 }
             }
@@ -386,7 +393,24 @@ private fun WordsStep(vm: SeedTagViewModel) {
         }
         // While the words are hidden, so are the letters being typed (the suggestions show the candidates).
         val current = if (vm.hideWords) "•".repeat(vm.prefixLength) else vm.revealPrefix()
-        WordGrid(vm.words, current = current, hidden = vm.hideWords, max = vm.wordCount)
+        WordGrid(vm.words, current = current, hidden = vm.hideWords, max = vm.wordCount, retyping = vm.retyping, onTap = vm::retypeWord)
+        val again = vm.retyping
+        if (again != null) {
+            Text(
+                marked(
+                    "Typing word ${again + 1} again: tap the right suggestion to replace it. **⌫** with no letters typed, " +
+                        "or tapping the word again, keeps it as it was.",
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        } else if (vm.words.isNotEmpty()) {
+            Text(
+                "A wrong word? Tap it to type it again.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         when (val s = vm.mnemonicStatus) {
             // Announced as it changes (board B28). None of these names a word: an unknown one is given by its number.
             is MnemonicStatus.Incomplete -> Text(
@@ -439,7 +463,7 @@ private fun ReviewStep(vm: SeedTagViewModel) {
         ) {
             Link(if (vm.hideWords) "Show words" else "Hide words") { vm.hideWords = !vm.hideWords }
         }
-        WordGrid(vm.words, hidden = vm.hideWords, max = vm.wordCount)
+        WordGrid(vm.words, hidden = vm.hideWords, max = vm.wordCount, onTap = vm::fixWord)
         if (vm.hideWords) {
             Text(
                 marked("Tap **Show words** to compare them: **They match** works only while they're shown. Make sure nobody can see the screen."),
@@ -454,7 +478,7 @@ private fun ReviewStep(vm: SeedTagViewModel) {
                 "16 times with 12 words, once in 256 with 24.",
             "If one does, the backup holds a different seed. Every check after this would still pass, because **Check a tag** " +
                 "and **Show the seed phrase on a tag** compare the tag with what you entered here, so you'd only find out when you need the seed. " +
-                "**Fix a word** goes back to the keypad with every word kept: **⌫** removes the last one.",
+                "Tap a wrong word to type just that word again, or **Fix a word** to go back to the keypad with every word kept.",
         )
     }
 }
@@ -480,7 +504,9 @@ internal fun Suggestions(words: List<String>, onPick: (String) -> Unit) {
 }
 
 /** What a screen reader says for one cell of [WordGrid]: a hidden word or hidden letters only by count. */
-private fun wordCellSpoken(n: Int, shown: String, typing: Boolean, hidden: Boolean, current: String?): String = when {
+private fun wordCellSpoken(n: Int, shown: String, typing: Boolean, hidden: Boolean, current: String?, again: Boolean = false): String = when {
+    typing && again && hidden -> "Word $n, typing it again, " + hiddenLength(current.orEmpty().length).replace("character", "letter")
+    typing && again -> if (current.isNullOrEmpty()) "Word $n, typing it again, nothing typed yet" else "Word $n, typing it again: $current"
     typing && hidden -> "Word $n, " + hiddenLength(current.orEmpty().length).replace("character", "letter")
     typing -> if (current.isNullOrEmpty()) "Word $n, nothing typed yet" else "Word $n, typed so far: $current"
     hidden -> "Word $n, hidden"
@@ -490,12 +516,18 @@ private fun wordCellSpoken(n: Int, shown: String, typing: Boolean, hidden: Boole
 /**
  * The seed words, numbered. Three to a row, or fewer when the longest BIP39 word (8 letters, with the typing
  * cursor) wouldn't fit at the user's font size (board B26): a seed word is never clipped. Cells grow with the font.
+ * With [onTap], each entered word can be tapped (to type it again); [retyping] is the one being typed again, which
+ * shows [current] in its place instead of a new cell at the end.
  */
 @Composable
-internal fun WordGrid(words: List<String>, current: String? = null, hidden: Boolean = false, max: Int = 24) {
+internal fun WordGrid(
+    words: List<String>, current: String? = null, hidden: Boolean = false, max: Int = 24,
+    retyping: Int? = null, onTap: ((Int) -> Unit)? = null,
+) {
     // Same mask for every word, so it doesn't give away word lengths.
-    val cells = words.mapIndexed { i, w -> Triple(i + 1, if (hidden) "••••••" else w, false) } +
-        if (current != null && words.size < max) listOf(Triple(words.size + 1, "$current▏", true)) else emptyList()
+    val cells = words.mapIndexed { i, w ->
+        if (i == retyping && current != null) Triple(i + 1, "$current▏", true) else Triple(i + 1, if (hidden) "••••••" else w, false)
+    } + if (current != null && retyping == null && words.size < max) listOf(Triple(words.size + 1, "$current▏", true)) else emptyList()
     val wordStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp)
     val numberStyle = MaterialTheme.typography.labelSmall
     val measurer = rememberTextMeasurer()
@@ -511,14 +543,23 @@ internal fun WordGrid(words: List<String>, current: String? = null, hidden: Bool
             cells.chunked(perRow).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                     row.forEach { (n, w, typing) ->
+                        val tap = onTap?.takeIf { n <= words.size }
+                        val again = typing && n - 1 == retyping
                         Row(
                             Modifier.weight(1f)
                                 .heightIn(min = 38.dp)
                                 .clip(MaterialTheme.shapes.small)
                                 .background(MaterialTheme.colorScheme.surfaceContainer)
                                 .then(if (typing) Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small) else Modifier)
+                                .then(if (tap != null) Modifier.clickable { tap(n - 1) } else Modifier)
                                 // Read as one, and only what's shown: a hidden word isn't spelled out by its dots (board B28).
-                                .clearAndSetSemantics { contentDescription = wordCellSpoken(n, w, typing, hidden, current) }
+                                .clearAndSetSemantics {
+                                    contentDescription = wordCellSpoken(n, w, typing, hidden, current, again)
+                                    if (tap != null) {
+                                        role = Role.Button
+                                        onClick(if (again) "keep word $n" else "type word $n again") { tap(n - 1); true }
+                                    }
+                                }
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

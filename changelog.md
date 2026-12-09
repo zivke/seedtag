@@ -7,6 +7,8 @@ All notable user-visible changes to SeedTag. The format follows
 ## [Unreleased]
 
 ### Added
+- A wrong seed word can be fixed on its own: tap it, in *Enter your words* or *Check your words*, and type just that
+  word again. Tapping it again, or **⌫** with no letters typed, keeps the old word.
 - `seedtag.py apk-cert seedtag.apk` checks an app file before it's installed, with Python's standard library alone:
   it prints the file's SHA-256 and its signing certificate, and says *OK* only for SeedTag's release certificate
   (exit 1 otherwise, also for a second signer or a different key in any signature block). The heir sheet has the

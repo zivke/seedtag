@@ -284,6 +284,14 @@ class SeedTagViewModel : ViewModel() {
     /** The letters typed as text, only for showing them while Show words is on. */
     fun revealPrefix(): String { prefixEdits; return prefixBuf.reveal() }
     private fun clearPrefix() { prefixBuf.clear(); prefixEdits++ }
+    /**
+     * The entered word being typed again (its index in [words]), or null. Tapping a word picks it; the old word stays
+     * until a suggestion replaces it, so ⌫ on no letters, or tapping it again, keeps it.
+     */
+    var retyping by mutableStateOf<Int?>(null)
+        private set
+    /** Stop typing a word: its letters cleared, and a word being typed again left as it was. */
+    private fun stopTyping() { retyping = null; clearPrefix() }
     /** Mask the words already entered (on by default, back on after wipeAll). */
     var hideWords by mutableStateOf(true)
     var step by mutableStateOf(BackupStep.Tag)
@@ -554,7 +562,7 @@ class SeedTagViewModel : ViewModel() {
         }
 
     fun typeLetter(c: Char) {
-        if (words.size >= wordCount || !prefixBuf.append(c.lowercaseChar())) return
+        if ((retyping == null && words.size >= wordCount) || !prefixBuf.append(c.lowercaseChar())) return
         // Ignore keys that lead nowhere.
         if (prefixBuf.use { b, n -> Bip39.suggest(b, 0, n, 1) }.isEmpty()) prefixBuf.removeLast() else prefixEdits++
     }
@@ -562,6 +570,7 @@ class SeedTagViewModel : ViewModel() {
     fun backspace() {
         when {
             !prefixBuf.isEmpty() -> { prefixBuf.removeLast(); prefixEdits++ }
+            retyping != null -> retyping = null // no letters left: keep the word as it was
             words.isNotEmpty() -> words.removeAt(words.lastIndex)
         }
     }
@@ -578,7 +587,31 @@ class SeedTagViewModel : ViewModel() {
     }
 
     fun pickWord(w: String) {
-        if (words.size < wordCount && Bip39.isWord(w)) { words += w; clearPrefix() }
+        if (!Bip39.isWord(w)) return
+        val i = retyping
+        when {
+            i != null && i in words.indices -> { words[i] = w; stopTyping() }
+            words.size < wordCount -> { words += w; clearPrefix() }
+        }
+    }
+
+    /**
+     * A tap on entered word [i]: type it again (tapping the same word again keeps it). Only the one word changes; the
+     * letters of a word being typed at the end are dropped.
+     */
+    fun retypeWord(i: Int) {
+        if (i !in words.indices) return
+        val again = retyping == i
+        stopTyping()
+        if (!again) retyping = i
+    }
+
+    /** Check your words: a tap on word [i] goes back to the keypad to type that word again. */
+    fun fixWord(i: Int) {
+        if (i !in words.indices) return
+        step = BackupStep.Words
+        stopTyping()
+        retyping = i
     }
 
     /** The Words step's Clear: asks first ([Dialog.ConfirmClearWords]) when there are words to lose. */
@@ -592,7 +625,7 @@ class SeedTagViewModel : ViewModel() {
         clearWords()
     }
 
-    private fun clearWords() { words.clear(); clearPrefix() }
+    private fun clearWords() { words.clear(); stopTyping() }
 
     /** Word counts the checked tag has room for (all of them if its size is unknown). */
     fun fitsTag(n: Int): Boolean = tagCheck?.maxWords?.let { n <= it } ?: true
@@ -657,7 +690,7 @@ class SeedTagViewModel : ViewModel() {
 
     /** "Check another tag" / "Change tag": back to the first step. */
     fun checkAnotherTag() {
-        apply(flow.checkAnotherTag()); clearPrefix(); step = BackupStep.Tag
+        apply(flow.checkAnotherTag()); stopTyping(); step = BackupStep.Tag
     }
 
     fun chooseLength(n: Int) {
@@ -665,11 +698,11 @@ class SeedTagViewModel : ViewModel() {
         wordCount = n; step = BackupStep.Words
     }
 
-    fun backToLength() { clearPrefix(); step = BackupStep.Length }
+    fun backToLength() { stopTyping(); step = BackupStep.Length }
 
     /** The Words step's Next: a valid phrase goes to Check your words, where the user compares it (board B6). */
     fun toReviewStep() {
-        if (mnemonicStatus is MnemonicStatus.Valid) { clearPrefix(); step = BackupStep.Review }
+        if (retyping == null && mnemonicStatus is MnemonicStatus.Valid) { clearPrefix(); step = BackupStep.Review }
     }
 
     /**
@@ -681,7 +714,7 @@ class SeedTagViewModel : ViewModel() {
     }
 
     /** Check your words' *Fix a word*: back to the keypad, every word kept. */
-    fun backToWords() { step = BackupStep.Words }
+    fun backToWords() { stopTyping(); step = BackupStep.Words }
 
     fun backToReview() { step = BackupStep.Review; clearPasswords(PwField.Password, PwField.Repeat); generatedPassphrase = false }
 
@@ -1424,7 +1457,7 @@ class SeedTagViewModel : ViewModel() {
     // ============================================================== hygiene ===
 
     private fun wipeBackup() {
-        words.clear(); clearPrefix(); clearPasswords(PwField.Password, PwField.Repeat); hideWords = true; wordCount = 24
+        words.clear(); stopTyping(); clearPasswords(PwField.Password, PwField.Repeat); hideWords = true; wordCount = 24
         generatedPassphrase = false
         cancelOldPassword()
     }
