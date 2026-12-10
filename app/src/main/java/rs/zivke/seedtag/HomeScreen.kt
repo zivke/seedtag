@@ -4,6 +4,12 @@
 package rs.zivke.seedtag
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,29 +44,38 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun HomeScreen(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings: () -> Unit) {
     StepScreen {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Keep your seed phrase safe", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Logo()
+            Text("SeedTag", style = MaterialTheme.typography.displaySmall, modifier = Modifier.semantics { heading() })
+            Text("Keep your seed phrase safe", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             Text(
                 "SeedTag puts your seed phrase on an NFC tag, locked with a password only you know. Later, SeedTag on " +
                     "any phone can check the tag or show the words again.",
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
         }
         Promises(LocalRadios.current)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionLabel("What do you want to do?")
-            TaskCard(Screen.Backup, "Put your seed phrase on a tag, protected by a password.", main = true) { vm.openTask(Screen.Backup) }
-            TaskCard(Screen.Verify, "Make sure a tag works and your password opens it. The words stay hidden.") {
+            TaskCard(Screen.Backup, LineIcons.Lock, "Put your seed phrase on a tag, protected by a password.", main = true) {
+                vm.openTask(Screen.Backup)
+            }
+            TaskCard(Screen.Verify, LineIcons.Check, "Make sure a tag works and your password opens it. The words stay hidden.") {
                 vm.openTask(Screen.Verify)
             }
-            TaskCard(Screen.Restore, "Type the password and see the words.") {
+            TaskCard(Screen.Restore, LineIcons.Eye, "Type the password and see the words.") {
                 vm.openTask(Screen.Restore)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionLabel("Done with a tag?")
-            TaskCard(Screen.Erase, "Remove a backup from a tag for good.", danger = true) { vm.openTask(Screen.Erase) }
+            TaskCard(Screen.Erase, LineIcons.Bin, "Remove a backup from a tag for good.", danger = true) { vm.openTask(Screen.Erase) }
         }
         HomeChecklist(vm)
         FinderFold(vm, nfcState, openNfcSettings)
@@ -72,11 +87,7 @@ internal fun HomeScreen(vm: SeedTagViewModel, nfcState: NfcState, openNfcSetting
 /** What SeedTag promises, true on every phone, and whether this one is offline right now. */
 @Composable
 private fun Promises(radios: Radios) {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column {
             Promise(Tone.Success, "No internet", "SeedTag can't go online at all: Android doesn't even give it access.")
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -138,7 +149,7 @@ private fun Promise(tone: Tone, title: String, text: String, details: String? = 
     val t = colorsOf(tone)
     val c = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(iconOf(tone), null, tint = t.accent, modifier = Modifier.size(20.dp))
+        Icon(iconOf(tone), null, tint = t.accent, modifier = Modifier.size(22.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = if (tone == Tone.Caution) c.error else Color.Unspecified)
             Text(marked(text), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
@@ -148,25 +159,59 @@ private fun Promise(tone: Tone, title: String, text: String, details: String? = 
     }
 }
 
-/** One task on the start page: its name, one line on what it does, and › . [main]: the one most people come for. */
+/**
+ * One task on the start page, as Seedcoy draws them: its icon in a round badge, its name, one line on what it does, and
+ * › . [main]: the one most people come for, filled with the accent. [danger]: red name and icon.
+ */
 @Composable
-private fun TaskCard(task: Screen, text: String, main: Boolean = false, danger: Boolean = false, onClick: () -> Unit) {
+private fun TaskCard(
+    task: Screen,
+    icon: ImageVector,
+    text: String,
+    main: Boolean = false,
+    danger: Boolean = false,
+    onClick: () -> Unit,
+) {
     val c = MaterialTheme.colorScheme
+    val content = if (main) c.onPrimary else c.onSurface
+    val sub = if (main) c.onPrimary.copy(alpha = 0.85f) else c.onSurfaceVariant
+    val accent = when {
+        main -> c.onPrimary
+        danger -> c.error
+        else -> c.primary
+    }
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = if (main) c.secondaryContainer else c.surfaceContainerLow,
-        border = BorderStroke(1.dp, if (danger) c.error.copy(alpha = 0.5f) else c.outlineVariant),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = if (main) c.primary else c.surfaceContainerHigh,
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            Modifier.padding(start = 16.dp, end = 12.dp, top = 18.dp, bottom = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(
+                Modifier.size(44.dp).background(if (main) c.onPrimary.copy(alpha = 0.16f) else c.surfaceContainerHighest, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icon, null, tint = accent, modifier = Modifier.size(22.dp)) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(task.label, style = MaterialTheme.typography.titleMedium, color = if (danger) c.error else Color.Unspecified)
-                Text(text, style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                Text(task.label, style = MaterialTheme.typography.titleMedium, color = if (danger) c.error else content)
+                Text(text, style = MaterialTheme.typography.bodyMedium, color = sub)
             }
-            Text("›", style = MaterialTheme.typography.headlineSmall, color = c.onSurfaceVariant)
+            Icon(LineIcons.Forward, null, tint = content, modifier = Modifier.size(22.dp))
         }
     }
+}
+
+/** The app's icon, large, on a soft glow of the accent: the top of the start page. */
+@Composable
+private fun Logo() {
+    val glow = MaterialTheme.colorScheme.primary
+    Box(
+        Modifier.size(132.dp).background(Brush.radialGradient(listOf(glow.copy(alpha = 0.14f), glow.copy(alpha = 0f)))),
+        contentAlignment = Alignment.Center,
+    ) { AppIcon(76.dp) }
 }
 
 /** The NFC-spot finder, folded away until opened; while open, it counts every tag held to the phone. */
@@ -177,11 +222,17 @@ private fun FinderFold(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings
         Surface(
             onClick = { open = !open },
             modifier = Modifier.fillMaxWidth().semantics { stateDescription = if (open) "Open" else "Closed" },
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(LineIcons.Phone, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(FIND_SPOT, style = MaterialTheme.typography.titleMedium)
                     Text(
@@ -206,12 +257,12 @@ private fun TechnicalSwitch(vm: SeedTagViewModel) {
     Surface(
         modifier = Modifier.fillMaxWidth()
             .toggleable(vm.showTechnical, role = Role.Switch, onValueChange = { vm.showTechnical = it }),
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.extraLarge,
         // A touch more prominent than the cards around it: the primary colour on its title and border.
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)),
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(SHOW_TECHNICAL, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 Text(

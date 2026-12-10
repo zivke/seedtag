@@ -3,7 +3,6 @@
 
 package rs.zivke.seedtag
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -343,9 +342,8 @@ private fun LengthTile(n: Int, enabled: Boolean, modifier: Modifier, onClick: ()
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.height(84.dp),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
             Modifier.alpha(if (enabled) 1f else 0.35f),
@@ -547,7 +545,7 @@ internal fun WordGrid(
                         val again = typing && n - 1 == retyping
                         Row(
                             Modifier.weight(1f)
-                                .heightIn(min = 38.dp)
+                                .heightIn(min = 44.dp)
                                 .clip(MaterialTheme.shapes.small)
                                 .background(MaterialTheme.colorScheme.surfaceContainer)
                                 .then(if (typing) Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small) else Modifier)

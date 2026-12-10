@@ -70,6 +70,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -107,7 +108,7 @@ internal fun colorsOf(tone: Tone): ToneColors {
     val c = MaterialTheme.colorScheme
     val x = LocalExtra.current
     return when (tone) {
-        Tone.Info -> ToneColors(c.surfaceContainer, c.onSurfaceVariant, c.onSurface)
+        Tone.Info -> ToneColors(c.surfaceContainerHigh, c.secondary, c.onSurface)
         Tone.Advice -> ToneColors(x.adviceContainer, x.fair, x.onAdviceContainer)
         Tone.Caution -> ToneColors(c.errorContainer, c.error, c.onErrorContainer)
         Tone.Success -> ToneColors(x.successContainer, x.success, x.onSuccessContainer)
@@ -125,9 +126,8 @@ internal fun iconOf(tone: Tone): ImageVector = ImageVector.vectorResource(
 )
 
 /**
- * A message that matters before a step. Caution (risky, permanent, or a security risk) is red with
- * a hairline red border and a warning icon, the only red cards in the app, so it's never mistaken
- * for explanation. [details] fold away behind "Learn more" so a screen stays short.
+ * A message that matters before a step: a tinted card, no border. Caution (risky, permanent, or a security risk) is
+ * red with a warning icon, the only red cards in the app, so it's never mistaken for explanation. [details] fold away behind "Learn more" so a screen stays short.
  */
 @Composable
 internal fun Notice(
@@ -142,10 +142,9 @@ internal fun Notice(
         Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = t.container,
-        border = if (tone == Tone.Caution) BorderStroke(1.dp, t.accent.copy(alpha = 0.45f)) else null,
     ) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(iconOf(tone), null, tint = t.accent, modifier = Modifier.size(20.dp))
+            Icon(iconOf(tone), null, tint = t.accent, modifier = Modifier.size(22.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, color = t.content)
                 text?.let { Text(marked(it), style = MaterialTheme.typography.bodyMedium, color = t.content.copy(alpha = 0.86f)) }
@@ -274,11 +273,7 @@ private class Item(
 private fun Checklist(title: String, items: List<Item>) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionLabel(title)
-        Surface(
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
+        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
             Column {
                 items.forEachIndexed { i, item ->
                     if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -294,7 +289,7 @@ private fun ChecklistRow(item: Item) {
     val t = colorsOf(item.tone)
     val caution = item.tone == Tone.Caution
     Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(iconOf(item.tone), null, tint = t.accent, modifier = Modifier.size(20.dp))
+        Icon(iconOf(item.tone), null, tint = t.accent, modifier = Modifier.size(22.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 item.title,
@@ -308,9 +303,15 @@ private fun ChecklistRow(item: Item) {
     }
 }
 
+/** A small-caps label above a group: *What do you want to do?* in capitals. A screen reader hears it as written. */
 @Composable
 internal fun SectionLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        text.uppercase(),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp).clearAndSetSemantics { contentDescription = text; heading() },
+    )
 }
 
 /** "Step 2 of 4", a segmented progress bar, the title and a one-line explanation. */
@@ -323,25 +324,25 @@ internal fun StepHeader(
     compact: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Step $step of $total",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            trailing?.invoke()
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             repeat(total) { i ->
                 Box(
-                    Modifier.weight(1f).height(3.dp).background(
-                        if (i < step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    Modifier.weight(1f).height(4.dp).background(
+                        if (i < step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
                         CircleShape,
                     ),
                 )
             }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Step $step of $total".uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f).semantics { contentDescription = "Step $step of $total" },
+            )
+            trailing?.invoke()
         }
         Text(title, style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall)
         subtitle?.let { Text(marked(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -449,16 +450,17 @@ internal fun BoxScope.ScrollHints(scroll: ScrollState, bg: Color = MaterialTheme
             Box(
                 Modifier
                     .padding(bottom = 6.dp)
-                    .size(32.dp)
+                    .size(40.dp)
+                    .shadow(4.dp, CircleShape)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                     .clickable { scope.launch { scroll.animateScrollBy(scroll.viewportSize * 0.8f) } },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down),
                     "More below: scroll down",
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -543,7 +545,7 @@ internal fun Facts(facts: List<Fact>) {
     val technical = LocalTechnical.current
     val shown = facts.filter { technical || !it.technical }
     if (shown.isEmpty()) return
-    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column {
             shown.forEachIndexed { i, f ->
                 if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -571,8 +573,8 @@ internal fun Steps(steps: List<String>) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         steps.forEachIndexed { i, s ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(24.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape), contentAlignment = Alignment.Center) {
-                    Text("${i + 1}", style = MaterialTheme.typography.labelMedium)
+                Box(Modifier.size(24.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                    Text("${i + 1}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
                 Text(marked(s), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             }
@@ -800,12 +802,12 @@ internal fun GuardDialogWindow() {
 internal fun TechNote(text: String) {
     if (!LocalTechnical.current) return
     Surface(
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(TECHNICAL, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(TECHNICAL.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(marked(text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

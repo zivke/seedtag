@@ -148,6 +148,11 @@ All notable user-visible changes to SeedTag. The format follows
   `seedtag.py` with the `cryptography` package on the runner's Python and the newest one it has, with `-W error`.
 
 ### Changed
+- A new look, as Seedcoy's: a warm off-white (or, with the phone's dark theme, navy) background with one orange
+  accent; the start page opens with the icon and the name large, and its tasks are rounded cards with an icon each,
+  **Back up my seed phrase** filled orange; cards have no outlines; group names and *STEP 2 OF 4* are in capitals,
+  above a thicker step bar; titles are bold. Nothing else changed: the same text, the same red for what's wrong
+  or permanent and amber for advice.
 - In split screen or a pop-up window, SeedTag says another app could also get a tag held to the phone, and only
   checks tags until it fills the screen again: a tap that would write, erase, make read-only or protect one is
   refused, and the scan waits. Taken back to the front, it takes the tag reader again (board C27).

@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import rs.zivke.seedtag.core.Haptic
@@ -305,12 +306,11 @@ private fun Header(
             IconButton(onClick = onBack) { Icon(ImageVector.vectorResource(R.drawable.ic_arrow_back), "Back") }
             Spacer(Modifier.width(4.dp))
         } else {
+            // The start page shows the icon and the name large, as Seedcoy does: the bar has only ⓘ and ✕.
             Spacer(Modifier.width(12.dp))
-            AppIcon()
-            Spacer(Modifier.width(10.dp))
         }
         Text(
-            page?.title ?: task?.title ?: "SeedTag",
+            page?.title ?: task?.title ?: "",
             style = MaterialTheme.typography.titleLarge.centered(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -327,11 +327,11 @@ private fun Header(
     }
 }
 
-/** The launcher icon, small: its foreground on the icon's own background, cropped like a launcher does. */
+/** The launcher icon at [size]: its foreground on the icon's own background, cropped like a launcher does. */
 @Composable
-private fun AppIcon() {
-    Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF121418)), contentAlignment = Alignment.Center) {
-        Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(30.dp).scale(1.45f))
+internal fun AppIcon(size: Dp) {
+    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.27f)).background(Color(0xFF121418)), contentAlignment = Alignment.Center) {
+        Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(size).scale(1.45f))
     }
 }
 
