@@ -24,8 +24,8 @@ All notable user-visible changes to SeedTag. The format follows
   online at all; nothing saved), whether airplane mode is on and why that matters (malware could send out the seed
   phrase or password the moment it's typed; NFC keeps working), and *What do you want to do?*: **Back up my seed
   phrase**, **Check a tag** (was Verify), **Show the seed phrase on a tag** (was Restore) and, set apart, **Erase a
-  tag**. Below them: the safety advice level and *Before you start*, the NFC-spot finder (*Find where to hold the
-  tag*, folding open right there; each task's first step also links to it), **Show technical details** and About. A
+  tag**. Below them: the safety advice level and *Before you start*, the NFC-spot finder (**Find where to hold the
+  tag**, on a page of its own, as from the link under each task's first step), **Show technical details** and About. A
   task opens on its own, with its name and **←** at the top; **←** or Back returns to the start page, asking first
   if that would clear words or a password, and then clears them. The general advice is said once, here, not at the
   top of every task, and the warnings about a problem right now (debugging on, another app's overlay, apps with

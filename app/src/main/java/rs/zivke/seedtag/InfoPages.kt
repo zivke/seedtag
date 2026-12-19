@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
 
 // ======================================================= find NFC spot ===
 
-/** The NFC-spot finder as a page of its own, opened from a task's first step ([NfcSpotLink]). */
+/** The NFC-spot finder as a page of its own, opened from the start page and from each task's first step ([NfcSpotLink]). */
 @Composable
 internal fun AntennaPage(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings: () -> Unit) {
     StepScreen {
@@ -62,7 +62,7 @@ internal const val FINDER_INTRO =
         "app asks. Nothing is written to the tag and its contents aren't read."
 
 /**
- * The finder itself, on its page and folded open on the start page: while it's on screen, every tag held to the phone
+ * The finder itself, on its page: while it's on screen, every tag held to the phone
  * is only counted and described from what Android reports when it finds it ([SeedTagViewModel.probe]).
  */
 @Composable

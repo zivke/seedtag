@@ -207,7 +207,7 @@ fun SeedTagApp(
                         Page.Antenna -> AntennaPage(vm, nfcState, openNfcSettings)
                         Page.About -> AboutPage()
                         null -> when (vm.tab) {
-                            null -> HomeScreen(vm, nfcState, openNfcSettings)
+                            null -> HomeScreen(vm)
                             Screen.Backup -> BackupScreen(vm)
                             Screen.Verify -> ReadScreen(vm, reveal = false)
                             Screen.Restore -> ReadScreen(vm, reveal = true)

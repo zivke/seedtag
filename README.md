@@ -432,8 +432,8 @@ details. Some steps, such as overwriting a tag or making it read-only, can't be 
 online at all; *Nothing saved*: everything is cleared when you leave it), whether airplane mode is on, and *What do
 you want to do?*, with the four tasks: **Back up my seed phrase**, **Check a tag** (the words stay hidden), **Show the
 seed phrase on a tag** and, set apart because it destroys, **Erase a tag**. Below them come *Before you start* (the
-safety advice level and its checklist, see [How careful to be](#how-careful-to-be-four-levels)), *Find where to hold
-the tag* (the NFC-spot finder, folded away), **Show technical details** and **About SeedTag**. A task opens full
+safety advice level and its checklist, see [How careful to be](#how-careful-to-be-four-levels)), **Find where to hold
+the tag** (it opens the NFC-spot finder), **Show technical details** and **About SeedTag**. A task opens full
 screen with its name at the top and **←** back to the start page; going back with words or a password entered asks
 first, then clears them. Red warnings about a problem right now (another app's overlay, debugging on, an app with
 accessibility access, NFC off) show on the start page and in every task; *not offline* shows where words or a
@@ -457,7 +457,7 @@ found*, with what's being done and, for writing, erasing or making a tag read-on
 being written there's no Cancel: the write can't be stopped halfway, and moving the tag away is what would leave the
 job half-done (Cancel comes back if a step hangs for 15 seconds). If it moves away too early, just hold it there again. A thick or metal case can block it.
 Small tags and rings have a small NFC symbol on them: put that side right against the spot. Not sure where the spot
-is? *Find where to hold the tag* on the start page, or *Not sure where to hold the tag? Find your NFC spot* under
+is? **Find where to hold the tag** on the start page, or *Not sure where to hold the tag? Find your NFC spot* under
 each task's first step, opens a finder (*Where to hold the tag*): first it checks that NFC is on, then
 you slide a tag or any contactless card over the back of the phone until it vibrates and says *Tag detected*, and
 whether SeedTag can use that tag and how long a backup it has room for. It doesn't write to the tag or read its contents. The phone vibrates when the tag has been handled: a short confirmation when it

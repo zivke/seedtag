@@ -754,7 +754,7 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
                     "held there.",
                 "The spot is usually near the middle or the top of the back. A thick or metal case can block it. If " +
                     "the tag moves away too early, nothing is lost – just hold it there again. Small tags and rings usually " +
-                    "have an NFC symbol on them; put that side right against the spot. *$FIND_SPOT*, below, shows where it is.",
+                    "have an NFC symbol on them; put that side right against the spot. **$FIND_SPOT**, below, shows where it is.",
             ),
         )
         add(Item(Tone.Advice, "Use at your own risk", "There's no warranty, and it's up to you to make sure this phone is free of malware.", DISCLAIMER))

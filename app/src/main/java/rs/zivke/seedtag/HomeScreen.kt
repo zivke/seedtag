@@ -24,25 +24,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 
 /**
  * The start page: what SeedTag is, what it promises (no internet, nothing saved) and whether the phone is offline, the
- * four tasks, *Before you start* (the safety advice level and its advice), and the NFC-spot finder, folded away. It holds no secrets: a task opens over it, and going back to it clears the task's.
+ * four tasks, *Before you start* (the safety advice level and its advice), and the way to the NFC-spot finder's page. It holds no secrets: a task opens over it, and going back to it clears the task's.
  */
 @Composable
-internal fun HomeScreen(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings: () -> Unit) {
+internal fun HomeScreen(vm: SeedTagViewModel) {
     StepScreen {
         Column(
             Modifier.fillMaxWidth(),
@@ -78,7 +73,7 @@ internal fun HomeScreen(vm: SeedTagViewModel, nfcState: NfcState, openNfcSetting
             TaskCard(Screen.Erase, LineIcons.Bin, "Remove a backup from a tag for good.", danger = true) { vm.openTask(Screen.Erase) }
         }
         HomeChecklist(vm)
-        FinderFold(vm, nfcState, openNfcSettings)
+        FinderCard(vm)
         TechnicalSwitch(vm)
         Link("About SeedTag") { vm.page = Page.About }
     }
@@ -214,41 +209,38 @@ private fun Logo() {
     ) { AppIcon(76.dp) }
 }
 
-/** The NFC-spot finder, folded away until opened; while open, it counts every tag held to the phone. */
+/** The way to the NFC-spot finder: its own page ([Page.Antenna]), as from each task's first step ([NfcSpotLink]). */
 @Composable
-private fun FinderFold(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings: () -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(
-            onClick = { open = !open },
-            modifier = Modifier.fillMaxWidth().semantics { stateDescription = if (open) "Open" else "Closed" },
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+private fun FinderCard(vm: SeedTagViewModel) {
+    val c = MaterialTheme.colorScheme
+    Surface(
+        onClick = { vm.page = Page.Antenna },
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = c.surfaceContainerHigh,
+    ) {
+        Row(
+            Modifier.padding(start = 16.dp, end = 12.dp, top = 18.dp, bottom = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(
-                Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(LineIcons.Phone, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(FIND_SPOT, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Every phone reads tags at one small spot on its back. Try it with any tag or contactless card.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Text(if (open) "⌃" else "⌄", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Box(Modifier.size(44.dp).background(c.surfaceContainerHighest, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(LineIcons.Phone, null, tint = c.primary, modifier = Modifier.size(22.dp))
             }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(FIND_SPOT, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Every phone reads tags at one small spot on its back. Try it with any tag or contactless card.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = c.onSurfaceVariant,
+                )
+            }
+            Icon(LineIcons.Forward, null, tint = c.onSurface, modifier = Modifier.size(22.dp))
         }
-        if (open) NfcFinder(vm, nfcState, openNfcSettings)
     }
 }
 
-/** The start page's finder, and what the tasks' first steps call it. */
+/** The start page's way to the finder. */
 internal const val FIND_SPOT = "Find where to hold the tag"
 
 /** **Show technical details**: off at every start, at every level; only the user turns it on. Never stored. */
