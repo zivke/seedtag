@@ -148,6 +148,10 @@ All notable user-visible changes to SeedTag. The format follows
   `seedtag.py` with the `cryptography` package on the runner's Python and the newest one it has, with `-W error`.
 
 ### Changed
+- The warnings at the top of the screen (debugging on, another app covering SeedTag, apps that can read the
+  screen, accessibility on, airplane mode off, split screen) are short: what's wrong and what to do, with the
+  explanation behind **Learn more** and their links on one line. With a large font and a keyboard open, they no
+  longer fill the screen.
 - A new look, as Seedcoy's: a warm off-white (or, with the phone's dark theme, navy) background with one orange
   accent; the start page opens with the icon and the name large, and its tasks are rounded cards with an icon each,
   **Back up my seed phrase** filled orange; cards have no outlines; group names and *STEP 2 OF 4* are in capitals,

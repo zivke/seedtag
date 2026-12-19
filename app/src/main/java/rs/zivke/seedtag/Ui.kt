@@ -44,6 +44,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -335,7 +339,10 @@ internal fun AppIcon(size: Dp) {
     }
 }
 
-/** Device-level problems, above whatever is on screen. */
+/**
+ * Device-level problems, above whatever is on screen, each as short as it can be: what's wrong and what to do, with
+ * the why behind **Learn more** ([Banner]), so that with a large font and a keyboard open some of the screen still shows.
+ */
 @Composable
 private fun Banners(
     nfcState: NfcState,
@@ -355,74 +362,106 @@ private fun Banners(
     val any = nfcState != NfcState.Ready || overlayDetected || accessibilityApps.isNotEmpty() || speaking || debugging ||
         online != null || splitScreen
     if (!any) return
-    Column(Modifier.padding(horizontal = Gutter, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(horizontal = Gutter, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (nfcState != NfcState.Ready) {
-            Notice(
+            Banner(
                 Tone.Caution,
                 if (nfcState == NfcState.Missing) "This device has no NFC" else "NFC is turned off",
                 if (nfcState == NfcState.Missing) "SeedTag can't read or write tags on it." else "SeedTag needs it to read and write tags.",
-            ) {
-                if (nfcState == NfcState.Disabled) Link("Turn on NFC", onClick = openNfcSettings)
-            }
+                links = if (nfcState == NfcState.Disabled) listOf("Turn on NFC" to openNfcSettings) else emptyList(),
+            )
         }
         if (overlayDetected) {
-            Notice(
+            Banner(
                 Tone.Caution,
                 "Another app is covering SeedTag",
-                "SeedTag ignores your taps while it's there. Close it, or turn off apps such as screen dimmers or " +
-                    "chat bubbles, then try again. If you don't know which app it is, don't enter your seed.",
+                "SeedTag ignores your taps while it's there.",
+                "Close it, or turn off apps such as screen dimmers or chat bubbles, then try again. If you don't know " +
+                    "which app it is, don't enter your seed.",
             )
         }
         // Board C27: the other app may get a tag held to the phone; SeedTag writes nothing until it has the screen.
         if (splitScreen) {
-            Notice(
+            Banner(
                 Tone.Caution,
                 "SeedTag shares the screen",
-                "Another app on screen could also get a tag you hold to the phone. SeedTag still checks tags here, " +
-                    "but writes, erases or protects one only when it fills the screen.",
+                "It writes, erases or protects a tag only when it fills the screen.",
+                "Another app on screen could also get a tag you hold to the phone. SeedTag still checks tags here.",
             )
         }
         if (debugging) {
-            Notice(
+            Banner(
                 Tone.Caution,
                 "USB or wireless debugging is on",
+                "Don't use this phone for a real seed while it's on.",
                 "A computer this phone was ever allowed to debug can silently replace SeedTag with a look-alike, " +
                     "read everything on the screen as text (the words included), tap for you, or turn on an accessibility " +
                     "service" +
                     (if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) ", and on this Android version it can also " +
                         "mirror the screen, SeedTag's included" else "") +
-                    ". Don't use this phone for a real seed while debugging is on.",
-                "In **Developer options**, turn off **USB debugging** and **Wireless debugging**, and tap " +
+                    ".\n\nIn **Developer options**, turn off **USB debugging** and **Wireless debugging**, and tap " +
                     "**Revoke USB debugging authorizations**.",
-            ) {
-                Link("Open Developer options", onClick = openDeveloperSettings)
-            }
+                links = listOf("Open Developer options" to openDeveloperSettings),
+            )
         }
         // Where words or a password are typed or shown, and the phone isn't offline (board C5).
         if (online != null) {
-            Notice(
+            Banner(
                 Tone.Caution,
                 if (!online.airplane) "Airplane mode is off" else "${online.stillOn} still on",
-                "Another app on this phone could send out what you type or see here. " +
-                    (if (!online.airplane) "Turn airplane mode on before you go on; NFC keeps working."
-                    else "Turn it off before you go on; NFC keeps working."),
-            ) {
-                Link("Hide", onClick = hideOnline)
-            }
+                if (!online.airplane) "Turn airplane mode on before you go on." else "Turn it off before you go on.",
+                "Another app on this phone could send out what you type or see here. NFC keeps working.",
+                links = listOf("Hide" to hideOnline),
+            )
         }
         if (accessibilityApps.isNotEmpty()) AccessibilityBanner(accessibilityApps, openAccessibilitySettings, hideAccessibilityBanner)
         // Preinstalled services the banner above leaves out: neutral, since they're the phone's own (board B23).
         if (speaking) {
-            Notice(
+            Banner(
                 Tone.Info,
                 "Accessibility is on",
+                "If you don't need it now, turn it off before you enter or restore a seed.",
                 "A screen reader or another accessibility feature of this phone is on (TalkBack or Select to Speak, " +
                     "say). It may read aloud the words, or each key of a password, and passes what it reads to a " +
-                    "text-to-speech app. If you don't need it now, turn it off before you enter or restore a seed.",
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Link("Open settings", onClick = openAccessibilitySettings)
-                    Link("Hide", onClick = hideSpeaking)
+                    "text-to-speech app.",
+                links = listOf("Open settings" to openAccessibilitySettings, "Hide" to hideSpeaking),
+            )
+        }
+    }
+}
+
+/**
+ * One warning above the screen, kept short: [title], one line on what to do ([text]), and [details] (and [extra])
+ * only behind **Learn more**. [links] sit next to it on one line, wrapping only when the font is too large for that.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Banner(
+    tone: Tone,
+    title: String,
+    text: String,
+    details: String? = null,
+    links: List<Pair<String, () -> Unit>> = emptyList(),
+    extra: (@Composable () -> Unit)? = null,
+) {
+    val t = colorsOf(tone)
+    var open by remember { mutableStateOf(false) }
+    val link = if (tone == Tone.Info) MaterialTheme.colorScheme.primary else t.accent
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = t.container) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(iconOf(tone), null, tint = t.accent, modifier = Modifier.size(20.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = t.content)
+                Text(marked(text), style = MaterialTheme.typography.bodyMedium, color = t.content.copy(alpha = 0.86f))
+                if (open) {
+                    details?.let { Text(marked(it), style = MaterialTheme.typography.bodyMedium, color = t.content.copy(alpha = 0.86f)) }
+                    extra?.invoke()
+                }
+                if (details != null || extra != null || links.isNotEmpty()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        if (details != null || extra != null) Link(if (open) "Show less" else "Learn more", color = link) { open = !open }
+                        for ((label, onClick) in links) Link(label, color = link, onClick = onClick)
+                    }
                 }
             }
         }
@@ -440,23 +479,25 @@ data class AccessApp(val name: String, val pkg: String)
 private fun AccessibilityBanner(apps: List<AccessApp>, openSettings: () -> Unit, hide: () -> Unit) {
     val one = apps.size == 1
     val names = apps.map { it.name }.distinct().joinToString(", ")
-    val text = "${Marks.escape(names)} ${if (one) "has" else "have"} accessibility access, which lets an app read the " +
-        "screen and see what you tap. " + (if (one) "It isn't part of Android, whatever its name says: it was" else "None of them is " +
-            "part of Android, whatever the names say: they were") + " installed on this phone, and malware often names itself " +
-        "after TalkBack or Google. Turn " + (if (one) "it" else "every one") + " off in **Settings › Accessibility** before you " +
-        "enter your seed." +
+    val text = "${Marks.escape(names)} ${if (one) "has" else "have"} accessibility access. Turn " +
+        (if (one) "it" else "every one") + " off in **Settings › Accessibility** before you enter your seed."
+    val details = "Accessibility access lets an app read the screen and see what you tap. " +
+        (if (one) "It isn't part of Android, whatever its name says: it was" else "None of them is part of Android, " +
+            "whatever the names say: they were") + " installed on this phone, and malware often names itself after " +
+        "TalkBack or Google." +
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             " SeedTag hides its screen from apps that aren't accessibility tools, but a malicious app can pretend to be one."
         } else {
             " On this Android version, SeedTag can't hide its screen from them."
         }
-    Notice(Tone.Caution, "Apps that can read your screen", text) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            TechNote("Enabled accessibility services without FLAG_SYSTEM: " + Marks.escape(apps.joinToString(", ") { "${it.name} (${it.pkg})" })) // technical
-            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                Link("Open settings", onClick = openSettings)
-                Link("Hide", onClick = hide)
-            }
-        }
-    }
+    Banner(
+        Tone.Caution,
+        "Apps that can read your screen",
+        text,
+        details,
+        links = listOf("Open settings" to openSettings, "Hide" to hide),
+        extra = if (LocalTechnical.current) {
+            { TechNote("Enabled accessibility services without FLAG_SYSTEM: " + Marks.escape(apps.joinToString(", ") { "${it.name} (${it.pkg})" })) } // technical
+        } else null,
+    )
 }
