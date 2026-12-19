@@ -67,8 +67,8 @@ internal fun EraseScreen(vm: SeedTagViewModel) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Erase a tag", style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "Erasing removes everything on the tag for good. It can't be undone. It clears only this tag: if someone copied the backup from it " +
-                        "earlier, their copy isn't touched. You don't have to erase an old backup to write a new one: " +
+                    "Erasing removes everything on the tag for good. It can't be undone. It clears only this tag – if someone copied the backup from it " +
+                        "earlier, their copy isn't touched. You don't have to erase an old backup to write a new one – " +
                         "Back up overwrites it, after asking you. A read-only tag can't be erased.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -79,17 +79,17 @@ internal fun EraseScreen(vm: SeedTagViewModel) {
         when {
             c == null -> Steps(
                 listOf(
-                    "Scan the tag. Nothing is written: SeedTag only shows what it holds.",
+                    "Scan the tag. Nothing is written – SeedTag only shows what it holds.",
                     "If it holds a SeedTag backup, you can check its password first, to be sure it's the backup you mean " +
                         "to erase. Without the password, SeedTag can only tell it's a backup, not whose.",
-                    "Erase it: SeedTag asks first, then you hold the same tag to the phone again. Any other tag, or this one " +
+                    "Erase it – SeedTag asks first, then you hold the same tag to the phone again. Any other tag, or this one " +
                         "with different content, is refused.",
                 ),
             )
             typing -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Check the password", style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "Type the backup's password. The tag isn't scanned again: SeedTag checks it against what it already " +
+                    "Type the backup's password. The tag isn't scanned again – SeedTag checks it against what it already " +
                         "read, and the words stay hidden.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -110,8 +110,8 @@ internal val SeedTagViewModel.typingErasePassword: Boolean
 @Composable
 private fun EraseCheckResult(vm: SeedTagViewModel, c: EraseCheck, verified: VerifyResult?) {
     val (tone, title, hint) = when {
-        !c.supported -> Triple(Tone.Caution, "Nothing to erase", "SeedTag can't use this kind of tag: it holds no data SeedTag can read or write.")
-        !c.ndef -> Triple(Tone.Info, "Nothing to erase", "This tag is blank: it has never been set up, so it holds no data.")
+        !c.supported -> Triple(Tone.Caution, "Nothing to erase", "SeedTag can't use this kind of tag – it holds no data SeedTag can read or write.")
+        !c.ndef -> Triple(Tone.Info, "Nothing to erase", "This tag is blank – it has never been set up, so it holds no data.")
         !c.writable -> Triple(
             Tone.Caution, "Can't be erased",
             "This tag is read-only. If it was made read-only for good, nothing can rewrite or erase it. To get rid of " +
@@ -129,7 +129,7 @@ private fun EraseCheckResult(vm: SeedTagViewModel, c: EraseCheck, verified: Veri
         c.protected -> Triple(
             Tone.Caution, "A protected SeedTag backup",
             "Nobody can change or erase it without its password. Type it, and SeedTag removes the protection as it " +
-                "erases the tag. If the password is lost, SeedTag can't erase this tag: only destroying it gets rid of the " +
+                "erases the tag. If the password is lost, SeedTag can't erase this tag – only destroying it gets rid of the " +
                 "backup (cut through its antenna and chip).",
         )
         verified != null -> Triple(
@@ -143,7 +143,7 @@ private fun EraseCheckResult(vm: SeedTagViewModel, c: EraseCheck, verified: Veri
         )
         c.content == TagContent.NewerBackup -> Triple(
             Tone.Caution, "A backup from a newer SeedTag",
-            "This version can't read it, so it can't check its password. Erasing destroys it for good: make sure it isn't " +
+            "This version can't read it, so it can't check its password. Erasing destroys it for good – make sure it isn't " +
                 "your only copy of the seed.",
         )
         c.malformed && c.target == null -> Triple(

@@ -482,8 +482,8 @@ private fun AccessibilityBanner(apps: List<AccessApp>, openSettings: () -> Unit,
     val text = "${Marks.escape(names)} ${if (one) "has" else "have"} accessibility access. Turn " +
         (if (one) "it" else "every one") + " off in **Settings › Accessibility** before you enter your seed."
     val details = "Accessibility access lets an app read the screen and see what you tap. " +
-        (if (one) "It isn't part of Android, whatever its name says: it was" else "None of them is part of Android, " +
-            "whatever the names say: they were") + " installed on this phone, and malware often names itself after " +
+        (if (one) "It isn't part of Android, whatever its name says – it was" else "None of them is part of Android, " +
+            "whatever the names say – they were") + " installed on this phone, and malware often names itself after " +
         "TalkBack or Google." +
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             " SeedTag hides its screen from apps that aren't accessibility tools, but a malicious app can pretend to be one."

@@ -350,7 +350,7 @@ object TagIo {
                     "This isn't the tag you scanned, or what it holds has changed since. Nothing was changed. Cancel and scan it again.",
                 )
             }
-            if (!it.isWritable) return TagResult.Failed("This tag is read-only: it can't be erased.")
+            if (!it.isWritable) return TagResult.Failed("This tag is read-only – it can't be erased.")
             if (isProtected(tag, it)) {
                 if (unlock == null) return TagResult.Failed(PROTECTED_ERASE)
                 removeProtection(tag, it, unlock, ERASE_STEPS, report)?.let { failed -> return failed }
@@ -456,11 +456,11 @@ object TagIo {
         val again = !refusedOnce.add(uidOf(tag))
         return TagResult.Failed(
             if (again) {
-                "The tag refused the write again: it doesn't accept writes, though Android says it's writable. Part of " +
+                "The tag refused the write again – it doesn't accept writes, though Android says it's writable. Part of " +
                     "it may be read-only, or another app may have protected it with a password. Nothing on it changed. " +
                     "Use another tag."
             } else {
-                "The tag didn't take $what: it still reads as before, so nothing on it changed. Hold it to the phone " +
+                "The tag didn't take $what – it still reads as before, so nothing on it changed. Hold it to the phone " +
                     "again, and keep it still."
             },
         )
@@ -854,7 +854,7 @@ object TagIo {
                 // The lock bits and the capability container are separate writes: some may be done, for good.
                 TagResult.Failed(
                     "The tag moved away while it was being made read-only, so part of it may already be read-only for good. " +
-                        "Reading it still works either way: check it again, then hold the same tag still and make it read-only again.",
+                        "Reading it still works either way – check it again, then hold the same tag still and make it read-only again.",
                     changedTag = true,
                 )
             }
@@ -882,7 +882,7 @@ object TagIo {
                     return TagResult.Failed(
                         "SeedTag couldn't confirm that this is an original chip. Nothing was changed. Check the tag again, " +
                             "holding it still, then decide.",
-                        detail = "GET_VERSION didn't identify NXP's chip on this tap: it may be an NTAG21x lookalike",
+                        detail = "GET_VERSION didn't identify NXP's chip on this tap – it may be an NTAG21x lookalike",
                     )
                 }
                 if (state.config.protection != Protection.Off) {
@@ -913,7 +913,7 @@ object TagIo {
                 if (after.complete) return TagResult.Locked(checked = true)
                 return TagResult.Failed(
                     "Not all of it stayed read-only (" + after.missing.map { LOCK_PARTS_PLAIN.getValue(it) }.distinct().joinToString() +
-                        "). What's done stays done: hold the same tag still to finish it.",
+                        "). What's done stays done – hold the same tag still to finish it.",
                     detail = "Missing: " + after.missing.joinToString { LOCK_PARTS.getValue(it) } + ".",
                     changedTag = true,
                 )
@@ -922,7 +922,7 @@ object TagIo {
             // After a write, whatever broke the session: part of the lock may be on the tag for good.
             if (!wrote) throw e
             return TagResult.Failed(
-                "The tag moved away before it was fully read-only. What's done stays done, and the rest can be finished: " +
+                "The tag moved away before it was fully read-only. What's done stays done, and the rest can be finished – " +
                     "hold the same tag still.",
                 changedTag = true,
             )
@@ -950,9 +950,9 @@ object TagIo {
         "This tag is protected against changes, so nothing can be written over the backup on it without that backup's " +
             "password. Nothing was changed."
     private const val PROTECTED_ERASE =
-        "This tag is protected against changes: type its backup's password first. Nothing was changed."
+        "This tag is protected against changes – type its backup's password first. Nothing was changed."
     private const val PROTECTED_LOCK =
-        "This tag is protected against changes: check it again with its password, then make it read-only. Nothing was changed."
+        "This tag is protected against changes – check it again with its password, then make it read-only. Nothing was changed."
     private const val NOT_OURS =
         "This tag's protection password isn't this backup's, so SeedTag can't remove it. Nothing was changed."
     /** The view model zeroed the secret (a wipe) after this scan was armed. */
@@ -1221,7 +1221,7 @@ object TagIo {
             // then): leave it on and check once more, the tag taken away in between ([TagRequest.Protect.recheck]).
             if (again != null) {
                 return TagResult.Failed(
-                    "One more check is needed: take the tag well away from the phone for a moment, then hold it again.",
+                    "One more check is needed – take the tag well away from the phone for a moment, then hold it again.",
                     changedTag = true, retry = again,
                     detail = "A write without the password went through in the session after AUTH0 was set. Some chips " +
                         "apply AUTH0 only after a power cycle, so the check runs once more after the tag leaves the field.",
@@ -1448,7 +1448,7 @@ object TagIo {
             }
             val back = readDataArea(it, size)
             return if (back.contentEquals(wanted)) TagResult.Prepared
-            else TagResult.Failed("The tag didn't take it: what it holds now isn't what was written. It may be read-only. Use another tag.")
+            else TagResult.Failed("The tag didn't take it – what it holds now isn't what was written. It may be read-only. Use another tag.")
         }
     }
 

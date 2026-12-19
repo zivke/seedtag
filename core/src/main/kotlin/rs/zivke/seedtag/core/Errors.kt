@@ -24,7 +24,7 @@ sealed class SeedTagException(message: String, val detail: String? = null) : Exc
     class UnsupportedVersion(version: Int) : SeedTagException(
         if (version in SeedBox.VERSION + 1..SeedBox.MAX_FUTURE_VERSION) {
             "This tag was written by a newer version of SeedTag. Update the app, or use the current SeedTag computer tool. " +
-                "If you've never used a newer SeedTag, someone may have changed this tag: don't trust it."
+                "If you've never used a newer SeedTag, someone may have changed this tag – don't trust it."
         } else {
             "The tag data isn't a SeedTag backup."
         },
@@ -43,7 +43,7 @@ sealed class SeedTagException(message: String, val detail: String? = null) : Exc
     /** [SeedBox.selfTest] failed: this phone's Argon2id or AES doesn't give the known answer. */
     class SelfTestFailed : SeedTagException(
         "This phone's encryption doesn't give the known answer to SeedTag's self-test, so a backup made here might " +
-            "open nowhere else. Nothing was written to a tag. Don't make backups on this phone: use another one, or " +
+            "open nowhere else. Nothing was written to a tag. Don't make backups on this phone – use another one, or " +
             "SeedTag's computer tool.",
         "SeedBox.selfTest: Argon2id or AES-GCM known-answer test failed", // technical
     )

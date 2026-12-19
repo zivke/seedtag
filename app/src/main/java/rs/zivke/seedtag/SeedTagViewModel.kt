@@ -185,7 +185,7 @@ const val STRAY_SPACES =
 
 /** Argon2id needs 64 MiB of heap at once; a low-memory phone may not have it. */
 private const val OUT_OF_MEMORY =
-    "There wasn't enough free memory: the encryption needs 64 MiB at once. Nothing was written or kept. " +
+    "There wasn't enough free memory – the encryption needs 64 MiB at once. Nothing was written or kept. " +
         "Close other apps and try again."
 /**
  * While secrets are in memory the screen stays on (see [SeedTagViewModel.holdsSecrets]), so the app keeps its
@@ -1250,34 +1250,34 @@ class SeedTagViewModel : ViewModel() {
         is TagNotice.Locked -> if (n.checked) {
             Dialog.Info(
                 "Tag is now read-only",
-                "SeedTag made the tag's data read-only and froze its settings, and read them back: nobody can ever rewrite or erase " +
-                    "it, or put a password on it. Reading stays open to any phone. Keep your other backups: a chip can " +
+                "SeedTag made the tag's data read-only and froze its settings, and read them back – nobody can ever rewrite or erase " +
+                    "it, or put a password on it. Reading stays open to any phone. Keep your other backups – a chip can " +
                     "still fail.",
             )
         } else {
             Dialog.Info(
                 "Tag is now read-only",
                 "Android made its data read-only, so it can't be rewritten or erased. SeedTag can't check the result on this " +
-                    "chip. Keep the tag where strangers can't reach it: on many chips, someone holding it could still " +
+                    "chip. Keep the tag where strangers can't reach it – on many chips, someone holding it could still " +
                     "lock it against reading.",
             )
         }
         is TagNotice.AlreadyReadOnly -> if (n.checked) {
             Dialog.Info(
                 "Already read-only",
-                "This tag was already read-only for good: SeedTag checked it, and nothing was left to do. It didn't " +
+                "This tag was already read-only for good – SeedTag checked it, and nothing was left to do. It didn't " +
                     "change anything.",
             )
         } else {
             Dialog.Info(
                 "Already read-only",
-                "This tag was already read-only, so SeedTag didn't change it. It can't tell whether that's permanent: " +
+                "This tag was already read-only, so SeedTag didn't change it. It can't tell whether that's permanent – " +
                     "some tags are only marked read-only and can still be rewritten with other tools.",
             )
         }
         TagNotice.CantMakeReadOnly -> Dialog.Info(
             "Can't be made read-only",
-            "This tag can't be made read-only from this phone. Nothing was changed: the backup on it is as it was.",
+            "This tag can't be made read-only from this phone. Nothing was changed – the backup on it is as it was.",
             detail = "Android offers makeReadOnly() mostly for NFC Forum Type 1 and 2 tags (NTAG, MIFARE Ultralight).",
         )
         is TagNotice.ConfirmOtherMaker -> Dialog.ConfirmProtect(n.chip, otherMaker = true)
@@ -1286,14 +1286,14 @@ class SeedTagViewModel : ViewModel() {
             "The tag now refuses every change without your password, and SeedTag checked that with a second scan. Reading it " +
                 "works as before, on any phone. SeedTag removes the protection by itself when you erase the tag, write a " +
                 "new backup over it or make it read-only.",
-            detail = "The write password comes from the backup's key: seedtag.py tag-key works it out from the password, and " +
+            detail = "The write password comes from the backup's key – seedtag.py tag-key works it out from the password, and " +
                 "**Remove write password** in **Check a tag** switches it off.",
         )
         is TagNotice.NotEnforced -> Dialog.Info(
             "This chip can't be protected",
             "It accepted a change without the password, or shows the password to anyone who reads it, so a password " +
                 "would protect nothing. " +
-                (if (n.switchedOff) "SeedTag left it switched off: the tag works as before." else
+                (if (n.switchedOff) "SeedTag left it switched off – the tag works as before." else
                     "SeedTag couldn't switch it off again. Turn on **$SHOW_TECHNICAL** on the start page, then check the " +
                         "tag in **Check a tag** and tap **Remove write password**.") +
                 " The backup on it is unchanged.",
@@ -1316,14 +1316,14 @@ class SeedTagViewModel : ViewModel() {
             "Tag erased",
             when (n.rest) {
                 Rest.Interrupted ->
-                    "The tag is empty, but it moved away before SeedTag finished checking it: to be sure nothing is " +
+                    "The tag is empty, but it moved away before SeedTag finished checking it – to be sure nothing is " +
                         "left, scan it and erase it once more."
                 else -> "The tag is empty and can take a new backup."
             } +
                 "\n\nErasing clears only this tag. If someone copied the backup from it " +
                 "earlier (any phone can do that in a second), they still have their copy, and they can open it " +
                 "if they know or guess your password. So if you think the tag may have been copied and your " +
-                "password may be known or isn't strong, erasing doesn't protect you: move your funds to a new " +
+                "password may be known or isn't strong, erasing doesn't protect you – move your funds to a new " +
                 "seed.",
             detail = when (n.rest) {
                 Rest.Cleared -> "The whole data area was overwritten with zeros, read back, and checked page by page."

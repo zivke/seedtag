@@ -178,7 +178,7 @@ internal fun TagDiffersNotice(differences: List<String>) {
             Tone.Caution,
             "Someone changed this tag",
             "Besides the backup, it has $list. SeedTag never writes one. Don't open what it opens, and don't use " +
-                "this tag any more: write the backup to a new tag with a SeedTag you trust, then destroy this one. If " +
+                "this tag any more – write the backup to a new tag with a SeedTag you trust, then destroy this one. If " +
                 "you didn't add it yourself, whoever did may also have read the tag.",
         )
     }
@@ -189,7 +189,7 @@ internal fun TagDiffersNotice(differences: List<String>) {
             "opens anyway.\n\nThat's expected if the tag was written or changed with another app. If nobody did that, " +
             "whatever wrote this tag " +
             "wasn't a genuine SeedTag, and it may have hidden your seed on the tag for someone who reads it later. " +
-            "Then treat the seed as exposed: move your funds to a new seed, and back that up with a SeedTag you trust.",
+            "Then treat the seed as exposed – move your funds to a new seed, and back that up with a SeedTag you trust.",
     )
 }
 
@@ -200,8 +200,8 @@ internal fun TagDiffersNotice(differences: List<String>) {
 internal fun differsLine(differences: List<String>): String = when {
     differences.isEmpty() -> ""
     NdefText.OPENS_SOMETHING in differences -> "\n\nThis tag also has ${NdefText.listed(differences)}. SeedTag never " +
-        "writes one: someone changed this tag. Don't open what it opens, and don't trust it."
-    else -> "\n\nThis tag also isn't exactly as SeedTag writes it: it has ${NdefText.listed(differences)}. If nobody " +
+        "writes one – someone changed this tag. Don't open what it opens, and don't trust it."
+    else -> "\n\nThis tag also isn't exactly as SeedTag writes it – it has ${NdefText.listed(differences)}. If nobody " +
         "changed it with another app, don't trust it."
 }
 
@@ -213,7 +213,7 @@ internal fun wrongPasswordText(d: Dialog.WrongPassword, level: SafetyLevel?): St
     val hint = when {
         words == null -> ""
         words.isEmpty() -> " Every word is on the word list passphrases are made from, so a mistyped word could be another real " +
-            "word: compare each one."
+            "word – compare each one."
         else -> {
             val list = if (words.size == 1) "${words[0]}" else words.dropLast(1).joinToString(", ") + " and ${words.last()}"
             if (words.size == 1) {
@@ -234,10 +234,10 @@ internal fun wrongPasswordText(d: Dialog.WrongPassword, level: SafetyLevel?): St
             (if (computer) "\n\n3. Not sure? Try the password with SeedTag on a computer before you erase anything " +
                 "(README, *Recovering on a computer*)." else " If you're not sure, don't erase it.")
     } else {
-        "2. Check that this is the right tag: another tag may have another password." +
+        "2. Check that this is the right tag – another tag may have another password." +
             (if (computer) "\n\n3. Still no luck? Try SeedTag on a computer (README, *Recovering on a computer*). If " +
-                "the right password fails there too, this tag's data is damaged: restore from another backup of your seed."
-            else "\n\n3. Still no luck? Then this tag's data may be damaged: use another backup of your seed.")
+                "the right password fails there too, this tag's data is damaged – restore from another backup of your seed."
+            else "\n\n3. Still no luck? Then this tag's data may be damaged – use another backup of your seed.")
     }
 }
 
@@ -459,7 +459,7 @@ internal fun BoxScope.ScrollHints(scroll: ScrollState, bg: Color = MaterialTheme
             ) {
                 Icon(
                     ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down),
-                    "More below: scroll down",
+                    "More below – scroll down",
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(22.dp),
                 )
@@ -536,7 +536,7 @@ internal val SCREEN_GUARD: String =
     "SeedTag warns about apps that can read its screen" +
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) ", and hides windows other apps draw over it."
         else ". On this Android version it can't hide windows other apps draw over it, and notices one only when it " +
-            "covers the spot you tap: turn off screen dimmers, blue-light filters and chat bubbles first."
+            "covers the spot you tap – turn off screen dimmers, blue-light filters and chat bubbles first."
 
 internal class Fact(val label: String, val value: String, val tone: Tone? = null, val mono: Boolean = false, val technical: Boolean = false)
 
@@ -645,11 +645,11 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
         )
         Text(
             if (level == null) {
-                "No advice: this list only explains the steps, and there are no next steps after writing. "
+                "No advice – this list only explains the steps, and there are no next steps after writing. "
             } else {
                 level.summary + " Each level includes the advice of the ones before it. "
             } +
-                "The level only changes the advice: SeedTag backs up and checks tags the same way at every level and " +
+                "The level only changes the advice – SeedTag backs up and checks tags the same way at every level and " +
                 "never blocks anything. " +
                 (if (level != null && level >= SafetyLevel.Paranoid) "At this level it treats a password of words from the " +
                     "list as made with coins or dice. " else "") +
@@ -740,7 +740,7 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
                     "Only do this in private",
                     "When you type your seed phrase or show it, make sure no one – and no camera – can see the screen" +
                         (if (level.has(SafetyStep.FewerApps)) ", and turn off accessibility apps, screen dimmers, blue-light " +
-                            "filters and chat bubbles you don't need: they can see or cover SeedTag's screen." else "."),
+                            "filters and chat bubbles you don't need – they can see or cover SeedTag's screen." else "."),
                     "The words are hidden again as soon as you leave SeedTag. $SCREEN_GUARD",
                 ),
             )

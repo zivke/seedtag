@@ -563,7 +563,7 @@ data class TagFlow(
 
         /** A copy held to a tag that holds this backup already. */
         const val SAME_BACKUP =
-            "This tag already holds this backup: it's the one you wrote or verified, or a copy. Hold the other tag to the phone."
+            "This tag already holds this backup – it's the one you wrote or verified, or a copy. Hold the other tag to the phone."
 
         /** Results that only ask for more input: dropped when they arrive for a canceled or older scan. */
         val TagResult.onlyAsks: Boolean

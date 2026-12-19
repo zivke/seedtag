@@ -84,14 +84,14 @@ internal fun HomeScreen(vm: SeedTagViewModel) {
 private fun Promises(radios: Radios) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column {
-            Promise(Tone.Success, "No internet", "SeedTag can't go online at all: Android doesn't even give it access.")
+            Promise(Tone.Success, "No internet", "SeedTag can't go online at all – Android doesn't even give it access.")
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             // Board C7: any app may open for a tag's text; SeedTag reads tags only while it's open and in front.
             Promise(
                 Tone.Success,
                 "Never opens by itself",
                 "Open SeedTag first, then hold the tag to the phone. If an app opens by itself when a tag touches the " +
-                    "phone, it isn't SeedTag: never type your password into it.",
+                    "phone, it isn't SeedTag – never type your password into it.",
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Promise(
@@ -108,7 +108,7 @@ private fun Promises(radios: Radios) {
                 Promise(
                     Tone.Success,
                     "Airplane mode is on",
-                    "Good: Wi-Fi and Bluetooth are off too, so the phone has no connection SeedTag can see, and other " +
+                    "Good – Wi-Fi and Bluetooth are off too, so the phone has no connection SeedTag can see, and other " +
                         "apps can't send out what you type or see here.",
                     restart,
                 )
@@ -130,7 +130,7 @@ private fun Promises(radios: Radios) {
                         "on the phone can send anything out while you work. Turn it on before you start, and check that Wi-Fi " +
                         "and Bluetooth go off with it; NFC keeps working.",
                     "Malware can still keep what it saw and send it later, once the phone is back online. That's why you " +
-                        "close SeedTag (**✕**) and restart the phone before it goes online again: some malware doesn't " +
+                        "close SeedTag (**✕**) and restart the phone before it goes online again – some malware doesn't " +
                         "survive a restart and loses what it caught. Only a spare phone that never goes online rules this " +
                         "out completely.",
                 )
@@ -258,7 +258,7 @@ private fun TechnicalSwitch(vm: SeedTagViewModel) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(SHOW_TECHNICAL, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 Text(
-                    "For experts: the chip, the data on the tag, the encryption and every check SeedTag runs.",
+                    "For experts – the chip, the data on the tag, the encryption and every check SeedTag runs.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

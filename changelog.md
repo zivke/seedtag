@@ -148,6 +148,8 @@ All notable user-visible changes to SeedTag. The format follows
   `seedtag.py` with the `cryptography` package on the runner's Python and the newest one it has, with `-W error`.
 
 ### Changed
+- The app's explanations use a dash where they used a colon: *No – any phone can change or erase the backup*
+  instead of *No: any phone…*. Lists and labels keep their colon.
 - The warnings at the top of the screen (debugging on, another app covering SeedTag, apps that can read the
   screen, accessibility on, airplane mode off, split screen) are short: what's wrong and what to do, with the
   explanation behind **Learn more** and their links on one line. With a large font and a keyboard open, they no
