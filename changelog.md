@@ -317,6 +317,11 @@ All notable user-visible changes to SeedTag. The format follows
   a backup's password (board F15).
 - Airplane mode, Wi-Fi, Bluetooth and USB debugging are watched while SeedTag is open, so a radio that comes back on by
   itself shows at once. **Hide** hides the state you saw, not one that changed in the meantime (board F24).
+- A tag that claims to be bigger than its chip is (boards E9, F16) is now taken for the size it really has: Back up counts
+  only that room, and neither Erase nor clearing old data writes past it, onto the chip's lock and settings pages.
+- **Make tag read-only** looks at the whole memory first (boards E14, F26): anything after the backup is cleared, up to
+  the chip's lock page (two and four pages of an NTAG215 and 216 were never looked at), and a tag that holds something
+  else, or its backup stored in another way, isn't made read-only.
 - One chip check for every scan (boards F6, F17, F18, F36). A tag that moved while its chip was being read could be
   called *not possible* to protect, or, for an original NXP chip, *This isn't an original chip*, which SeedTag then
   remembered until it was closed. Now nothing is concluded from a command that got lost: SeedTag tries three times, and

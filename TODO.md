@@ -560,7 +560,7 @@ the test plan. Owner, 2026-12-21: fix them as recommended, on `develop`.
 - [ ] **F12:** register SeedTag's package name and release key with Google's developer verification, announced worldwide
   for 2027 (owner: yes, eventually). Until then, a line on the heir sheet.
 - [ ] **F14** (C16, E7): release blockers and what a test result records.
-- [ ] **F16, F26** (E9, E14): never past the data area, whatever the tag claims; read-only over clean memory only.
+- [x] **F16, F26** (E9, E14): never past the data area, whatever the tag claims; read-only over clean memory only.
 - [ ] **F19, F20, F21:** word entry: words that begin longer ones, **⌫** while retyping, the message in view.
 - [ ] **F23** (E16, E18): the split-screen refusal in the scan prompt.
 - [x] **F24** (E24): radios watched while SeedTag is open.

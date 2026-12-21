@@ -396,19 +396,47 @@ object Type2Memory {
     fun allZero(data: ByteArray, pages: IntRange): Boolean = pages.all { p -> page(data, p).all { it == 0.toByte() } }
 
     /**
-     * Whether [data] (the data area as the capability container sizes it, read from page 4) runs past the chip's
-     * end: READ wraps back to page 0 there, so [head] (pages 0-3, as read in the same session: UID, lock bytes and
-     * capability container) shows up again at a page boundary inside it. Then the container claims more memory than
-     * the chip has, and writes there fail every time (board H3): don't write after the backup at all.
+     * What making a tag read-only would freeze besides the backup [message] (board F26): [data] is everything from page 4
+     * up to the lock page, past the end the capability container gives on an NTAG215 and 216.
      */
-    fun wrapsInside(head: ByteArray, data: ByteArray): Boolean {
-        if (head.size < 16) return false
-        val h = head.copyOf(16)
-        return (0..data.size - 16 step 4).any { o -> data.copyOfRange(o, o + 16).contentEquals(h) }
+    sealed interface Frozen {
+        /** The message isn't stored as SeedTag writes it, or the layout is one SeedTag isn't sure of. */
+        data object NotAsWritten : Frozen
+        /** Only the backup, once these whole pages are zero; empty if they are already. */
+        data class Clean(val clear: List<Int>) : Frozen
+        /** Bytes right after the backup, in its own last page, that aren't zero: Android fills them with zeros. */
+        data object Leftover : Frozen
     }
 
+    fun frozen(data: ByteArray, message: ByteArray): Frozen {
+        if (Type2Tlv.ndefMessage(data)?.contentEquals(message) != true) return Frozen.NotAsWritten
+        val free = Type2Tlv.freeAfterTerminator(data) ?: return Frozen.NotAsWritten
+        val pages = freePages(data) ?: return Frozen.NotAsWritten
+        if ((free until minOf(data.size, (free + 3) / 4 * 4)).any { data[it] != 0.toByte() }) return Frozen.Leftover
+        return Frozen.Clean(pages.filter { p -> page(data, p).any { it != 0.toByte() } })
+    }
+
+    /** Memory a Type 2 chip has for data, by its page count ([wrapPage]). */
+    private val DATA_BYTES = mapOf(
+        16 to 48, // MIFARE Ultralight
+        20 to 48, // NTAG210, Ultralight EV1 MF0UL11
+        41 to 128, // NTAG212, Ultralight EV1 MF0UL21
+        42 to 144, // NTAG203
+        44 to 144, // Ultralight C (READ goes up to 2Bh)
+        45 to 144, // NTAG213
+        46 to 144, // an NTAG213 lookalike with one more page (the FM11NT021)
+        60 to 144, // Ultralight AES
+        135 to 504, // NTAG215
+        136 to 504, // a lookalike with one more page
+        231 to 888, // NTAG216
+        232 to 888, // a lookalike with one more page
+    )
+
+    /** How many bytes of data a chip of [pages] pages has room for, whatever its capability container says; null if unknown. */
+    fun dataBytes(pages: Int): Int? = DATA_BYTES[pages]
+
     /** Pages probed for the wrap, from small chips to large, each a few pages before a known chip's end. */
-    private val PROBES = intArrayOf(0x0D, 0x11, 0x27, 0x2A, 0x39, 0x84, 0xE4)
+    private val PROBES = intArrayOf(0x0D, 0x11, 0x27, 0x2A, 0x2B, 0x39, 0x84, 0x85, 0xE4, 0xE5)
 
     /**
      * The page count a blank Type 2 chip has, from where READ wraps back to page 0: [read] returns the
@@ -421,7 +449,7 @@ object Type2Memory {
         for (p in PROBES) {
             val r = read(p)
             if (r.size != 16) return null
-            for (k in 1..3) if ((0 until 4).all { r[4 * k + it] == head[it] }) return p + k
+            for (k in 1..3) if ((4 * k until 16).all { r[it] == head[it - 4 * k] }) return p + k
         }
         return null
     }

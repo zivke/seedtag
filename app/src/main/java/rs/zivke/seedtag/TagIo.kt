@@ -169,9 +169,8 @@ object TagIo {
             if (!it.isWritable) return TagResult.Failed("This tag is read-only.")
             val protected = isProtected(tag, it)
             if (protected && req.unlock == null) return TagResult.Failed(PROTECTED_BACKUP)
-            if (message.byteArrayLength > it.maxSize) {
-                return tooSmall(req.text, message.byteArrayLength, it.maxSize, estimated = false)
-            }
+            val room = roomOn(tag, it)
+            if (message.byteArrayLength > room) return tooSmall(req.text, message.byteArrayLength, room, estimated = false)
             // Overwriting without asking is only OK if every read says the tag is empty, and with the
             // user's OK only on the very tag, with the very content, that they were asked about.
             val existing = readMessage(it)
@@ -271,9 +270,10 @@ object TagIo {
             if (msg == null && !malformed && type2HoldsData(tag, it)) return Probe.NotRead
             val writable = it.isWritable
             val canMakeReadOnly = it.canMakeReadOnly()
+            val room = roomOn(tag, it)
             // Last, as it may end the chip's session (GET_VERSION): everything NDEF is read by now.
             val chip = if (writable) chipInfo(tag, it) else TagInfo(null, readOnly = true)
-            return Probe.Formatted(msg, writable, it.maxSize, canMakeReadOnly, chip, malformed)
+            return Probe.Formatted(msg, writable, room, canMakeReadOnly, chip, malformed)
         }
     }
 
@@ -367,7 +367,7 @@ object TagIo {
                 if (unlock == null) return TagResult.Failed(PROTECTED_ERASE)
                 removeProtection(tag, it, unlock, ERASE_STEPS, report)?.let { failed -> return failed }
             }
-            val filler = fillerFor(it.maxSize)
+            val filler = fillerFor(roomOn(tag, it))
             val zeros = filler.toByteArray()
             report(TagStep("Overwriting the old data", 2, ERASE_STEPS, writes = true))
             try {
@@ -584,10 +584,11 @@ object TagIo {
                 try {
                     val cc = it.read(3)
                     if ((cc[0].toInt() and 0xFF) != 0xE1) return Rest.NotPossible
-                    data = readDataArea(it, (cc[2].toInt() and 0xFF) * 8)
-                    // A capability container claiming more than the chip has: the writes past its end would fail on
-                    // every try (board H3). Not a layout to be sure of.
-                    if (Type2Memory.wrapsInside(it.read(0), data)) return Rest.NotPossible
+                    // A capability container claiming more than the chip has would put zeros on its lock and settings pages
+                    // (boards H3, F16): only a chip whose real size is known is cleared.
+                    val claimed = (cc[2].toInt() and 0xFF) * 8
+                    if (claimed > (chipDataBytes(it) ?: 0)) return Rest.NotPossible
+                    data = readDataArea(it, claimed)
                     pages = Type2Memory.freePages(data) ?: return Rest.NotPossible
                 } catch (e: TagLostException) {
                     throw e
@@ -622,6 +623,36 @@ object TagIo {
             Rest.Interrupted
         } catch (e: SecurityException) {
             Rest.Interrupted // "tag out of date": it left the field
+        }
+    }
+
+    /** On a connected [raw]: the bytes of data its chip really has room for, from where READ wraps; null if unknown. */
+    private fun chipDataBytes(raw: Type2Raw): Int? {
+        val pages = ntagState(raw)?.let { it.identity.lastPage + 1 } ?: Type2Memory.wrapPage(raw::read)
+        return pages?.let(Type2Memory::dataBytes)
+    }
+
+    /**
+     * [Ndef.getMaxSize], which Android takes from the capability container, but never more than the chip has (board F16):
+     * Android would write a message that long over the lock and settings pages. As Android says if the chip's size isn't
+     * known. [ndef] is closed for the raw reads and connected again afterwards.
+     */
+    private fun roomOn(tag: Tag, ndef: Ndef): Int {
+        val raw = Type2Raw.of(tag) ?: return ndef.maxSize
+        ndef.close()
+        return try {
+            raw.use {
+                it.connect()
+                val claimed = (it.read(3)[2].toInt() and 0xFF) * 8
+                val over = claimed - (chipDataBytes(it) ?: claimed)
+                if (over > 0) (ndef.maxSize - over).coerceAtLeast(0) else ndef.maxSize
+            }
+        } catch (e: TagLostException) {
+            throw e
+        } catch (e: IOException) {
+            ndef.maxSize
+        } finally {
+            ndef.connect()
         }
     }
 
@@ -888,6 +919,9 @@ object TagIo {
                     switchOff(r, state, unlock, LOCK_STEPS, report)?.let { failed -> return failed }
                     wrote = true
                 }
+                if (r.read(3).let { (it[0].toInt() and 0xFF) == 0xE1 && (it[3].toInt() and 0xFF) == 0 }) {
+                    onlyTheBackup(r, chip, req.expected, report) { wrote = true }?.let { return it }
+                }
                 fun read() = NtagLock(chip, r.read(0), r.read(chip.dynLockPage), state.config.reread(r.read(chip.cfgPage)))
                 val before = read()
                 if (before.complete) return TagResult.AlreadyReadOnly(checked = true)
@@ -924,6 +958,36 @@ object TagIo {
                 changedTag = true,
             )
         }
+    }
+
+    /**
+     * Before the first lock write, in the same session (board F26): nothing but the backup, stored as SeedTag writes it,
+     * between page 4 and the lock page. What lies after it is zeroed and read back; the lock would keep it for good, and on
+     * an NTAG215 or 216 no other step reaches the last pages. Null if that's all there is. Not asked of a tag already marked
+     * read-only, whose pages may be locked: only the rest of its lock is left to do. [wrote]: called before the first write.
+     */
+    private fun onlyTheBackup(r: Type2Raw, chip: NtagChip, expected: String, report: (TagStep) -> Unit, wrote: () -> Unit): TagResult? {
+        val message = messageFor(expected).toByteArray()
+        fun look() = Type2Memory.frozen(readDataArea(r, (chip.dynLockPage - Type2Memory.FIRST_DATA_PAGE) * 4), message)
+        val before = look()
+        if (before !is Type2Memory.Frozen.Clean) return TagResult.Failed(MORE_THAN_BACKUP)
+        if (before.clear.isEmpty()) return null
+        report(TagStep(CLEARING, 2, LOCK_STEPS, writes = true))
+        wrote()
+        try {
+            before.clear.forEach { r.put(it, ByteArray(4)) }
+        } catch (e: TagLostException) {
+            throw e
+        } catch (e: IOException) {
+            // Refused: the next look says what's left. A refusal ends the session.
+            r.reselect()
+        }
+        if (look() == Type2Memory.Frozen.Clean(emptyList())) return null
+        return TagResult.Failed(
+            "This tag still holds something besides the backup, and SeedTag couldn't clear it. It wasn't made read-only, which " +
+                "would keep that for good. Write the backup to a new tag instead.",
+            changedTag = true,
+        )
     }
 
     /** What each part of [NtagLock] is, in plain words. */
@@ -1312,19 +1376,6 @@ object TagIo {
     /** UIDs (not secret) of blank tags that didn't answer the size probe: they're formatted without one. */
     private val unprobeable: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    /** Memory a Type 2 chip has for data, by the page count that READ wraps around at. */
-    private val DATA_BYTES = mapOf(
-        16 to 48, // MIFARE Ultralight
-        20 to 48, // NTAG210, Ultralight EV1 MF0UL11
-        41 to 128, // NTAG212, Ultralight EV1 MF0UL21
-        42 to 144, // NTAG203
-        44 to 144, // Ultralight C (READ goes up to 2Bh)
-        45 to 144, // NTAG213
-        60 to 144, // Ultralight AES
-        135 to 504, // NTAG215
-        231 to 888, // NTAG216
-    )
-
     /**
      * NDEF bytes a blank Type 2 tag will have once formatted, or null if unknown. A blank tag has no
      * capability container to say, so the size comes from where READ wraps back to page 0, probed
@@ -1341,7 +1392,7 @@ object TagIo {
                 it.connect()
                 val pages = Type2Memory.wrapPage(it::read)
                 if (pages == null) unprobeable += uid
-                pages?.let(DATA_BYTES::get)?.minus(7)
+                pages?.let(Type2Memory::dataBytes)?.minus(7)
             }
         } catch (e: TagLostException) {
             throw e

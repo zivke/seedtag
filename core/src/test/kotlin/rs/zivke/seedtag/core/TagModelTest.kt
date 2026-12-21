@@ -86,7 +86,13 @@ class TagModelTest {
 
     @Test
     fun wrapPageGivesTheChipsSize() {
-        for (pages in listOf(16, 20, 41, 42, 44, 45, 60, 135, 231)) assertEquals("$pages pages", pages, Type2Memory.wrapPage(chip(pages)))
+        for (pages in listOf(16, 20, 41, 42, 44, 45, 46, 60, 135, 136, 231, 232)) {
+            assertEquals("$pages pages", pages, Type2Memory.wrapPage(chip(pages)))
+            assertTrue(Type2Memory.dataBytes(pages)!! <= (pages - 4) * 4)
+        }
+        assertNull(Type2Memory.dataBytes(100))
+        // The data area never reaches an NTAG21x's lock page, whatever the capability container says (board F16).
+        for (c in NtagChip.entries) assertEquals(c.dynLockPage, 4 + Type2Memory.dataBytes(c.lastPage + 1)!! / 4)
         assertNull(Type2Memory.wrapPage(chip(1000))) // no wrap where any known chip ends
         assertNull(Type2Memory.wrapPage { ByteArray(4) }) // a short read
         val probed = mutableListOf<Int>()
@@ -206,20 +212,18 @@ class TagModelTest {
         assertFalse(MifareMad.listsNdef(hex("AB010003E10000000000000000000000"), hex("00000000000000000000000000000000")))
     }
 
-    /** Board H3: a capability container claiming more than the chip has shows as pages 0-3 again in the data area. */
+    /** Board F26: what Make tag read-only finds between the backup and the lock page. */
     @Test
-    fun wrapsInsideFindsTheHeadAgain() {
-        val head = hex("04A1B2C3D4E5F60748000000E1103E00") // NTAG213's pages 0-3 with a CC claiming 496 bytes
-        val data = ByteArray(496)
-        assertFalse(Type2Memory.wrapsInside(head, data))
-        head.copyInto(data, (45 - 4) * 4) // NTAG213: READ wraps at page 45
-        assertTrue(Type2Memory.wrapsInside(head, data))
-        // Only at a page boundary, and all 16 bytes: a part of it elsewhere doesn't count.
-        val shifted = ByteArray(496).also { head.copyInto(it, 41 * 4 + 1) }
-        assertFalse(Type2Memory.wrapsInside(head, shifted))
-        val part = ByteArray(496).also { head.copyInto(it, 20 * 4, 0, 12) }
-        assertFalse(Type2Memory.wrapsInside(head, part))
-        assertFalse(Type2Memory.wrapsInside(ByteArray(4), data))
+    fun onlyTheBackupIsFrozen() {
+        val message = ByteArray(9) { 0x55 }
+        fun data(vararg extra: Pair<Int, Int>) = ByteArray(144).also { d ->
+            (bytes(0x03, message.size) + message + bytes(0xFE)).copyInto(d) // ends at 12, a page's end
+            extra.forEach { (at, v) -> d[at] = v.toByte() }
+        }
+        assertEquals(Type2Memory.Frozen.Clean(emptyList()), Type2Memory.frozen(data(), message))
+        assertEquals(Type2Memory.Frozen.Clean(listOf(7, 39)), Type2Memory.frozen(data(12 to 1, 143 to 1), message))
+        assertEquals(Type2Memory.Frozen.NotAsWritten, Type2Memory.frozen(data(5 to 1), message))
+        assertEquals(Type2Memory.Frozen.NotAsWritten, Type2Memory.frozen(ByteArray(144), message))
+        assertEquals(Type2Memory.Frozen.Leftover, Type2Memory.frozen(data(9 to 0xFE, 10 to 0, 11 to 7, 1 to 7), ByteArray(7) { 0x55 }))
     }
 }
-
