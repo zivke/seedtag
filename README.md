@@ -95,9 +95,10 @@ Both scripts take `--remote <name>` if the GitHub remote isn't `origin`.
 
 **The run page is the only link between your tag and the APK.** The APK and the SHA-256 for `--expect` come from
 the same CI run, and the commit recorded in the APK is written by that build, so no script can tell a run of your
-tag from one the container started on other code. Before downloading, compare the commit in GitHub's own run
-header (not the summary, which the build writes) with the one `release-tag.sh` printed. If there are several runs
-for the tag, or none, stop: a missing run proves nothing. For more than that, build the tag yourself in a fresh
+tag from one the container started on other code. Before downloading, check GitHub's own run header (not the summary,
+which the build writes): *Triggered via push*, and the full address of its commit, all 40 characters, compared with a
+pasted command. If there are several runs for the tag, or none, or a self-hosted runner in the settings, stop: a missing
+run proves nothing ([RELEASING.md](RELEASING.md), section 4). For more than that, build the tag yourself in a fresh
 clone on another machine and pass that hash to `--expect` instead.
 
 **After any fresh clone** of the release clone (a new machine, a deleted folder), it is on `main`, which the
@@ -293,7 +294,7 @@ SeedTag: never type the password into it. From safest down:
    This rules out a weak key, extra records on the tag and anything hidden in the blob: every byte of it is fixed
    by the seed and the password. A tag written by SeedTag 0.4.2 or earlier has a random salt and nonce (28 bytes),
    which nothing can tell apart from a hidden secret: `verify` then prints *NOT VERIFIED: salt and nonce are random*
-   and exits with 3, and only `--old-tag`, for a tag you know is that old, makes it *OK*. One written by a later
+   and exits with 3, and only `--old-tag`, for a tag you know is that old, makes it pass (*OPENS (old tag: salt and nonce can't be checked)*). One written by a later
    version must say *OK (derived)*; if it says *random*, don't trust it. A poisoned app could still hide a
    secret, such as the seed encrypted for an attacker who later reads the tag, in places this check doesn't see:
    - **The generated passphrase.** It comes from the app's random generator, and a poisoned app could make it one
@@ -416,8 +417,8 @@ or metal; it's a second way to get the seed back, one that a thief can't use wit
 
 **For your heirs:** an unlabelled piece of plastic means nothing to anyone. Print [HEIR-SHEET.md](HEIR-SHEET.md) and
 fill it in by hand: what the tag is, where the tags and the password copies are, the seed ID and tag check codes,
-the wallet and its passphrase (a "25th word", if any, which isn't on the tag), the `seedtag.py` SHA-256 and the exact
-commands. It holds no secret (never write the password or the words on it), but it says where the pieces are, so
+the wallet, where to get it and its passphrase (a "25th word", if any, which isn't on the tag), the SHA-256 of
+`seedtag.apk` and `seedtag.py` (from the release notes, pasted in before you print) and the exact commands. It holds no secret (never write the password or the words on it), but it says where the pieces are, so
 keep it where your heirs will find it and strangers won't: with your will, or with someone you trust.
 
 **What it doesn't do:** nothing here helps against someone who forces you to open the tag. SeedTag has no decoy

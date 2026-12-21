@@ -276,7 +276,13 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             title = { Text("This password doesn't open the tag") },
             text = {
                 GuardDialogWindow()
-                Text(marked(wrongPasswordText(d, vm.adviceLevel) + differsLine(d.differences)))
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(marked(wrongPasswordText(d, vm.adviceLevel) + differsLine(d.differences)))
+                    // Not secret, and what an heir compares: whether this is the right tag, read right (board F10).
+                    if (d.checkCode != null && idsShown(vm)) {
+                        Text("Tag check code: ${d.checkCode}. If it isn't the one you noted for this tag, it's another tag, or another backup.")
+                    }
+                }
             },
             confirmButton = { TextButton(onClick = { vm.dialog = null }) { Text("OK") } },
         )

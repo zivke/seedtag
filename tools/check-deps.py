@@ -132,16 +132,18 @@ def properties_problems(path=GRADLE_PROPERTIES):
     except FileNotFoundError:
         return problems
     for n, line in enumerate(lines, 1):
-        if line.lstrip().startswith(("#", "!")):
+        if not line.strip() or line.lstrip().startswith(("#", "!")):
             continue
-        key, sep, value = line.partition("=")
-        key, value = key.strip(), value.strip()
-        if not sep:
-            continue
-        if key == "org.gradle.dependency.verification" and value != "strict":
-            problems.append(f"line {n} sets dependency verification to {value!r}")
-        elif "verification" in key and key != "org.gradle.dependency.verification":
-            problems.append(f"line {n} sets {key}, which may change dependency verification")
+        # A .properties file also takes "key: value", "key value", \uXXXX and a line that goes on after a backslash
+        # (board F31). None of those is needed, so only the plain form passes, and nothing can hide in the others.
+        m = re.fullmatch(r"\s*([A-Za-z0-9._-]+)\s*=([^\\]*)", line)
+        if not m:
+            problems.append(f"line {n} isn't a plain key=value line without a backslash")
+        elif m.group(1) == "org.gradle.dependency.verification":
+            if m.group(2).strip() != "strict":
+                problems.append(f"line {n} sets dependency verification to {m.group(2).strip()!r}")
+        elif "verification" in line.lower():  # also -Dorg.gradle.dependency.verification=off in org.gradle.jvmargs
+            problems.append(f"line {n} mentions verification, and may change it")
     return problems
 
 

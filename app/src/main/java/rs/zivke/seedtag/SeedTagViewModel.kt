@@ -112,9 +112,9 @@ sealed interface Dialog {
     /**
      * The password didn't open the tag, even with spaces collapsed and lower-cased. [nonWords]: the
      * positions of words that aren't BIP39 words, if it looks like a word passphrase
-     * ([Passphrase.nonWordPositions]); [erase]: on the Erase tab.
+     * ([Passphrase.nonWordPositions]); [erase]: on the Erase tab. [checkCode]: the tag's check code.
      */
-    data class WrongPassword(val nonWords: List<Int>?, val erase: Boolean, val differences: List<String> = emptyList()) : Dialog
+    data class WrongPassword(val nonWords: List<Int>?, val erase: Boolean, val differences: List<String> = emptyList(), val checkCode: String? = null) : Dialog
     /** [detail]: the technical side, shown only with technical details on. */
     data class Info(val title: String, val message: String, val detail: String? = null) : Dialog
     data class ConfirmOverwrite(val looksLikeSeedTag: Boolean) : Question
@@ -677,7 +677,7 @@ class SeedTagViewModel : ViewModel() {
         runKdf(
             "Checking the password… (this takes a few seconds, longer if the password needs a second try)", pw,
             current = { tagCheck === check && typingOldPassword },
-            wrongPassword = Dialog.WrongPassword(Passphrase.nonWordPositions(pw), erase = false),
+            wrongPassword = Dialog.WrongPassword(Passphrase.nonWordPositions(pw), erase = false, checkCode = SeedBox.checkCodeOf(text)),
             work = {
                 val opened = SeedBox.openForgiving(SeedBox.fromBase64(text), pw, withTagSecret = true)
                 opened.entropy.fill(0)
@@ -1071,7 +1071,7 @@ class SeedTagViewModel : ViewModel() {
             "Checking the password… (this takes a few seconds, longer if the password needs a second try)", pw,
             current = { session == eraseSession },
             // A protected tag can't be erased without its password: the general advice, not "erase without checking".
-            wrongPassword = Dialog.WrongPassword(Passphrase.nonWordPositions(pw), erase = !protected),
+            wrongPassword = Dialog.WrongPassword(Passphrase.nonWordPositions(pw), erase = !protected, checkCode = SeedBox.checkCodeOf(text)),
             work = {
                 // A protected tag: its password also gives the secret that removes the protection before erasing.
                 val opened = SeedBox.openForgiving(SeedBox.fromBase64(text), pw, withTagSecret = protected)
@@ -1355,7 +1355,7 @@ class SeedTagViewModel : ViewModel() {
         val pw = readPassword.copy()
         runKdf(
             "Decrypting… (this takes a few seconds, longer if the password needs a second try)", pw,
-            wrongPassword = Dialog.WrongPassword(Passphrase.nonWordPositions(pw), erase = false, differences),
+            wrongPassword = Dialog.WrongPassword(Passphrase.nonWordPositions(pw), erase = false, differences, SeedBox.checkCodeOf(text)),
             differences = differences,
             work = {
                 // A wrong password is retried without extra spaces, then lower-cased. Verify also keeps the

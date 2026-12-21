@@ -154,6 +154,13 @@ All notable user-visible changes to SeedTag. The format follows
   `seedtag.py` with the `cryptography` package on the runner's Python and the newest one it has, with `-W error`.
 
 ### Changed
+- The [heir sheet](HEIR-SHEET.md) starts with checking both files against SHA-256s on paper, which releases now list and
+  whose files they attach (`seedtag.py` too); it says what an heir sees at each step, what to do if Android refuses the
+  app, and warns of fake wallet apps (boards F9 to F12). A password that doesn't open a tag now shows the tag check
+  code, from Careful on.
+- Releasing: the CI run is checked by its full commit address with a pasted command, *Triggered via push* and no
+  self-hosted runner; `release-tag.sh` shows changes to `CLAUDE.md`, `.claude`, `RELEASING.md` and the heir sheet in its
+  short review; `gradle.properties` may hold only plain lines (boards F2, F13, F31, F32).
 - A seed word typed out in full on the keypad is taken by itself, and the next word begins: no tap on the
   suggestion needed. The 49 words that begin a longer one (*act*, *action*) still take a tap, so the longer word can
   be typed.
@@ -305,6 +312,12 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- `seedtag.py` says *there's no file named tag.txt in this folder* instead of calling the name a damaged backup, reads
+  files that Windows' editors saved with a byte-order mark or as UTF-16, and says before a slow decryption that it can
+  take minutes and that the password doesn't show while it's typed (board F10).
+- `seedtag.py check` fails a dump with pages past the tag's end or with a page given twice, which it skipped (boards E25,
+  F30), and says that it doesn't check the chip's signature. `verify --old-tag` now says *OPENS (old tag: salt and nonce
+  can't be checked)*, not *OK* (board F29).
 - The *Ready to scan* window no longer says to hold the tag until it closes, since it stays open between the scans of
   one job: the tag stays until SeedTag says it's done, or asks you to take it away (board F3).
 - The warning that another app covers SeedTag says what to do in the part that's always visible: close that app, and

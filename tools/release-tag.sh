@@ -510,10 +510,13 @@ look="$(awk -F'\t' '$1 == "look" { f = $2; if (++n[f] <= 5) { sub(/^look\t[^\t]*
 $look"
 
 say "$(git rev-list --count "$prev_sha..$sha") commits,$(git diff --shortstat "$prev_sha" "$sha")."
-# Everything but the app's source code and docs: what builds, checks, signs and configures. Tests stay in:
-# CI runs them in the same tree before it builds the APK.
+# Everything but the app's source code and harmless docs: what builds, checks, signs and configures. Tests stay in:
+# CI runs them in the same tree before it builds the APK. Docs are left out by name (board F32): CLAUDE.md, .claude,
+# RELEASING.md and HEIR-SHEET.md steer the agent, the owner or an heir, and a new document is shown.
 focus() {
-    "$@" -- . ':(exclude)app/src/main/java' ':(exclude)core/src/main/kotlin' ':(exclude)art' ':(exclude)*.md'
+    "$@" -- . ':(exclude)app/src/main/java' ':(exclude)core/src/main/kotlin' ':(exclude)art' \
+        ':(exclude)README.md' ':(exclude)changelog.md' ':(exclude)TODO.md' ':(exclude)FORMAT.md' \
+        ':(exclude)SAFETY-LEVELS.md' ':(exclude)THIRD-PARTY.md' ':(exclude)reports'
 }
 unseen=""
 # shellcheck disable=SC2086
@@ -521,7 +524,8 @@ if ask "Show the commits?"; then page git log $DIFF --stat --format='%n%h %s%n%a
 else unseen="$unseen, the commits"; fi
 if ask "Show the changelog section for $ver?"; then page printf '%s\n' "$section"
 else unseen="$unseen, the changelog"; fi
-say "Changed since $prev, except the app's source code and docs (app/src/main/java, core/src/main/kotlin, art/, *.md):"
+say "Changed since $prev, except the app's source code and most docs (app/src/main/java, core/src/main/kotlin, art/, README, changelog,
+TODO, FORMAT, SAFETY-LEVELS, THIRD-PARTY, reports/):"
 # shellcheck disable=SC2086
 focus git diff $DIFF --stat "$prev_sha" "$sha" > "$TMP/stat" || die "git diff --stat failed."
 clean < "$TMP/stat" | sed 's/^/  /'
@@ -584,12 +588,15 @@ if ask "Check out $TAG here now, for sign-release.sh?"; then
 fi
 repo="$(printf '%s\n' "$url" | sed -nE 's#^(https://github\.com/|git@github\.com:|ssh://git@github\.com/)([^/]+/[^/]+)/?$#\2#p' | sed 's/\.git$//')"
 [ -n "$repo" ] && say "CI:  https://github.com/$repo/actions"
-say "Wait for the run of $TAG. Use it only if GitHub's own run page (not the summary text, which the
-build writes) shows the event as a push of $TAG and the commit as $(short "$sha"), that is
-  $sha
-That check is the only link between your tag and the APK: no script can make it for you. If there are
-several runs for $TAG, or none, stop: something re-ran, moved or deleted it, and a missing run proves
-nothing. Copy the SHA-256 from the run's summary and download its seedtag-unsigned.apk into $ROOT. Then:"
+say "Wait for the run of $TAG, and use it only if GitHub's own run page (not the summary text, which the
+build writes) says all of this (RELEASING.md, section 4):
+  - Triggered via push. If it was re-run, look at attempt #1.
+  - Its commit, all 40 characters: click it in the header and compare the address of the page that opens,
+    by pasting both into a [ '…' = '…' ] test, not by eye. It must be exactly
+      https://github.com/${repo:-<owner>/<repo>}/commit/$sha
+  - It's the only run for $TAG. Several, or none: stop. A missing run proves nothing.
+  - Settings, Actions, Runners lists no self-hosted runner.
+That check is the only link between your tag and the APK: no script can make it for you. Copy the SHA-256 from the run's summary and download its seedtag-unsigned.apk into $ROOT. Then:"
 say "  git checkout $TAG   # if not done above"
 if [ "$REMOTE" = origin ]; then rarg=""; else rarg=" --remote $REMOTE"; fi
 say "  tools/sign-release.sh$rarg --expect <SHA-256 from the CI run> /path/to/your-key.jks"

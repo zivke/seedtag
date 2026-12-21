@@ -243,7 +243,7 @@ class SeedBoxV1(unittest.TestCase):
         self.assertIn("--old-tag", err)
         code, err, out = verify(self.vecs[0][4], self.vecs[0][0], "--old-tag")
         self.assertEqual(0, code)
-        self.assertTrue(out.startswith("OK (old tag: random salt and nonce)"), out)
+        self.assertTrue(out.startswith("OPENS (old tag: salt and nonce can't be checked)"), out)
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(2, seedtag.main(["decrypt", "--old-tag"]))
         salt = bytes([0x5A]) * 16
@@ -969,6 +969,32 @@ class TagDump(unittest.TestCase):
             levels, _, backup = self.levels(make_dump(empty))
             self.assertNotIn("FAIL", levels)
             self.assertIsNone(backup)
+
+    def test_a_dump_put_together_by_hand(self):
+        """Board F30: a page past the end, or one given twice, isn't skipped."""
+        dump = make_dump(self.message)
+        levels, lines, _ = self.levels(dump + "Page 45: 73 65 65 64\n")
+        self.assertIn("FAIL", levels)
+        self.assertIn("1 more page than the 45", " ".join(m for _, m in lines))
+        with self.assertRaisesRegex(ValueError, "page 20 is in this dump twice"):
+            seedtag.check_dump(dump + "Page 20: 00 00 00 00\n")
+        text = make_text_dump(self.message)
+        with self.assertRaisesRegex(ValueError, "page 14 is in this dump twice"):
+            seedtag.check_dump(text + text.splitlines()[20] + "\n")
+        fields, _ = seedtag.parse_dump(dump + "Ke\x1b[2Jy: v\n")
+        self.assertIn("Ke?[2Jy", fields)
+
+    def test_the_file_with_the_text(self):
+        """Board F10: a missing file is called that, and what Windows' editors put first isn't the tag's text."""
+        for name in ("tag.txt", "copy of tag.txt.txt"):
+            with self.assertRaisesRegex(ValueError, f"no file named {name} in this folder"):
+                seedtag._read_text([name])
+        self.assertEqual(self.text[:-1] + ".", seedtag._read_text([self.text[:-1] + "."]))  # a typing error, not a file
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d) / "tag.txt"
+            for encoding in ("utf-8", "utf-8-sig", "utf-16"):
+                f.write_bytes((self.text + "\r\n").encode(encoding))
+                self.assertEqual(self.text, seedtag._read_text([str(f)]), encoding)
 
     def test_what_isnt_clean(self):
         def fails(dump, words):

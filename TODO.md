@@ -549,22 +549,23 @@ and corrected several of the fixes proposed before. Ticked when done on `develop
 the test plan. Owner, 2026-12-21: fix them as recommended, on `develop`.
 
 - [x] **F1, F27** (E1): `apk-cert` accepts only a release's layout, and checks the signatures.
-- [ ] **F2, F13** (C1, E2): the CI run checked by all 40 characters, *push* and no self-hosted runner. `sign-release.sh
-  --run-commit` is the owner's decision.
+- [x] **F2, F13** (C1, E2): the CI run checked by all 40 characters, *push* and no self-hosted runner.
+- [ ] **F2, later:** `sign-release.sh --run-commit <address>`, which refuses if it isn't HEAD. The owner's decision.
 - [x] **F3, F35** (E3, E4, E5, E10, E15): the last tap redesigned. *(device: DT-16; DT-11 may save the third tap)*
 - [x] **F4, F22, F25** (E12, E17): a copy's last tap always says how it ended; a closed question decides nothing.
 - [x] **F5** (C18, E6): erasing or writing over a protected tag, if it takes a second tap, says why. *(device: DT-12)*
 - [x] **F6, F17, F18, F36**: one chip check for every scan; a tag that wobbles is never "not original" or "not possible".
 - [x] **F7, F8, F15** (E8): the overlay and accessibility warnings, and banners on the two password screens left out.
-- [ ] **F9, F10, F11** (E19): the heir sheet, and what `seedtag.py` says without its file.
+- [x] **F9, F10, F11** (E19): the heir sheet, and what `seedtag.py` says without its file.
 - [ ] **F12:** register SeedTag's package name and release key with Google's developer verification, announced worldwide
   for 2027 (owner: yes, eventually). Until then, a line on the heir sheet.
-- [ ] **F14** (C16, E7): release blockers and what a test result records.
+- [x] **F14** (C16, E7): release blockers and what a test result records. The results already in the plan are the owner's to edit.
 - [x] **F16, F26** (E9, E14): never past the data area, whatever the tag claims; read-only over clean memory only.
 - [ ] **F19, F20, F21:** word entry: words that begin longer ones, **⌫** while retyping, the message in view.
 - [ ] **F23** (E16, E18): the split-screen refusal in the scan prompt.
 - [x] **F24** (E24): radios watched while SeedTag is open.
-- [ ] **F28–F34** (E20, E23, E25): the smaller ones.
+- [x] **F29–F32** (E20, E23, E25): `verify --old-tag`, hand-made dumps, `gradle.properties`, the release review's docs.
+- [ ] **F28, F33, F34:** the smaller ones in the app.
 - [ ] **F37** (E21, E22): docs that fell behind the code.
 - [x] **E11:** no per-tag write password (owner, 2026-12-21). Copies share one, so the app says to do it at home.
 

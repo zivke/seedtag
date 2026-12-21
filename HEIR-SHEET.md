@@ -27,7 +27,7 @@ app on any NFC Android phone, or with `seedtag.py`, a small program for any comp
 | The password, written down (copy 2) | |
 | The seed's words on paper or metal, if kept | |
 | `seedtag.py` (printed or on a USB stick) | |
-| The app, `seedtag.apk`, with `seedtag.apk.sha256` (on the same USB stick) | |
+| The app, `seedtag.apk` (on the same USB stick) | |
 
 ## 3. How to check you have the right things (none of this is secret)
 
@@ -35,11 +35,16 @@ app on any NFC Android phone, or with `seedtag.py`, a small program for any comp
 |---|---|
 | Number of words in the seed | ☐ 12 ☐ 15 ☐ 18 ☐ 21 ☐ 24 |
 | Seed ID (shown after decrypting) | ____________ |
-| Tag check code of tag 1 / tag 2 (shown after decrypting, and by *Erase a tag* without the password) | ____-____ / ____-____ |
+| Tag check code of tag 1 / tag 2 (shown after decrypting, and when a password doesn't open the tag) | ____-____ / ____-____ |
+| Written with SeedTag version (0.4.2 or earlier: an "old tag") | ____________ |
 | SHA-256 of the `seedtag.py` kept with this | ________________________________________________________________ |
+| SHA-256 of the `seedtag.apk` kept with this | ________________________________________________________________ |
 | SeedTag's release certificate (what `seedtag.py apk-cert` must show) | `29370bf9dc6a272f18b3fbac01837c262bcec4035de162dad4fc5175291ae82c` |
 
-The app shows both only from the safety level *Careful* up, or with **Show technical details** on (both on its start
+*Filling this in: the release notes on GitHub list both SHA-256s. Paste them here before you print, rather than copying
+64 letters and digits by hand, and keep the two files from that same release.*
+
+The app shows the seed ID and the tag check code only from the safety level *Careful* up, or with **Show technical details** on (both on its start
 page): turn one on before you check. If the seed ID shown after decrypting is the one above, it's the right seed. If a tag check code differs, the tag's
 text was copied with a mistake.
 
@@ -48,6 +53,7 @@ text was copied with a mistake.
 | | |
 |---|---|
 | Wallet app or device | |
+| Get the wallet only from this address | |
 | Coins or networks held | |
 | Account type or derivation path, if not the wallet's default | |
 | Wallet passphrase (a "25th word", set in the wallet, not SeedTag's password) | ☐ none ☐ yes, kept at: __________ |
@@ -58,27 +64,45 @@ Without that wallet passphrase, if there is one, the wallet opens **empty**. It 
 
 Do this somewhere private, with no cameras, ideally on a device that's offline.
 
-**With a phone:** install SeedTag from the `seedtag.apk` kept with `seedtag.py`, or from github.com/zivke/seedtag,
-never from an app store (SeedTag isn't in any) or a link someone sends you. Before installing it, on a computer:
-`python3 -I -S seedtag.py apk-cert seedtag.apk` must say *OK* and show the certificate above. Then tap **Show the
-seed phrase on a tag**, type the password, hold the tag to the back of the phone, and the words are shown.
+**First, on a computer, check the two files** from the USB stick with the computer's own tool. Open a terminal in their
+folder: `sha256sum seedtag.apk seedtag.py` (on a Mac `shasum -a 256 seedtag.apk seedtag.py`; on Windows
+`certutil -hashfile seedtag.apk SHA256`, then the same for `seedtag.py`) must print the two SHA-256s in section 3. If
+one differs, don't use that file: someone may have changed it.
+
+If you don't have the files, get them only from github.com/zivke/seedtag, never from an app store (SeedTag isn't in any)
+or a link someone sends you. Then check the app with `python3 -I -S seedtag.py apk-cert seedtag.apk`: it must say *OK*
+and show the certificate above.
+
+**With a phone:**
+
+1. Install SeedTag from `seedtag.apk`. If the phone refuses because the app's developer isn't verified, that doesn't
+   mean the file is fake: the check above decides that. Use a computer, below, or a phone that already has SeedTag.
+2. Turn on airplane mode, check that Wi-Fi and Bluetooth are off, and turn NFC on.
+3. Open SeedTag, tap **Show the seed phrase on a tag**, type the password, tap **Scan tag** and hold the tag to the
+   back of the phone. The words are shown: write them down.
+4. Tap **Close SeedTag** and restart the phone.
+
 SeedTag never opens by itself when a tag touches the phone: if an app opens by itself, it isn't SeedTag, so never
 type the password into it.
 
 **With a computer:**
 
-1. Install Python 3 (python.org). Copy `seedtag.py` from the USB stick or type it from the printout. Check it:
-   `sha256sum seedtag.py` (on Windows: `certutil -hashfile seedtag.py SHA256`) must print the SHA-256 in
-   section 3.
+1. Install Python 3 (python.org), and use the `seedtag.py` you checked above.
 2. Read the tag's text with any NFC reader app on a phone (for example NFC Tools: *Read*, then the record's text,
    a long string of letters and digits). Save it, unchanged, into a file `tag.txt` and move that to the computer.
+   Put `seedtag.py` and `tag.txt` in one folder and open the terminal in it.
 3. Check it, without showing the words: `python3 -I -S seedtag.py verify tag.txt` (on Windows `py` instead of
-   `python3`). It prints the tag check code first, then asks for the password, then prints OK and the seed ID.
+   `python3`). It prints the tag check code first, then asks for the password. Nothing appears while you
+   type it: that's normal. Press Enter, then wait: it can take five minutes and looks as if it has stopped. Then it
+   prints OK and the seed ID. If it prints NOT VERIFIED and section 3 says the tag is an old tag, that's expected: run
+   it again with `--old-tag` after `verify`, and it prints OPENS. Either way the words in step 4 are still the seed.
 4. Show the words: `python3 -I -S seedtag.py decrypt tag.txt`. When you've written them down, close the terminal
    window: until then anyone at the computer can scroll back to them.
 
-**Then:** type the words into the wallet named in section 4 (a fresh install), add the wallet passphrase if there
-is one, and move the funds to a wallet of your own. Write nothing of this into a website or a chat.
+**Then:** type the words into the wallet named in section 4 (a fresh install, from the address there). Never install a
+wallet from a search result, an advert or a link someone sends: a fake one takes everything at once. If it's a
+hardware wallet, type the words only on the device itself, never on a phone or computer. Add the wallet passphrase if
+there is one, and move the funds to a wallet of your own. Write nothing of this into a website or a chat.
 
 ## 6. Watch out
 

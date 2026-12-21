@@ -381,7 +381,7 @@ def _argon2_cffi(pw: bytes, salt: bytes) -> bytes:
 
 
 def _argon2_builtin(pw: bytes, salt: bytes) -> bytes:
-    _note("using the slow built-in Argon2id: about a minute per try")
+    _note("using the slow built-in Argon2id: it takes minutes, up to five, and looks as if it has stopped. Let it run")
     return argon2id_builtin(pw, salt, ARGON_T, ARGON_M_KIB, KEY_LEN)
 
 
@@ -1007,7 +1007,7 @@ def is_dump(text: str) -> bool:
 def _parse_nfc_tools(text: str) -> "tuple[dict, dict]":
     """NFC Tools' text export. A page whose label isn't DATA, or whose bytes aren't 4 bytes of hex, counts
     as not read: nothing here guesses what it held."""
-    pages, last = {}, -1
+    pages, seen, last = {}, set(), -1
     for line in text.splitlines():
         if not line.strip():
             continue
@@ -1015,6 +1015,9 @@ def _parse_nfc_tools(text: str) -> "tuple[dict, dict]":
         if not m:
             raise ValueError(f"this line isn't one of NFC Tools' memory lines: {line.strip()!r}")
         n = int(m.group(2), 16)
+        if n in seen:  # the second would hide the first (board F30)
+            raise ValueError(f"page {n:02X} is in this dump twice: it isn't as NFC Tools saved it.")
+        seen.add(n)
         last = max(last, n)
         try:
             page = bytes.fromhex(m.group(1).replace(":", " "))
@@ -1023,6 +1026,10 @@ def _parse_nfc_tools(text: str) -> "tuple[dict, dict]":
         if len(page) == 4 and m.group(3).strip() == "DATA":
             pages[n] = page
     return {"Pages total": str(last + 1), "Format": "NFC Tools text"}, pages
+
+
+def _printable(s: str) -> str:
+    return "".join(c if c.isprintable() else "?" for c in s)
 
 
 def parse_dump(text: str) -> "tuple[dict, dict]":
@@ -1043,10 +1050,12 @@ def parse_dump(text: str) -> "tuple[dict, dict]":
                 raise ValueError(f"{key} isn't 4 bytes of hex: {value!r}")
             if len(page) != 4:
                 raise ValueError(f"{key} isn't 4 bytes of hex: {value!r}")
+            if int(key[5:]) in pages:  # the second would hide the first (board F30)
+                raise ValueError(f"page {int(key[5:])} is in this dump twice: it isn't as the tag was read.")
             pages[int(key[5:])] = page
         else:
             # Printed in messages: no control characters from a crafted file reach the terminal (board RT-9).
-            fields[key] = "".join(c if c.isprintable() else "?" for c in value)
+            fields[_printable(key)] = _printable(value)
     if fields.get("Filetype") != "Flipper NFC device" or not pages:
         raise ValueError("this isn't a memory dump: a Flipper .nfc file (NFC Tools and the Flipper Zero export "
                          "one), or the text NFC Tools saves from Read memory.")
@@ -1116,6 +1125,10 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
         fail(f"{len(missing)} of {total} pages weren't read (from page {missing[0]}). A page that won't read can "
              "be behind a password: hold the tag still and dump it again.")
         return out, None
+    past = [n for n in pages if n >= total]
+    if past:
+        fail(f"The dump has {len(past)} more page{'s' if past[1:] else ''} than the {total} it says the tag has (page {min(past)}"
+             f"{' on' if past[1:] else ''}): it isn't as the tag was read, or the chip is an unknown one.")
     ok(f"{chip}{' lookalike' if lookalike else ''}: all {total} pages read.")
     if fields.get("Format") == "NFC Tools text" and not lookalike:
         note(f"This dump holds only the pages, not the chip's version, signature or counters: it can't show "
@@ -1125,6 +1138,8 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
     if got_version and got_version != version and not version_lookalike:
         fail(f"The chip's version ({fields['Mifare version']}) isn't an {chip}'s: an unknown chip, whose "
              "memory can hold more than the pages shown.")
+    if fields.get("Signature"):
+        note("The chip's signature is in the dump, but this program doesn't check it.")
 
     p0, p1, p2, p3 = (pages[n] for n in range(4))
     if lookalike:
@@ -1332,12 +1347,19 @@ def _read_text(argv) -> str:
     """The tag's text from the command line or typed in, or from a file named either way. A file's
     last line break is dropped: editors add one."""
     s = argv[0] if argv else input("Tag text (Base64), or a file that holds it: ")
-    if s.strip() and os.path.isfile(s.strip()):
-        with open(s.strip(), encoding="utf-8", errors="replace", newline="") as fh:
-            s = fh.read()
+    name = s.strip()
+    if name and os.path.isfile(name):
+        with open(name, "rb") as fh:
+            raw = fh.read()
+        # Windows' editors may save "Unicode" (UTF-16), or put a byte-order mark before UTF-8: not the tag's text.
+        utf16 = raw[:2] in (b"\xff\xfe", b"\xfe\xff")
+        s = raw.decode("utf-16" if utf16 else "utf-8-sig", errors="replace")
         if is_dump(s):
             return dump_text(s)  # a memory dump: the backup's text, as the tag holds it
         s = s[:-2] if s.endswith("\r\n") else s[:-1] if s.endswith("\n") else s
+    elif len(name) <= 60 and "." in name and name.isprintable():  # a file's name: Base64 has no "."
+        raise ValueError(f"there's no file named {name} in this folder ({ascii(os.getcwd())[1:-1]}). Put it there, or open the "
+                         "terminal in the folder it's in. (Windows may hide the end of a name: tag.txt can really be tag.txt.txt.)")
     return s
 
 
@@ -1625,7 +1647,7 @@ def main(argv):
                 print(f"tag check code: {check_code(blob)} (SeedTag shows the same for this tag; if it doesn't match, "
                       "the text has a typo and no password will open it)", file=sys.stderr)
             check_format(blob)  # a newer or unknown format: said before the password is typed for nothing
-            password = getpass.getpass("Password: ")
+            password = getpass.getpass("Password (nothing appears while you type): ")
             if cmd in ("tag-key", "verify"):
                 entropy, fix, key = _open_forgiving_key(blob, password)
             else:
@@ -1666,7 +1688,7 @@ def main(argv):
                 if how == "derived":
                     print(f"OK (derived)  {words} words  seed ID: {fingerprint(entropy)}")
                 elif old_tag:
-                    print(f"OK (old tag: random salt and nonce)  {words} words  seed ID: {fingerprint(entropy)}")
+                    print(f"OPENS (old tag: salt and nonce can't be checked)  {words} words  seed ID: {fingerprint(entropy)}")
                 else:
                     print(f"NOT VERIFIED: salt and nonce are random  {words} words  seed ID: {fingerprint(entropy)}")
                 print("(SeedTag's own seed ID, not the fingerprint a wallet shows)", file=sys.stderr)
