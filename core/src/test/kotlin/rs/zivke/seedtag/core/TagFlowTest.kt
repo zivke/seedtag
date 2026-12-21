@@ -102,7 +102,7 @@ class TagFlowTest {
     fun writeThenTheLastTapChecksAndProtects() {
         val armed = TagFlow().scanToCheck().tap(TagResult.Checked(usable)).flow.write(sealed, guard)
         assertEquals(TagRequest.Write(text, guard = guard), armed.flow.pending!!.request)
-        assertEquals(Stage(listOf("Write", "Check"), 0), armed.flow.prompt!!.stage)
+        assertEquals(Stage(listOf("Write", "Protect", "Test"), 0), armed.flow.prompt!!.stage)
         val written = armed.tap(TagResult.Written(text, Rest.Cleared))
         assertEquals(listOf(Haptic.Detected, Haptic.Tick), written.buzzes)
         assertTrue(TagEffect.BackupWritten in written.effects)
@@ -115,8 +115,8 @@ class TagFlowTest {
             assertEquals(usable, tagCheck)
             assertNull(backupGuarded) // not checked yet
             assertEquals(Purpose.BackupCheck, pending!!.purpose)
-            assertEquals("Written. Take the tag away, then hold it to the phone once more to check it", prompt!!.title)
-            assertEquals(Stage(listOf("Write", "Check"), 1), prompt!!.stage)
+            assertEquals("Written. Take the tag away, then hold it to the phone again. SeedTag checks the backup and protects it.", prompt!!.title)
+            assertEquals(Stage(listOf("Write", "Protect", "Test"), 1), prompt!!.stage)
         }
         assertEquals(text, written.finish.expected)
         assertSame(guard, written.finish.guard)
@@ -357,7 +357,7 @@ class TagFlowTest {
         assertEquals(original, (done.clearRest().flow.pending!!.request as TagRequest.ClearRest).uid)
         assertEquals(original, (done.lock().flow.pending!!.request as TagRequest.Lock).uid)
         assertEquals(original, done.protect(secret).protect.uid)
-        assertEquals(original, done.protect(secret).tap(TagResult.ProtectStored).protect.uid) // every stage
+        assertEquals(original, done.protect(secret).tap(TagResult.ProtectSwitchedOn).protect.uid) // every tap
         assertEquals(original, done.testProtection(secret).protect.uid)
         assertEquals(original, (done.unprotect(secret).flow.pending!!.request as TagRequest.Unprotect).uid)
         // A copy's last scan takes the copy only, not the original with the same text; Done stays on the original.
@@ -390,66 +390,155 @@ class TagFlowTest {
     }
 
     @Test
-    fun testProtectionProvesThePasswordInTwoScans() {
+    fun testProtectionProvesThePassword() {
         assertNull(TagFlow().testProtection(secret).flow.pending)
         val armed = TagFlow().opened(text).flow.testProtection(secret)
-        assertEquals(ProtectStage.Store, armed.protect.stage) // on a protected tag: PWD_AUTH, settings put right
-        assertEquals(1, armed.flow.prompt!!.stage!!.current)
-        val on = armed.tap(TagResult.ProtectSwitchedOn)
-        assertEquals(ProtectStage.Confirm, on.protect.stage)
-        assertTrue(TagEffect.ProtectionChanged(text, Protection.Write, proven = true) in on.tap(TagResult.Protected).effects)
+        assertEquals(Stage(listOf("Protect", "Test"), 1), armed.flow.prompt!!.stage)
+        val done = armed.tap(TagResult.ProtectChecked(Guarded.Protected))
+        assertTrue(TagEffect.ProtectionChanged(text, Protection.Write, proven = true) in done.effects)
+        // Put right first (a switch-on cut short): one more scan tests it.
+        assertEquals(Purpose.Protect, armed.tap(TagResult.ProtectSwitchedOn).flow.pending!!.purpose)
         // Someone else's password: a plain failure, nothing proven.
         assertTrue(armed.tap(TagResult.Failed("another password")).effects.none { it is TagEffect.ProtectionChanged })
     }
 
-    @Test
-    fun aWriteThatWentThroughIsCheckedOnceMoreAfterTheTagLeft() {
-        // A lookalike applied the new protection only after it restarted: the check's first write went through.
-        // TagIo then asks for one more tap with the rechecking request; only a second write means NotEnforced.
-        val on = TagFlow().opened(text).flow.protect(secret).tap(TagResult.ProtectStored).tap(TagResult.ProtectSwitchedOn)
-        assertFalse(on.protect.recheck)
-        val again = on.tap(TagResult.Failed("One more check", changedTag = true, retry = on.protect.rechecking()))
-        assertEquals(ProtectStage.Confirm, again.protect.stage)
-        assertTrue(again.protect.recheck)
-        assertSame(secret, again.protect.secret)
-        assertEquals(on.protect.uid, again.protect.uid)
-        assertEquals(2, again.flow.prompt!!.stage!!.current)
-        assertEquals("One more check", again.flow.prompt!!.error)
-        assertEquals(listOf(TagNotice.Protected), again.tap(TagResult.Protected).notices)
+    private fun written(uid: String? = "04a1") = TagFlow().write(sealed, guard).tap(TagResult.Written(text, Rest.Cleared, uid))
 
-        // Back up's last tap: the same Finish again, rechecking, bound to the same tag.
-        val written = TagFlow().scanToCheck().tap(TagResult.Checked(usable)).flow.write(sealed, guard)
-            .tap(TagResult.Written(text, Rest.Cleared, "04a1b2c3d4e5f6"))
-        val retry = written.finish.rechecking()
-        val once = written.tap(TagResult.Failed("One more check", changedTag = true, retry = retry))
-        assertSame(retry, once.finish)
-        assertTrue(once.finish.recheck)
-        assertSame(guard, once.finish.guard)
-        assertEquals("04a1b2c3d4e5f6", once.finish.uid)
-        assertTrue(once.finish.accepting().recheck)
-        assertEquals(Guarded.Protected, once.tap(TagResult.BackupChecked(Guarded.Protected, Rest.Cleared)).flow.backupGuarded)
+    @Test
+    fun theLastTapsSwitchOnThenTest() {
+        val on = written().tap(TagResult.BackupSwitchedOn(Rest.Cleared))
+        assertEquals(listOf(Haptic.Detected, Haptic.Tick), on.buzzes)
+        assertNull(on.flow.prompt!!.error)
+        assertEquals(Stage(listOf("Write", "Protect", "Test"), 2), on.flow.prompt!!.stage)
+        assertTrue(on.flow.prompt!!.title.startsWith("The backup is on the tag and checked. One last scan"))
+        assertEquals(Guarded.Untested, on.flow.backupGuarded)
+        assertEquals("04a1", on.finish.uid)
+        assertSame(guard, on.finish.guard)
+        assertEquals(0, on.finish.misses)
+        // Not taken far enough away, twice: no error, counted.
+        val once = on.tap(TagResult.ProbeTaken)
+        val twice = once.tap(TagResult.ProbeTaken)
+        assertEquals(1, once.finish.misses)
+        assertEquals(2, twice.finish.misses)
+        assertNull(twice.flow.prompt!!.error)
+        assertEquals(Haptic.Tick, twice.buzzes.last())
+        assertTrue(twice.flow.prompt!!.title.startsWith("The test has to run once more"))
+        // Another tag, or this one pulled away, in between: an error, and the count stays.
+        val other = once.tap(TagResult.Failed("another tag"))
+        assertEquals(1, other.finish.misses)
+        assertEquals("another tag", other.flow.prompt!!.error)
+        // The settings had to be written again: what was tested before no longer counts.
+        assertEquals(0, twice.tap(TagResult.BackupSwitchedOn(Rest.Cleared)).finish.misses)
+        for (g in listOf(Guarded.Protected, Guarded.NotEnforced, Guarded.NotEnforcedOn, Guarded.Partly, Guarded.Untested)) {
+            val end = twice.tap(TagResult.BackupChecked(g, Rest.Cleared))
+            assertEquals(g, end.flow.backupGuarded)
+            assertNull(end.flow.pending)
+        }
+        // Without protection there are two stages, and nothing is said about protecting.
+        val plain = TagFlow().write(sealed).tap(TagResult.Written(text, Rest.Cleared))
+        assertEquals(Stage(listOf("Write", "Check"), 1), plain.flow.prompt!!.stage)
+        assertFalse("protect" in plain.flow.prompt!!.title)
     }
 
     @Test
-    fun protectTakesThreeTapsInNewSessions() {
+    fun endedBeforeTheTestTheBackupIsProtectedButUntested() {
+        val on = written().tap(TagResult.BackupSwitchedOn(Rest.Cleared))
+        for (end in listOf(on.flow.cancel(), on.flow.wiped(), on.flow.cancel().flow.forgetGuard())) {
+            assertEquals(Guarded.Untested, end.flow.backupGuarded)
+            assertNull(end.flow.pending)
+            assertTrue(end.notices.isEmpty()) // Done shows it
+            assertEquals("04a1", end.flow.checkBackup().finish.uid)
+        }
+        // Wiped while the tap was busy: its result still counts, and arms nothing.
+        for (r in listOf(TagResult.BackupSwitchedOn(Rest.Cleared), TagResult.ProbeTaken)) {
+            val (p, busy) = written().claim()
+            val late = busy.wiped().flow.handle(p, r)
+            assertEquals(Guarded.Untested, late.flow.backupGuarded)
+            assertNull(late.flow.pending)
+        }
+        // Started over meanwhile, or the same text on another tag: Done isn't about this one.
+        val (p, busy) = written().claim()
+        assertNull(busy.startOver().flow.handle(p, TagResult.BackupSwitchedOn(Rest.Cleared)).flow.backupGuarded)
+    }
+
+    /** Board F4: whatever ends a copy's scans, one notice says how the copy was left. */
+    @Test
+    fun aCopyAlwaysSaysHowItWasLeft() {
+        val done = written().tap(TagResult.BackupChecked(Guarded.Protected, Rest.Cleared)).flow
+        val copy = done.copyTo(sealed, guard).tap(TagResult.Written(text, Rest.Interrupted, "04b2"))
+        fun left(g: Guarded?, r: Rest = Rest.Interrupted) = listOf(TagNotice.CopyWritten(text, r, g, "04b2"))
+        assertEquals(left(null), copy.flow.cancel().notices)
+        assertEquals(left(null), copy.flow.wiped().notices)
+        assertTrue(copy.flow.cancel().flow.wiped().notices.isEmpty()) // once
+        val on = copy.tap(TagResult.BackupSwitchedOn(Rest.Cleared))
+        assertEquals(left(Guarded.Untested, Rest.Cleared), on.flow.cancel().notices)
+        assertEquals(left(Guarded.Untested, Rest.Cleared), on.flow.wiped().notices)
+        assertEquals(Guarded.Protected, on.flow.backupGuarded) // Done is about the first tag
+        assertEquals(left(Guarded.Protected, Rest.Cleared), on.tap(TagResult.BackupChecked(Guarded.Protected, Rest.Cleared)).notices)
+        // The question about its chip, closed or wiped.
+        val asked = copy.tap(TagResult.OtherMaker(NtagChip.Ntag215))
+        assertEquals(left(null), asked.flow.leaveUnanswered().notices)
+        assertEquals(left(null), asked.flow.wiped().notices)
+        assertTrue(asked.flow.leaveUnanswered().flow.wiped().notices.isEmpty())
+        // Canceled or wiped while a tap was busy: said once, with what that tap did.
+        val (p, busy) = copy.claim()
+        for (end in listOf(busy.cancel(), busy.wiped())) {
+            assertTrue(end.notices.isEmpty())
+            for (r in listOf(TagResult.Failed("moved away"), TagResult.Failed("half done", changedTag = true), TagResult.OtherMaker(NtagChip.Ntag215))) {
+                assertEquals(r.toString(), left(null), end.flow.handle(p, r).notices)
+            }
+            assertEquals(left(Guarded.Untested, Rest.Cleared), end.flow.handle(p, TagResult.BackupSwitchedOn(Rest.Cleared)).notices)
+            assertEquals(left(Guarded.Untested), end.flow.handle(p, TagResult.ProbeTaken).notices)
+            assertEquals(left(Guarded.Protected, Rest.Cleared), end.flow.handle(p, TagResult.BackupChecked(Guarded.Protected, Rest.Cleared)).notices)
+        }
+        // A tap that failed on time stays armed, and Cancel after it says it.
+        assertEquals(left(null), copy.tap(TagResult.Failed("moved away")).flow.cancel().notices)
+        // Its old data is cleared on the copy only (board F25).
+        assertEquals(TagRequest.ClearRest(text, "04b2"), done.clearCopyRest(text, "04b2").flow.pending!!.request)
+    }
+
+    /** Board F22: closing *This isn't an original chip* is no answer, for that tag or the next. */
+    @Test
+    fun aClosedQuestionDecidesNothing() {
+        val asked = written().tap(TagResult.OtherMaker(NtagChip.Ntag215))
+        val closed = asked.flow.leaveUnanswered()
+        assertNull(closed.flow.finishing)
+        assertNull(closed.flow.backupGuarded)
+        assertTrue(closed.effects.isEmpty())
+        // Asked again on the next last tap, which carries no answer.
+        assertFalse(closed.flow.checkBackup().finish.guard!!.otherMaker)
+        // At the first scan: no answer either, so the last tap asks.
+        val first = TagFlow().scanToCheck().tap(TagResult.Checked(usable.copy(chip = notNxp))).flow.leaveUnanswered().flow
+        assertNull(first.otherMakerAnswer)
+        // Another tag's question and its answer are about that tag.
+        val next = asked.flow.scanToCheck().tap(TagResult.Checked(usable.copy(chip = notNxp))).flow.protectAnyway()
+        assertNull(next.flow.pending)
+        assertEquals(true, next.flow.otherMakerAnswer)
+    }
+
+    @Test
+    fun protectTakesTwoTaps() {
         assertNull(TagFlow().protect(secret).flow.pending) // nothing verified: no tag to protect
         val armed = TagFlow().opened(text).flow.protect(secret)
         assertEquals(Purpose.Protect, armed.flow.pending!!.purpose)
-        assertEquals(ProtectStage.Store, armed.protect.stage)
-        assertEquals(Stage(listOf("Store", "Switch on", "Check"), 0), armed.flow.prompt!!.stage)
+        assertEquals(Stage(listOf("Protect", "Test"), 0), armed.flow.prompt!!.stage)
         assertEquals(text, armed.protect.expected)
         assertSame(secret, armed.protect.secret) // the view model's array, which it zeroes
-        val stored = armed.tap(TagResult.ProtectStored)
-        assertEquals(ProtectStage.SwitchOn, stored.protect.stage)
-        assertEquals(1, stored.flow.prompt!!.stage!!.current)
-        assertEquals(Haptic.Tick, stored.buzzes.last())
-        val on = stored.tap(TagResult.ProtectSwitchedOn)
-        assertEquals(ProtectStage.Confirm, on.protect.stage)
-        assertEquals(2, on.flow.prompt!!.stage!!.current)
-        // A failed tap keeps the step it's at.
-        assertEquals(2, on.tap(TagResult.Failed("moved")).flow.prompt!!.stage!!.current)
-        val done = on.tap(TagResult.Protected)
-        assertEquals(listOf(TagNotice.Protected), done.notices)
+        val on = armed.tap(TagResult.ProtectSwitchedOn)
+        assertEquals(1, on.flow.prompt!!.stage!!.current)
+        assertEquals(Haptic.Tick, on.buzzes.last())
+        assertSame(secret, on.protect.secret)
+        // On from here, also if the test never comes.
+        assertTrue(TagEffect.ProtectionChanged(text, Protection.Write) in on.effects)
+        // Not far enough away: counted, no error; a failed tap keeps its place and the count.
+        val again = on.tap(TagResult.ProbeTaken)
+        assertEquals(1, again.protect.misses)
+        assertNull(again.flow.prompt!!.error)
+        val moved = again.tap(TagResult.Failed("moved"))
+        assertEquals(1, moved.flow.prompt!!.stage!!.current)
+        assertEquals(1, moved.protect.misses)
+        val done = moved.tap(TagResult.ProtectChecked(Guarded.Protected))
+        assertEquals(listOf(TagNotice.ProtectChecked(Guarded.Protected)), done.notices)
         assertTrue(TagEffect.ProtectionChanged(text, Protection.Write, proven = true) in done.effects)
         assertEquals(Haptic.Success, done.buzzes.last())
         assertNull(done.flow.pending)
@@ -465,43 +554,34 @@ class TagFlowTest {
         // "Protect anyway": the same request, with the user's OK.
         val anyway = asked.flow.protect(secret, otherMaker = true)
         assertTrue(anyway.protect.otherMaker)
-        assertTrue(anyway.tap(TagResult.ProtectStored).protect.otherMaker) // carried to the next steps
-    }
-
-    @Test
-    fun aFailedStepCanGoBackAStep() {
-        val on = TagFlow().opened(text).flow.protect(secret).tap(TagResult.ProtectStored)
-        val switchOn = on.protect
-        // The chip refused the password stored on the first tap: store it again.
-        val back = on.tap(TagResult.Failed("refused", retry = switchOn.next(ProtectStage.Store)))
-        assertEquals(ProtectStage.Store, back.protect.stage)
-        assertEquals("refused", back.flow.prompt!!.error)
-        // Without a retry request, the same step stays armed.
-        assertEquals(ProtectStage.SwitchOn, on.tap(TagResult.Failed("moved")).protect.stage)
+        assertTrue(anyway.tap(TagResult.ProtectSwitchedOn).protect.otherMaker) // carried to the test
+        assertTrue(anyway.tap(TagResult.ProbeTaken).protect.otherMaker)
     }
 
     @Test
     fun aCanceledProtect() {
+        // Switched on but not tested: say so, and don't arm the test behind the user's back.
         val armed = TagFlow().opened(text).flow.protect(secret)
-        // Only stored: protection is still off, nothing to say.
-        val (p1, busy1) = armed.claim()
-        assertTrue(busy1.cancel().flow.handle(p1, TagResult.ProtectStored).effects.isEmpty())
-        // Switched on but not checked: say so, and don't arm step 3 behind the user's back.
-        val stored = armed.tap(TagResult.ProtectStored)
-        val (p2, busy2) = stored.claim()
-        val late = busy2.cancel().flow.handle(p2, TagResult.ProtectSwitchedOn)
-        assertEquals(listOf(TagNotice.ProtectUnchecked), late.notices)
-        assertNull(late.flow.pending)
+        for (r in listOf(TagResult.ProtectSwitchedOn, TagResult.ProbeTaken)) {
+            val (p, busy) = armed.claim()
+            val late = busy.cancel().flow.handle(p, r)
+            assertEquals(listOf(TagNotice.ProtectUnchecked), late.notices)
+            assertNull(late.flow.pending)
+        }
     }
 
     @Test
     fun aChipThatDoesntEnforceIt() {
-        val on = TagFlow().opened(text).flow.protect(secret).tap(TagResult.ProtectStored).tap(TagResult.ProtectSwitchedOn)
-        val off = on.tap(TagResult.NotEnforced(switchedOff = true))
-        assertEquals(listOf(TagNotice.NotEnforced(true)), off.notices)
-        assertTrue(TagEffect.ProtectionChanged(text, Protection.Off) in off.effects)
-        assertEquals(Haptic.Failure, off.buzzes.last())
-        assertTrue(TagEffect.ProtectionChanged(text, Protection.Write) in on.tap(TagResult.NotEnforced(false)).effects)
+        val on = TagFlow().opened(text).flow.protect(secret).tap(TagResult.ProtectSwitchedOn)
+        for (g in listOf(Guarded.NotEnforced, Guarded.NotPossible)) {
+            val off = on.tap(TagResult.ProtectChecked(g))
+            assertEquals(listOf(TagNotice.ProtectChecked(g)), off.notices)
+            assertTrue(TagEffect.ProtectionChanged(text, Protection.Off) in off.effects)
+            assertEquals(Haptic.Failure, off.buzzes.last())
+        }
+        for (g in listOf(Guarded.NotEnforcedOn, Guarded.Partly, Guarded.Untested)) {
+            assertTrue(TagEffect.ProtectionChanged(text, Protection.Write) in on.tap(TagResult.ProtectChecked(g)).effects)
+        }
     }
 
     @Test
@@ -554,7 +634,7 @@ class TagFlowTest {
         val erased = erasing.tap(TagResult.Erased(Rest.Cleared))
         assertEquals(
             listOf(
-                TagEffect.Buzz(Haptic.Success), TagEffect.EraseDone, TagEffect.Emptied(text, wasBackup = false),
+                TagEffect.Buzz(Haptic.Success), TagEffect.EraseDone, TagEffect.Emptied(text, wasBackup = false, wasOpened = true),
                 TagEffect.Notify(TagNotice.Erased(Rest.Cleared)),
             ),
             erased.effects.drop(1),
@@ -674,7 +754,7 @@ class TagFlowTest {
         // (d) Back up's Done, Lock and Verify mustn't go on describing a tag that's now empty.
         val done = TagFlow().scanToCheck().tap(TagResult.Checked(usable)).flow.write(sealed).tap(TagResult.Written(text, Rest.Cleared)).flow
         val erased = done.scanToErase().tap(TagResult.Inspected(check)).flow.erase().tap(TagResult.Erased(Rest.Cleared))
-        assertTrue(TagEffect.Emptied(text, wasBackup = true) in erased.effects)
+        assertTrue(TagEffect.Emptied(text, wasBackup = true, wasOpened = true) in erased.effects)
         with(erased.flow) {
             assertNull(writtenText)
             assertNull(backupFingerprint)
@@ -682,10 +762,20 @@ class TagFlowTest {
             assertNull(lockTarget)
             assertNull(tagCheck)
         }
+        // A copy erased (the same text on another tag): Done, Lock and Verify are about the original (board F25).
+        val original = written("04a1b2c3d4e5f6").tap(TagResult.BackupChecked(Guarded.Protected, Rest.Cleared)).flow
+        fun eraseTagWith(uid: ByteArray) = original.scanToErase()
+            .tap(TagResult.Inspected(check.copy(target = OverwriteTarget(uid, byteArrayOf(1))))).flow.erase().tap(TagResult.Erased(Rest.Cleared))
+        val copyErased = eraseTagWith(byteArrayOf(4, 9, 9, 9, 9, 9, 9))
+        assertTrue(TagEffect.Emptied(text, wasBackup = false, wasOpened = false) in copyErased.effects)
+        assertEquals(text, copyErased.flow.writtenText)
+        assertEquals(text, copyErased.flow.lockTarget)
+        val itself = eraseTagWith(byteArrayOf(4, 0xA1.toByte(), 0xB2.toByte(), 0xC3.toByte(), 0xD4.toByte(), 0xE5.toByte(), 0xF6.toByte()))
+        assertTrue(TagEffect.Emptied(text, wasBackup = true, wasOpened = true) in itself.effects)
         // Another tag's erase leaves the backup alone (and says which text went, for Verify).
         val otherText = "https://example.com"
         val other = done.scanToErase().tap(TagResult.Inspected(check.copy(text = otherText))).flow.erase().tap(TagResult.Erased(Rest.Cleared))
-        assertTrue(TagEffect.Emptied(otherText, wasBackup = false) in other.effects)
+        assertTrue(TagEffect.Emptied(otherText, wasBackup = false, wasOpened = false) in other.effects)
         assertEquals("297a46bd", other.flow.backupFingerprint)
         assertEquals(text, other.flow.lockTarget)
     }

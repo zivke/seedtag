@@ -50,7 +50,7 @@ other apps with accessibility access) show at every level: a level never hides t
 | A second tag (**Write a copy to another tag**) | | ✓ | ✓ | ✓ |
 | Three tags, in three places | | | | ✓ |
 | **Checking** | | | | |
-| Checked right after writing (SeedTag asks for one more tap; the password was typed from your written copy) | ✓ | ✓ | ✓ | ✓ |
+| Checked right after writing (SeedTag asks for the tag again; the password was typed from your written copy) | ✓ | ✓ | ✓ | ✓ |
 | Show the words once and compare them with your written seed | | ✓ | ✓ | ✓ |
 | The tag check code on the tag's label; it and the seed ID on the heir sheet | | ✓ | ✓ | ✓ |
 | `seedtag.py verify` on an offline computer | | | ✓ | ✓ |
@@ -73,7 +73,7 @@ other apps with accessibility access) show at every level: a level never hides t
 - [ ] An NTAG213 or NTAG215 tag.
 - [ ] The password typed again from your written copy when SeedTag asks (*Repeat password*), so what you wrote
       down is checked too.
-- [ ] The tag checked and protected against changes: SeedTag does both after writing the backup, with one more tap.
+- [ ] The tag checked and protected against changes: SeedTag does both after writing the backup, with two more taps.
       Nothing else to check by hand.
 - [ ] A copy of the seed itself on metal or paper, kept somewhere other than the tag.
 

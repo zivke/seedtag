@@ -16,13 +16,15 @@ sealed interface TagRequest {
         val text: String, val overwrite: OverwriteTarget? = null, val guard: Guard? = null, val unlock: ByteArray? = null,
     ) : TagRequest
     /**
-     * Back up's (and a copy's) last tap: read the tag afresh and check it holds exactly [expected], then, with [guard],
-     * protect it against changes and check that it refuses writes ([TagResult.BackupChecked]).
+     * Back up's (and a copy's) last taps: read the tag afresh and check it holds exactly [expected], then, with [guard],
+     * protect it against changes, one [Protector] tap each: switch it on ([TagResult.BackupSwitchedOn]), then test it
+     * ([TagResult.BackupChecked]). [misses]: earlier tests the tag may not have been away for ([TagResult.ProbeTaken]).
      */
-    class Finish(val expected: String, val guard: Guard?, val uid: String? = null, val recheck: Boolean = false) : TagRequest {
-        fun accepting() = Finish(expected, guard?.copy(otherMaker = true), uid, recheck)
-        /** The same last tap again, its check of the protection a second try ([TagRequest.Protect.recheck]). */
-        fun rechecking() = Finish(expected, guard, uid, recheck = true)
+    class Finish(val expected: String, val guard: Guard?, val uid: String? = null, val misses: Int = 0) : TagRequest {
+        fun accepting() = Finish(expected, guard?.copy(otherMaker = true), uid, misses)
+        /** After a tap that wrote the settings: their test starts afresh. */
+        fun switchedOn() = Finish(expected, guard, uid)
+        fun missed() = Finish(expected, guard, uid, misses + 1)
     }
     /** Read the tag's text; with [withInfo], also its chip and write protection ([TagInfo]), for Verify. */
     data class Read(val withInfo: Boolean = false) : TagRequest
@@ -50,21 +52,16 @@ sealed interface TagRequest {
      */
     class Prepare(val uid: ByteArray) : TagRequest
     /**
-     * Give the tag its write password ([TagKey]), only if it holds exactly [expected], one [stage] per tap.
-     * [secret] is the view model's array (it zeroes it); tag I/O copies it for each use. [otherMaker]:
-     * the user was warned that the chip isn't NXP's and went on; without it, such a chip only gets
-     * [TagResult.OtherMaker] back. [recheck]: the check's second try. A chip may apply a new protection only once it
-     * restarts, which it does when it leaves the phone's field (seen on a lookalike: a write without the password
-     * went through in the session that switched it on, and was refused after the tag had been taken away). So a
-     * write that goes through the first time asks for one more tap; only a second one means the chip doesn't
-     * enforce it.
+     * Give the tag its write password ([TagKey]), only if it holds exactly [expected], or test the one it has: one
+     * [Protector] tap, which goes by what the chip holds. [secret] is the view model's array (it zeroes it); tag I/O
+     * copies it for each use. [otherMaker]: the user was warned that the chip isn't NXP's and went on; without it, such a
+     * chip only gets [TagResult.OtherMaker] back. [misses]: as [Finish.misses].
      */
     class Protect(
-        val expected: String, val secret: ByteArray, val stage: ProtectStage, val otherMaker: Boolean = false, val uid: String? = null,
-        val recheck: Boolean = false,
+        val expected: String, val secret: ByteArray, val otherMaker: Boolean = false, val uid: String? = null, val misses: Int = 0,
     ) : TagRequest {
-        fun next(stage: ProtectStage) = Protect(expected, secret, stage, otherMaker, uid)
-        fun rechecking() = Protect(expected, secret, ProtectStage.Confirm, otherMaker, uid, recheck = true)
+        fun switchedOn() = Protect(expected, secret, otherMaker, uid)
+        fun missed() = Protect(expected, secret, otherMaker, uid, misses + 1)
     }
     /** Switch the write password off again, only if the tag holds exactly [expected]. */
     class Unprotect(val expected: String, val secret: ByteArray, val uid: String? = null) : TagRequest
@@ -112,11 +109,15 @@ data class Guard(val secret: ByteArray, val otherMaker: Boolean = false) {
 enum class Guarded {
     /** Protected against changes, and checked: writes are refused without the password, reading is open. */
     Protected,
+    /** Switched on with this backup's password, but no later tap has tested that writes are refused. */
+    Untested,
+    /** The backup is protected, but the tag takes changes to its lock bytes or settings without the password. */
+    Partly,
     /** Left unprotected: the user chose so, on a chip that isn't NXP's or (with technical details) on purpose. */
     Declined,
-    /** This tag can't take a write password (not an NTAG21x layout, or its settings are frozen). */
+    /** This tag can't take a write password (not an NTAG21x layout, frozen settings, or a chip that doesn't take it). */
     NotPossible,
-    /** The chip accepted a write without the password, or shows the password: it was switched off again. */
+    /** The chip kept accepting a write without the password: it was switched off again. */
     NotEnforced,
     /** As [NotEnforced], but switching it off again didn't go through. */
     NotEnforcedOn,
@@ -127,18 +128,17 @@ enum class Guarded {
     NotYet,
 }
 
-/**
- * Protect takes three taps, each in a new session with the chip, so that every step is on the tag for
- * good before the next relies on it.
- */
-enum class ProtectStage {
-    /** Write PWD and PACK, and protection to "writes only"; protection stays off. */
-    Store,
-    /** The chip must accept the new password (PWD_AUTH) before AUTH0 switches protection on. */
-    SwitchOn,
-    /** Without the password: reading works, and a harmless write is refused. */
-    Confirm,
-}
+/** What a [Protector] tap decided about the tag; null if it takes another tap, or nothing was decided. */
+val Protector.Step.guarded: Guarded?
+    get() = when (this) {
+        Protector.Step.Protected -> Guarded.Protected
+        Protector.Step.Untested -> Guarded.Untested
+        Protector.Step.Partly -> Guarded.Partly
+        Protector.Step.NotEnforced -> Guarded.NotEnforced
+        Protector.Step.NotEnforcedOn -> Guarded.NotEnforcedOn
+        Protector.Step.NotPossible -> Guarded.NotPossible
+        Protector.Step.SwitchedOn, Protector.Step.HoldAgain, Protector.Step.OtherPassword, Protector.Step.NotStored -> null
+    }
 
 /**
  * The tag's data area after the backup, where Android's write leaves whatever was there before (the
@@ -159,6 +159,9 @@ enum class Rest {
  * to be confirmed again.
  */
 class OverwriteTarget(private val uid: ByteArray, private val message: ByteArray) {
+    /** For [TagUid]. */
+    val uidHex: String get() = TagUid.hex(uid)
+
     /**
      * Whether the tag with [uid] that holds [current] (its NDEF message's bytes; null if it holds
      * none, which matches a target that held none either) is this one.
@@ -315,17 +318,17 @@ sealed interface TagResult {
     class NoNdefData(val uid: ByteArray) : TagResult
     /** [TagRequest.Prepare] wrote the empty message and read it back. */
     data object Prepared : TagResult
-    /** Protect, [ProtectStage.Store] done: the password is on the chip, protection still off. */
-    data object ProtectStored : TagResult
-    /** Protect, [ProtectStage.SwitchOn] done: protection is on, not yet checked on a fresh tap. */
+    /** [TagRequest.Finish] switched the protection on; the next tap tests it. [rest]: as [BackupChecked.rest]. */
+    data class BackupSwitchedOn(val rest: Rest) : TagResult
+    /** [TagRequest.Protect] switched it on (or put it right); the next tap tests it. */
     data object ProtectSwitchedOn : TagResult
-    /** Protect, [ProtectStage.Confirm]: reads work without the password and a write was refused. */
-    data object Protected : TagResult
     /**
-     * Protect, [ProtectStage.Confirm]: the chip accepted a write without the password, so it doesn't enforce
-     * one. [switchedOff]: SeedTag switched it off again, so the chip is as it was.
+     * Finish or Protect: the test write went through, and changed nothing. Perhaps the tag wasn't away, so that its chip
+     * could restart: the same again ([Protector.Step.HoldAgain]).
      */
-    data class NotEnforced(val switchedOff: Boolean) : TagResult
+    data object ProbeTaken : TagResult
+    /** [TagRequest.Protect] ended; [guarded] is one of [Protector.Step.guarded]. */
+    data class ProtectChecked(val guarded: Guarded) : TagResult
     data object Unprotected : TagResult
 }
 

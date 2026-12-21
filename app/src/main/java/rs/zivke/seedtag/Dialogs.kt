@@ -104,9 +104,9 @@ private fun TagWorking(step: TagStep, inStages: Boolean = false) {
     }
     Text(
         if (step.writes) {
-            "Don't move the tag until this window closes – taking it away now could leave the job half-done."
+            "Don't move the tag until SeedTag says so – taking it away now could leave the job half-done."
         } else {
-            "Keep the tag still until this window closes."
+            "Keep the tag still until SeedTag says it's done."
         },
         textAlign = TextAlign.Center,
         style = MaterialTheme.typography.bodyMedium,
@@ -116,8 +116,8 @@ private fun TagWorking(step: TagStep, inStages: Boolean = false) {
 }
 
 /**
- * The parts of a job of several taps (protecting a tag: Store, Switch on, Check), one segment each: done ones
- * filled and ticked, the current one filled and named in bold, the rest empty. Read as "Step 2 of 3: Switch on".
+ * The parts of a job of several taps (a backup: Write, Protect, Test), one segment each: done ones
+ * filled and ticked, the current one filled and named in bold, the rest empty. Read as "Step 2 of 3: Protect".
  */
 @Composable
 private fun StageBar(stage: Stage) {
@@ -232,9 +232,10 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                         ScanPulse()
                         Text(p.title, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Hold it flat over the phone's NFC spot and keep it still until this window closes. SeedTag " +
-                                "only reads or writes the tag while it's held there. When the phone finds the tag, it " +
-                                "buzzes once and this window says so.",
+                            // Not "until this window closes": it stays open between the scans of one job (board F3).
+                            "Hold it flat over the phone's NFC spot. When the phone finds the tag, it buzzes once and this " +
+                                "window says so – then keep the tag still until SeedTag says it's done, or asks you to " +
+                                "take it away.",
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -390,14 +391,16 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                     marked("The copy was written and read back. Both tags now hold the same backup, and the same password opens " +
                         "both. Keep the tags in different places.\n\n" +
                         when (d.guarded) {
-                            Guarded.Protected -> "It was checked with a second scan and is protected against changes, like the first."
+                            Guarded.Protected -> "It was scanned again, checked and protected against changes."
+                            Guarded.Untested -> "It was scanned again and checked. $UNTESTED"
+                            Guarded.Partly -> PARTLY
                             Guarded.NotPossible -> NOT_PROTECTABLE_PLAIN
                             Guarded.Declined -> "As you chose, it isn't protected against changes. $UNPROTECTED_MEANS $READ_ONLY_WAY_OUT"
-                            Guarded.NotEnforced -> "This chip can't be protected. $NOT_ENFORCED"
-                            Guarded.NotEnforcedOn -> "This chip can't be protected. $NOT_ENFORCED_ON"
+                            Guarded.NotEnforced -> NOT_ENFORCED
+                            Guarded.NotEnforcedOn -> NOT_ENFORCED_ON
                             Guarded.NotYet -> "It isn't protected against changes yet. $NOT_YET"
-                            null -> "The scan ended before SeedTag could check the copy with a second scan and protect it. Open " +
-                                "**Check a tag**, check the copy with your password and tap **$PROTECT_BUTTON**."
+                            null -> "The scans ended before SeedTag could check the copy again and protect it. Open " +
+                                "**Check a tag** and check the copy with your password. If it isn't protected, tap **$PROTECT_BUTTON**."
                         } +
                         when (d.rest) {
                             Rest.Cleared -> ""
@@ -411,7 +414,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             },
             confirmButton = { TextButton(onClick = { vm.dialog = null }) { Text("OK") } },
             dismissButton = if (d.rest == Rest.Interrupted) {
-                { TextButton(onClick = { vm.clearCopyRest(d.text) }) { Text("Clear old data") } }
+                { TextButton(onClick = { vm.clearCopyRest(d.text, d.uid) }) { Text("Clear old data") } }
             } else null,
         )
         Dialog.ConfirmOwnPassword -> SeedTagDialog(
@@ -654,7 +657,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text("Cancel") } },
         )
         Dialog.ConfirmUnprotected -> SeedTagDialog(
-            onDismissRequest = { vm.dialog = null },
+            onDismissRequest = vm::leaveUnanswered,
             icon = { WarningIcon() },
             title = { Text(NOT_ORIGINAL) },
             text = {
@@ -693,8 +696,8 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                             "Nobody can then change or erase the backup without your password. Reading stays open to any " +
                             "phone, and nobody can make it read-only either. SeedTag " +
                             "removes the protection by itself when you erase the tag, " +
-                            "write a new backup over it or make it read-only.\n\nIt takes three scans – hold the tag to the " +
-                            "phone, then take it away and hold it again each time SeedTag asks.",
+                            "write a new backup over it or make it read-only.\n\nIt takes two scans – hold the tag to the " +
+                            "phone, then take it a hand's width away and hold it again when SeedTag asks.",
                     )
                     TechNote(
                         "A write password (PWD, PACK) from an HMAC of the backup's AES key, so whoever can decrypt the tag " +

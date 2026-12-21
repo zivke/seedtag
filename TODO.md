@@ -551,9 +551,9 @@ the test plan. Owner, 2026-12-21: fix them as recommended, on `develop`.
 - [x] **F1, F27** (E1): `apk-cert` accepts only a release's layout, and checks the signatures.
 - [ ] **F2, F13** (C1, E2): the CI run checked by all 40 characters, *push* and no self-hosted runner. `sign-release.sh
   --run-commit` is the owner's decision.
-- [ ] **F3, F35** (E3, E4, E5, E10, E15): the last tap redesigned. *(device: DT-11, DT-16)*
-- [ ] **F4, F22, F25** (E12, E17): a copy's last tap always says how it ended; a closed question decides nothing.
-- [ ] **F5** (C18, E6): erasing or writing over a protected tag in two taps. *(device: DT-12 first)*
+- [x] **F3, F35** (E3, E4, E5, E10, E15): the last tap redesigned. *(device: DT-16; DT-11 may save the third tap)*
+- [x] **F4, F22, F25** (E12, E17): a copy's last tap always says how it ended; a closed question decides nothing.
+- [x] **F5** (C18, E6): erasing or writing over a protected tag, if it takes a second tap, says why. *(device: DT-12)*
 - [ ] **F6, F17, F18, F36**: one chip check for every scan; a tag that wobbles is never "not original" or "not possible".
 - [x] **F7, F8, F15** (E8): the overlay and accessibility warnings, and banners on the two password screens left out.
 - [ ] **F9, F10, F11** (E19): the heir sheet, and what `seedtag.py` says without its file.

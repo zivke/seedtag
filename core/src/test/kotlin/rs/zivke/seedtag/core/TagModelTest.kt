@@ -22,7 +22,7 @@ class TagModelTest {
         val reads = listOf(TagRequest.Check, TagRequest.Read(), TagRequest.Read(withInfo = true), TagRequest.Inspect)
         val writes = listOf(
             TagRequest.Write("x"), TagRequest.Finish("x", null), TagRequest.Lock("x"), TagRequest.Erase(target),
-            TagRequest.ClearRest("x"), TagRequest.Prepare(ByteArray(7)), TagRequest.Protect("x", s, ProtectStage.Store),
+            TagRequest.ClearRest("x"), TagRequest.Prepare(ByteArray(7)), TagRequest.Protect("x", s),
             TagRequest.Unprotect("x", s),
         )
         reads.forEach { assertFalse(it.toString(), it.changesTag) }

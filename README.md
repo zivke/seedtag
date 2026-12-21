@@ -375,8 +375,8 @@ The safest way to use SeedTag, from start to finish:
 4. **The real backup**, in a private room with no cameras: airplane mode on, Wi-Fi and Bluetooth off, NFC on.
    - **Back up my seed phrase** with the generated passphrase, or with your own from coins or dice
      ([SAFETY-LEVELS.md](SAFETY-LEVELS.md)), which no app had a hand in. Write it down twice and label it "SeedTag
-     password"; *Repeat password* is typed from that copy. Hold the tag once more when asked: SeedTag checks what
-     it wrote and protects the tag against changes. Note the seed ID and the tag check code from *Backup done*.
+     password"; *Repeat password* is typed from that copy. Hold the tag again each time SeedTag asks: it checks
+     what it wrote, protects the tag against changes and tests that. Note the seed ID and the tag check code from *Backup done*.
    - **Show the seed phrase on a tag** once and compare every word with your paper copy of the seed. This catches a
      mistyped word that still passes the checksum, which Back up can't. Then go back to the start page.
 5. **Check the tag off the phone** ([Using it safely](#using-it-safely), point 5). Read it with any NFC reader app,
@@ -509,18 +509,21 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
    The backup is read back after writing, through Android and, on Type 2 tags, once more straight from the memory:
    Android's own read-back takes the message's length from what it read before the write, so only the raw read
    would show a length the tag got wrong.
-   **Then the last tap:** *Written. Take the tag away, then hold it to the phone once more to check it.* On that
-   fresh tap SeedTag reads the tag again and compares it with what it wrote, clears the old data after the backup
-   (below), and protects the tag against changes: it stores a write password made from your backup's password,
-   switches it on and checks that the tag refuses a write without it, all on the same tap. If the chip accepts the
-   write anyway, SeedTag switches the protection off again and says so: the tag works, but can't be protected.
-   You don't check the tag yourself afterwards: *Backup done* says what was checked and whether the tag is
-   protected. Every scan that follows a write or a check takes only that same tag; another one, even a copy of the
-   same backup, is refused and nothing is changed. If the tag moves away before the last tap, *Backup written, not checked yet* has **Check the tag** to
-   do it later (if SeedTag cleared the password meanwhile, after you left Back up, say, **Check a tag** then
-   **Protect it against changes** finishes the protection).
+   **Then two more taps**, the tag taken away before each. On the first, SeedTag reads the tag afresh and compares it
+   with what it wrote, clears the old data after the backup (below), and protects the tag against changes: it stores a
+   write password made from your backup's password and switches it on. The second tests it: the tag must refuse a
+   change without the password and accept one with it (the test writes back what's already there, so it changes
+   nothing). Take the tag a hand's width away for two seconds before it: the chips tested so far apply the protection
+   only once they've been away from the phone, so if the tag was too close, SeedTag asks for the test again. Only a chip
+   that accepts the change three times has its protection switched off again, and SeedTag says so (*The protection
+   didn't work on this tag*). You don't check the tag yourself afterwards: *Backup done* says what was checked and
+   whether the tag is protected. Every scan that follows a write or a check takes only that same tag; another one, even
+   a copy of the same backup, is refused and nothing is changed. If you stop before the last tap, *Backup written, not
+   checked yet* or *Protection on, not tested yet* has **Check the tag** to go on (if SeedTag cleared the password
+   meanwhile, after you left Back up, say, **Check a tag** finishes it with **Protect it against changes** or **Test the
+   protection**).
    Android writes only the backup and leaves the rest of the tag's memory as it was: the end of a longer, older
-   backup, or anything another app wrote there before, such as a seed in plain text. So on that last tap, on Type 2
+   backup, or anything another app wrote there before, such as a seed in plain text. So on the tap after the write, on Type 2
    tags (NTAG, MIFARE Ultralight, and compatible chips from other makers, which Android doesn't always offer as
    MIFARE Ultralight), Back up also overwrites the memory after the backup with zeros, up to the end of the data
    area and never the lock or configuration pages after it, and reads it back. If
@@ -536,9 +539,10 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
    every now and then (say once a year) to make sure it still reads. It also says whether the tag is protected
    against changes, with **Protect it against changes** for one that isn't (a tag written by an older SeedTag, say).
    It reads the protection as the chip has it: only SeedTag's own settings count, and anything else (a protection
-   cut short, or another app's password on the tag's settings alone) shows as *Only partly*. **Test the protection**
-   proves, in two scans, that it's your password and that the tag refuses changes without it, and puts a half-on
-   protection right. It also has **Make tag read-only** (step 5).
+   cut short, or another app's password on the tag's settings alone) shows as *Only partly*. Until it's tested it says
+   *On, but not tested*, since the tag doesn't show whose password it is. **Test the protection**
+   proves, with one more scan, that it's your password and that the tag refuses changes without it; a half-on
+   protection is put right first, which takes one scan more. It also has **Make tag read-only** (step 5).
    If the password is wrong, the app tries it again without extra spaces, then in lower case, and tells you if that
    worked, so you can correct your written copy. If it still doesn't open the tag, the app says what to check, in
    order: compare the password with your copy (**Show**); whether it's the right tag; then SeedTag on a computer,
@@ -584,7 +588,7 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
      keep somewhere else. It writes the tag's text as it is, so no words are needed and the same password opens
      both. Identical copies are fine: they give away nothing more than one tag does. (Two backups of the
      same seed with the same password come out identical anyway: the salt and nonce are worked out from them.) The
-     copy gets the same last tap as a backup: read back, old data cleared, protected against changes (with the same
+     copy gets the same last taps as a backup: read back, old data cleared, protected against changes (with the same
      question for a chip that isn't original). A tag that already holds this backup is recognised and left alone.
      The read-only state isn't copied: make the copy read-only on its own if your level asks for it.
 6. **Erase a tag**, to retire a tag or reuse it. Scan it first (nothing is written): the app

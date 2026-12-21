@@ -119,7 +119,7 @@ sealed interface Dialog {
     data class Info(val title: String, val message: String, val detail: String? = null) : Dialog
     data class ConfirmOverwrite(val looksLikeSeedTag: Boolean) : Question
     /** A copy of the backup [text] is on another tag ([TagNotice.CopyWritten]); [rest]: its old data after it. */
-    data class CopyWritten(val text: String, val rest: Rest, val guarded: Guarded?) : Dialog
+    data class CopyWritten(val text: String, val rest: Rest, val guarded: Guarded?, val uid: String? = null) : Dialog
     /**
      * The backup's tag (or a copy's) is a chip that isn't NXP's ([TagNotice.ConfirmUnprotected]): protect it anyway, or
      * leave it unprotected, knowing what that means.
@@ -437,7 +437,10 @@ class SeedTagViewModel : ViewModel() {
      */
     var dialog: Dialog?
         get() = if (idle) Dialog.StillThere else below
-        set(value) { if (value == Dialog.StillThere) idle = true else below = value }
+        set(value) { if (value == Dialog.StillThere) idle = true else { below = value ?: afterwards; if (value == null) afterwards = null } }
+
+    /** A message waiting for the one on screen to be closed ([idleTimeout]). */
+    private var afterwards: Dialog? = null
 
     private val _haptics = MutableSharedFlow<Haptic>(extraBufferCapacity = 8)
     /** Played by the UI; emitted on the main thread. */
@@ -469,11 +472,11 @@ class SeedTagViewModel : ViewModel() {
                         verifyResult = r.copy(
                             tagInfo = when {
                                 effect.protection == Protection.Off -> info.copy(protection = Protection.Off, auth0 = NtagConfig.AUTH0_OFF, proven = false)
-                                // Switched on (or put right) with this backup's password and tested: SeedTag's own settings.
-                                effect.proven -> info.copy(
-                                    protection = Protection.Write, auth0 = NtagConfig.AUTH0_ON, writesOnly = true, mirrorOn = false, proven = true,
+                                // Switched on (or put right) with this backup's password: SeedTag's own settings.
+                                else -> info.copy(
+                                    protection = Protection.Write, auth0 = NtagConfig.AUTH0_ON, writesOnly = true, mirrorOn = false,
+                                    proven = effect.proven,
                                 )
-                                else -> info.copy(protection = effect.protection)
                             },
                         )
                     }
@@ -501,7 +504,7 @@ class SeedTagViewModel : ViewModel() {
                 TagEffect.EraseDone -> clearEraseState()
                 is TagEffect.Emptied -> {
                     if (effect.wasBackup && step == BackupStep.Done) step = BackupStep.Tag
-                    if (verifyResult?.tagText == effect.text) { verifyResult = null; restoredWords = null }
+                    if (effect.wasOpened && verifyResult?.tagText == effect.text) { verifyResult = null; restoredWords = null }
                 }
             }
         }
@@ -906,7 +909,16 @@ class SeedTagViewModel : ViewModel() {
         apply(flow.leaveUnprotected())
     }
 
-    /** Done's *Check the tag*: the last tap, when it didn't happen. */
+    /** [Dialog.ConfirmUnprotected] closed without an answer (Back, a tap next to it): nothing decided. */
+    fun leaveUnanswered() {
+        dialog = null
+        apply(flow.leaveUnanswered())
+    }
+
+    /** Whether the backup's password is still at hand to protect its tag, or to go on testing that. */
+    val canProtect: Boolean get() = flow.backupGuard != null
+
+    /** Done's *Check the tag*: the last taps, when they didn't happen. */
     fun checkBackup() = apply(flow.checkBackup())
 
     /** How Back up's last tap left the tag; null until it's done. */
@@ -1033,9 +1045,9 @@ class SeedTagViewModel : ViewModel() {
     }
 
     /** *Clear old data* in the copy's dialog. */
-    fun clearCopyRest(text: String) {
+    fun clearCopyRest(text: String, uid: String?) {
         dialog = null
-        apply(flow.clearCopyRest(text))
+        apply(flow.clearCopyRest(text, uid))
     }
 
     fun cancelScan() = apply(flow.cancel())
@@ -1241,7 +1253,7 @@ class SeedTagViewModel : ViewModel() {
     /** The words for a dialog the tag flow asks for. */
     private fun dialogFor(n: TagNotice): Dialog = when (n) {
         is TagNotice.ConfirmOverwrite -> Dialog.ConfirmOverwrite(n.looksLikeSeedTag)
-        is TagNotice.CopyWritten -> Dialog.CopyWritten(n.text, n.rest, n.guarded)
+        is TagNotice.CopyWritten -> Dialog.CopyWritten(n.text, n.rest, n.guarded, n.uid)
         is TagNotice.ConfirmUnprotected -> Dialog.ConfirmUnprotected
         // Its message may say to tap again, but no scan is waiting any more.
         is TagNotice.LateFailure -> Dialog.Info(
@@ -1284,26 +1296,24 @@ class SeedTagViewModel : ViewModel() {
             detail = "Android offers makeReadOnly() mostly for NFC Forum Type 1 and 2 tags (NTAG, MIFARE Ultralight).",
         )
         is TagNotice.ConfirmOtherMaker -> Dialog.ConfirmProtect(n.chip, otherMaker = true)
-        TagNotice.Protected -> Dialog.Info(
-            "Protected against changes",
-            "The tag now refuses every change without your password, and SeedTag checked that with a second scan. Reading it " +
-                "works as before, on any phone. SeedTag removes the protection by itself when you erase the tag, write a " +
-                "new backup over it or make it read-only.",
-            detail = "The write password comes from the backup's key – seedtag.py tag-key works it out from the password, and " +
-                "**Remove write password** in **Check a tag** switches it off.",
-        )
-        is TagNotice.NotEnforced -> Dialog.Info(
-            "This chip can't be protected",
-            "It accepted a change without the password, or shows the password to anyone who reads it, so a password " +
-                "would protect nothing. " +
-                (if (n.switchedOff) "SeedTag left it switched off – the tag works as before." else
-                    "SeedTag couldn't switch it off again. Turn on **$SHOW_TECHNICAL** on the start page, then check the " +
-                        "tag in **Check a tag** and tap **Remove write password**.") +
-                " The backup on it is unchanged.",
-        )
+        is TagNotice.ProtectChecked -> when (n.guarded) {
+            Guarded.Protected -> Dialog.Info(
+                "Protected against changes",
+                "The tag now refuses every change without your password, and SeedTag tested that. Reading it " +
+                    "works as before, on any phone. SeedTag removes the protection by itself when you erase the tag, write a " +
+                    "new backup over it or make it read-only.",
+                detail = "The write password comes from the backup's key – seedtag.py tag-key works it out from the password, and " +
+                    "**Remove write password** in **Check a tag** switches it off.",
+            )
+            Guarded.NotEnforced -> Dialog.Info(PROTECTION_FAILED, NOT_ENFORCED)
+            Guarded.NotEnforcedOn -> Dialog.Info(PROTECTION_FAILED, NOT_ENFORCED_ON)
+            Guarded.Partly -> Dialog.Info(PARTLY_PROTECTED, PARTLY)
+            Guarded.Untested -> Dialog.Info("Protection on, not tested yet", CANT_TEST)
+            Guarded.NotPossible, Guarded.Declined, Guarded.NotYet -> Dialog.Info("Not protected against changes", NOT_PROTECTABLE_PLAIN)
+        }
         TagNotice.ProtectUnchecked -> Dialog.Info(
             "Protection on, not tested yet",
-            "The protection was switched on, but the scan ended before SeedTag could check that the tag refuses " +
+            "The protection was switched on, but the scans ended before SeedTag could check that the tag refuses " +
                 "changes without your password. Check the tag in **Check a tag** and tap **$TEST_PROTECTION**.",
         )
         TagNotice.ConfirmPrepare -> Dialog.ConfirmPrepare
@@ -1449,6 +1459,8 @@ class SeedTagViewModel : ViewModel() {
     /** No answer to the still-there dialog. */
     fun idleTimeout() {
         wipeAll()
+        // How a copy was left (its scan ended with the idle warning) is said once this is read, not lost under it.
+        afterwards = below as? Dialog.CopyWritten
         val minutes = (IDLE_WARN_MS + IDLE_GRACE_MS) / 60_000
         dialog = Dialog.Info(
             "Cleared",

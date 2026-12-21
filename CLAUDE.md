@@ -17,7 +17,7 @@ NFC-spot finder, **Show technical details**); each task opens full screen, with 
   every write is read back and compared. One more tap (`TagRequest.Finish`) reads it again, zeroes the old data
   after it and protects the tag against changes (the write password: on by default for every tag that can take
   it; off only with technical details on, behind a question; a chip that isn't NXP's asks first, *This isn't an
-  original chip*), so nobody has to check the tag by hand afterwards.
+  original chip*); the tap after that tests the protection. So nobody has to check the tag by hand afterwards.
 - **Check a tag** (`Screen.Verify`): decrypt and show only ✓ plus the seed ID, never the words.
 - **Show the seed phrase on a tag** (`Screen.Restore`): decrypt and show the words.
 - **Erase a tag** (`Screen.Erase`).
@@ -137,9 +137,13 @@ Two Gradle modules plus the Python tool:
     scan waits for a tag, what earlier scans found, and what each result does.
     Each call returns the next state and `TagEffect`s (buzz, a `TagNotice`
     dialog, decrypt, Done, Erase reset) that the view model carries out.
-    Back up's write arms the last tap (`Finish`, with a `Guard`: the tag secret and whether the chip is another
-    maker's), whose `BackupChecked` carries a `Guarded` (protected, declined, not possible, …); copies get the same.
+    Back up's write arms the last taps (`Finish`, with a `Guard`: the tag secret and whether the chip is another
+    maker's): `BackupSwitchedOn`, `ProbeTaken` (the test again) and `BackupChecked`, which carries a `Guarded`
+    (protected, untested, declined, not possible, …); copies get the same, and always end in one `CopyWritten`.
     `TagFlowTest` drives it with fake taps. Change tag-flow behaviour here, with a test.
+  - `Protector.kt`: one tap of protecting a tag or testing that (PWD, PACK, CFG0/CFG1, the test writes), over the
+    `ChipLink` interface, which `TagIo.kt`'s `Type2Raw` implements. A tap that writes settings never tests, since a chip
+    applies AUTH0 only after it left the field. `ProtectorTest` runs it on simulated chips, torn at every write.
   - `BackAction.kt`: what system Back does.
   - `Errors.kt`: `SeedTagException` subclasses; messages are shown to the user
     and must never contain secrets.
@@ -173,9 +177,8 @@ Two Gradle modules plus the Python tool:
     `tagSecret`) and zeroes them (`zero()`: while a scan is in flight, only after its result is handled, so tag I/O
     never derives a password from a half-zeroed array); `apply()` drops `guardSecret` / `unlockSecret` once the flow
     no longer holds them. Every `Confirm…` dialog is a `Dialog.Question`, which `wipeAll()` closes. `showTechnical` and `adviceLevel` (Basic at start) live only in memory.
-  - `TagIo.kt`: blocking NFC I/O (check, write + read-back, Back up's last tap (`finish`: a fresh read, zeroing the
-    old data Android leaves after the backup on Type 2 tags, then store, switch on and confirm the protection, with
-    reconnects), read, make read-only, erase, then the same zeroing and a raw check), returns a `TagResult`, never
+  - `TagIo.kt`: blocking NFC I/O (check, write + read-back, Back up's last taps (`finish`: a fresh read, zeroing the
+    old data Android leaves after the backup on Type 2 tags, then one `Protector` tap), read, make read-only, erase, then the same zeroing and a raw check), returns a `TagResult`, never
     throws. A failure's message is plain; its technical side goes in `Failed.detail`. Raw Type 2 access
     goes through `NfcA` (`Type2Raw`, any chip with SAK 00h), not `MifareUltralight`,
     which Android offers only for NXP UIDs. Never write past the data area: the lock

@@ -43,14 +43,17 @@ All notable user-visible changes to SeedTag. The format follows
   recommends a passphrase made with coins or dice and rates BIP39 words that way, and *Backup done* lists the
   level's next steps.
 - **Back up checks its own work and protects the tag.** After writing, it asks you to take the tag away and hold it
-  once more. On that tap SeedTag reads the backup afresh and compares it, clears the old data after it, and protects
-  the tag against changes: a write password made from your backup's password (so it isn't stored anywhere), switched
-  on and tested, so that no phone can change or erase the backup, make the tag read-only or put a password of its own
+  again. On that tap SeedTag reads the backup afresh and compares it, clears the old data after it, and protects
+  the tag against changes: a write password made from your backup's password (so it isn't stored anywhere). One last
+  tap tests it, after the tag has been away from the phone, which is when a chip starts to apply it. From then on no phone can change or erase the backup, make the tag read-only or put a password of its own
   on it without yours. Any phone can still read it. There's nothing left to check by hand after a backup: *Backup
   done* says what was checked and whether the tag is protected. It works on NTAG213, 215 and 216 tags and chips from
   other makers that work like them; on one of those, SeedTag says *This isn't an original chip* at the first scan:
   protecting it may ruin it, and leaving it unprotected (*I understand, leave it unprotected*) is explained before
-  you choose. A chip that turns out not to enforce the password has it switched off again, and says so.
+  you choose. The test changes nothing on the
+  tag; only a chip that takes a change without the password three times has the protection switched off again. A tag
+  pulled away at any point is finished by the next tap, and if you stop before the test, *Backup done* and **Check a
+  tag** say that the protection is on but not tested (boards F3, F35).
 - **The protection comes off by itself** when an action needs it, with the backup's password: **Erase a tag** asks
   for it, **Back up** over a protected backup asks for that backup's password (**Type its password**) and protects the
   tag again with the new one, and **Make tag read-only** removes it first. **Check a tag** offers **Protect it
@@ -76,8 +79,9 @@ All notable user-visible changes to SeedTag. The format follows
   Careful on, *Backup done* also suggests showing the words once on the tag.
 - **Write a copy to another tag**, on *Backup done* and under a **Check a tag** result: the same backup on a second
   tag, without typing the words again (retyping a generated passphrase as your own password would also have rated it
-  Weak). It writes the tag's text unchanged, so the same password opens both; the copy gets the same last tap as a
-  backup (checked, old data cleared, protected), and a tag that already holds this backup is recognised.
+  Weak). It writes the tag's text unchanged, so the same password opens both; the copy gets the same last taps as a
+  backup (checked, old data cleared, protected), and a tag that already holds this backup is recognised. However its scans end (**Cancel**, leaving
+  SeedTag, sitting idle), SeedTag says whether the copy was checked and protected (board F4).
 - **Close SeedTag**: the ✕ at the top right (every screen but About) and a button at the end of each task. It clears
   everything, ends SeedTag at once and takes it out of Recents, after asking; the question says what goes with it
   (the backup's seed ID, a result on screen) and to restart the phone afterwards. It waits while a tag is being read
@@ -301,6 +305,8 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- The *Ready to scan* window no longer says to hold the tag until it closes, since it stays open between the scans of
+  one job: the tag stays until SeedTag says it's done, or asks you to take it away (board F3).
 - The warning that another app covers SeedTag says what to do in the part that's always visible: close that app, and
   don't enter your seed if you don't know which one it is. That was behind **Learn more**, which can't be tapped while
   the app is there (board F7).
@@ -315,11 +321,6 @@ All notable user-visible changes to SeedTag. The format follows
   (seen on an NTAG215 lookalike). Now it tries the chip once more, and if the tag has left by then it says the
   protection *couldn't be checked* and to check it again, holding it still; **Make tag read-only** waits for that too.
   A chip that really can't take a password still says so.
-- Back up's last tap said *This chip can't be protected* on a chip that only applies a new protection once it has
-  been away from the phone: its check write, in the same tap that switched the protection on, went through. Protecting
-  from Check a tag failed the same way when the tag wasn't taken far enough away between taps. Now a check write that
-  goes through the first time is undone and asks for one more tap after the tag has been taken away; only a second
-  one switches the protection off as not enforced.
 - Secrets' lifetimes: leaving **Check a tag** or **Show the seed phrase on a tag** now also clears the tag's
   write-password secret (scan the tag again to protect it from there), every question closes when SeedTag clears
   everything (the *prepare this tag* one didn't), and a secret is never cleared while a tag operation is still using

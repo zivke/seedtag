@@ -155,7 +155,7 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 Text(
                     "Write this backup to another tag too, to keep somewhere else – the same text, so the same password " +
                         "opens it. No words or password needed. An identical copy gives away nothing more than one tag does. " +
-                        "SeedTag checks the copy with one more scan and protects it against changes, as after a backup; it " +
+                        "SeedTag scans the copy again, checks it and protects it against changes, as after a backup; it " +
                         "isn't made read-only.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -248,7 +248,9 @@ private fun chipFacts(info: TagInfo): List<Fact> {
                     // Board C2: anything but SeedTag's own settings may leave part of the tag open to anyone.
                     !info.asSeedTagSets -> Fact(PROTECTION, "Only partly – part of the tag may be changed without a password", Tone.Caution)
                     info.proven -> Fact(PROTECTION, "Yes – changes need your password, reading doesn't", Tone.Success)
-                    else -> Fact(PROTECTION, "Yes – changes need a password, reading doesn't", Tone.Success)
+                    info.settingsLocked -> Fact(PROTECTION, "On, but not tested – changes need a password")
+                    // Neutral (board E15): it says nothing yet about whose password it is.
+                    else -> Fact(PROTECTION, "On, but not tested – changes need a password. **$TEST_PROTECTION**, below, checks that it's yours.")
                 }
                 Protection.ReadWrite -> Fact(PROTECTION, "Another app put a password on it, for reading too", Tone.Caution)
             },
@@ -322,8 +324,8 @@ private fun WritePasswordSection(vm: SeedTagViewModel, info: TagInfo) {
                                 "Nobody can change or erase the tag without your password. SeedTag removes the protection " +
                                     "by itself when you erase the tag, write a new backup over it or make it read-only."
                             else ->
-                                "Nobody can change or erase the tag without its password. **$TEST_PROTECTION** checks, in " +
-                                    "two scans, that it's your password and that the tag refuses changes without it."
+                                "The tag has a password against changes. **$TEST_PROTECTION** checks, with one more scan, that " +
+                                    "it's your password and that the tag refuses changes without it."
                         },
                     ),
                     style = MaterialTheme.typography.bodyMedium,
@@ -332,9 +334,10 @@ private fun WritePasswordSection(vm: SeedTagViewModel, info: TagInfo) {
                 if (!info.proven && !info.settingsLocked) {
                     SecondaryButton(TEST_PROTECTION, vm::testProtection)
                     TechNote(
-                        "Scan 1: PWD_AUTH with this backup's PWD (sent unencrypted), and CFG0/CFG1 rewritten to AUTH0 02h, " +
-                            "writes only, mirror off if they differ. Scan 2, a new session without the password: a write to a " +
-                            "spare page and switching AUTH0 off must both be refused.",
+                        "Without the password: a spare page, page 2 (lock bytes) and CFG0 must refuse a write of their own bytes; " +
+                            "after PWD_AUTH with this backup's PWD (sent unencrypted), the spare page must take it. If CFG0 or " +
+                            "CFG1 aren't as SeedTag sets them (AUTH0 02h, writes only, mirror off), the scan rewrites them " +
+                            "first, and one more scan tests it.",
                     )
                 }
                 if (!info.settingsLocked && LocalTechnical.current) {

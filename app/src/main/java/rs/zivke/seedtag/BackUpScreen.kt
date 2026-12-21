@@ -775,7 +775,8 @@ private fun DoneStep(vm: SeedTagViewModel) {
     val guarded = vm.backupGuarded
     StepScreen(
         bottom = {
-            if (guarded == null) PrimaryButton(CHECK_BACKUP, vm::checkBackup)
+            // Not tested: the same button goes on where the scans ended, as long as the password is still there.
+            if (guarded == null || (guarded == Guarded.Untested && vm.canProtect)) PrimaryButton(CHECK_BACKUP, vm::checkBackup)
             SecondaryButton(COPY_BUTTON, vm::copyBackup, enabled = vm.writtenText != null)
             SecondaryButton("Back up another seed", vm::startOver)
         },
@@ -784,17 +785,16 @@ private fun DoneStep(vm: SeedTagViewModel) {
             null -> Hero(
                 Tone.Caution,
                 "Backup written, not checked yet",
-                "It's on the tag and was read back, but you haven't held the tag to the phone a second time yet. " +
-                    "Tap **$CHECK_BACKUP** and hold the same " +
-                    "tag to the phone – SeedTag reads it again and protects it against changes.",
+                "It's on the tag and was read back, but the scans that check it again and protect it didn't happen. " +
+                    "Tap **$CHECK_BACKUP** and hold the same tag to the phone, as often as SeedTag asks.",
             )
             Guarded.Protected -> Hero(
                 Tone.Success,
                 "Backup done",
-                "Written, checked with a second scan, and protected against changes – nobody can change or erase it without " +
+                "Written, scanned again and checked, and protected against changes – nobody can change or erase it without " +
                     "your password. Any phone with SeedTag can read it.",
             )
-            else -> Hero(Tone.Success, "Backup done", "Written, and checked with a second scan – your password opens it.")
+            else -> Hero(Tone.Success, "Backup done", "Written, scanned again and checked – your password opens it.")
         }
         guarded?.let { GuardedNotice(it) }
         when (vm.backupRest) {
@@ -847,11 +847,12 @@ private fun DoneStep(vm: SeedTagViewModel) {
             "The tag holds one NDEF Text record (language \"en\") – the Base64 of 0x01 | salt | nonce | AES-256-GCM of the " +
                 "seed's entropy, the key from Argon2id (t=3, 64 MiB) of your password; salt and nonce are worked out " +
                 "from the seed and password. The write read it back and compared every byte, also raw page by page; the " +
-                "last tap did that again on a fresh read" +
+                "next tap did that again on a fresh read" +
                 (if (guarded == Guarded.Protected) {
-                    ", then set the write password: PWD and PACK from an HMAC of the AES key, PROT 0, AUTHLIM 0, AUTH0 02h, " +
-                        "each step in a new session, and checked that a write to a spare page and switching it off are " +
-                        "both refused without it. The password goes to the tag unencrypted whenever it's set or removed."
+                    " and set the write password: PWD and PACK from an HMAC of the AES key, PROT 0, AUTHLIM 0, AUTH0 02h. " +
+                        "The last tap, after the chip had restarted, checked that a spare page, the lock bytes' page and CFG0 " +
+                        "refuse a write (of their own bytes) without the password, and take it with it. The password goes to " +
+                        "the tag unencrypted whenever it's set, tested or removed."
                 } else ".") +
                 " FORMAT.md has the details; python3 -I -S seedtag.py verify checks the text on a computer.",
         )
@@ -940,8 +941,10 @@ private fun GuardedNotice(g: Guarded) {
         Guarded.Protected -> Unit
         Guarded.NotPossible -> Notice(Tone.Info, "Not protected against changes", NOT_PROTECTABLE_PLAIN)
         Guarded.Declined -> Notice(Tone.Caution, "Not protected against changes", "As you chose. $UNPROTECTED_MEANS $READ_ONLY_WAY_OUT")
-        Guarded.NotEnforced -> Notice(Tone.Caution, "This chip can't be protected", NOT_ENFORCED)
-        Guarded.NotEnforcedOn -> Notice(Tone.Caution, "This chip can't be protected", NOT_ENFORCED_ON)
+        Guarded.Untested -> Notice(Tone.Info, "Protection on, not tested yet", UNTESTED)
+        Guarded.Partly -> Notice(Tone.Caution, PARTLY_PROTECTED, PARTLY)
+        Guarded.NotEnforced -> Notice(Tone.Caution, PROTECTION_FAILED, NOT_ENFORCED)
+        Guarded.NotEnforcedOn -> Notice(Tone.Caution, PROTECTION_FAILED, NOT_ENFORCED_ON)
         Guarded.NotYet -> Notice(Tone.Caution, "Not protected against changes yet", NOT_YET)
     }
 }
@@ -960,17 +963,38 @@ internal const val READ_ONLY_WAY_OUT = "To rule that out for good, make the tag 
 
 internal const val NOT_PROTECTABLE_PLAIN = "This tag can't be protected against changes. The backup still works; keep the tag somewhere safe."
 
+internal const val PROTECTION_FAILED = "The protection didn't work on this tag"
+
 internal const val NOT_ENFORCED =
-    "It accepted a change without the password, or shows the password to anyone, so protecting it would do nothing. " +
-        "SeedTag switched the protection off again. The backup still works; keep the tag somewhere safe."
+    "The tag accepted a change without your password, so SeedTag switched the protection off again. The backup is fine. This " +
+        "can also happen when the tag wasn't far enough from the phone between scans. To try again, open **Check a tag**, " +
+        "type your password and tap **$PROTECT_BUTTON**, and take the tag a hand's width away each time. If it says this " +
+        "again, this tag can't be protected – keep it somewhere safe, or use another tag."
 
 internal const val NOT_ENFORCED_ON =
-    "It accepted a change without the password, and SeedTag couldn't switch the protection off again. Turn on " +
-        "**$SHOW_TECHNICAL** on the start page, then check this tag in **Check a tag** and tap **Remove write password**."
+    "The tag accepted a change without the password, and SeedTag couldn't switch the protection off again. The backup is " +
+        "fine. Turn on **$SHOW_TECHNICAL** on the start page, then check this tag in **Check a tag** and tap **Remove write password**."
+
+internal const val PARTLY_PROTECTED = "Only partly protected"
+
+internal const val PARTLY =
+    "Nobody can change or erase the backup without your password, but the tag lets anyone change some of its settings. So " +
+        "someone holding a phone to it could make it read-only, or switch the protection off. The backup is fine. Keep the tag " +
+        "somewhere safe, or use another tag."
+
+/** The scans ended before the test ([Guarded.Untested]). */
+internal const val UNTESTED =
+    "The protection against changes is on, but SeedTag hasn't tested yet that the tag refuses them. You can do it any time – " +
+        "open **Check a tag**, type your password and tap **$TEST_PROTECTION**."
+
+/** The test itself couldn't tell. */
+internal const val CANT_TEST =
+    "The protection is on, with your password, but SeedTag can't tell on this phone and tag whether changes are refused " +
+        "without it. The backup is fine. Keep the tag somewhere safe."
 
 internal const val NOT_YET =
-    "SeedTag cleared the password it needed before the second scan (you left SeedTag or Back up, or it sat idle). Open " +
-        "**Check a tag**, type your password and tap **$PROTECT_BUTTON**."
+    "SeedTag cleared the password it needed before the tag was scanned again (you left SeedTag or Back up, or it sat idle). " +
+        "Open **Check a tag**, type your password and tap **$PROTECT_BUTTON**."
 
 /** Close SeedTag where a procedure ends: Done, and the Verify and Restore results. */
 @Composable
