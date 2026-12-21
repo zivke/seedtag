@@ -177,6 +177,12 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (info.identity != null && info.protection != Protection.ReadWrite) LockButton(vm)
+                } else if (info?.checked == false) {
+                    Text(
+                        "Check the tag again, holding it still, to see what making it read-only would do on this tag.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 } else {
                     Text(
                         "Once you're sure, you can make the tag read-only. That's permanent – its data can never be rewritten or " +
@@ -219,6 +225,14 @@ internal const val NOT_PROTECTABLE = // technical: the Chip fact
  */
 private fun chipFacts(info: TagInfo): List<Fact> {
     val readOnly = Fact("Read-only", "Yes – no phone can change or erase it", Tone.Success)
+    // The tag moved away while its chip was read: not known, which is not the same as not possible.
+    if (!info.checked) {
+        return listOfNotNull(
+            readOnly.takeIf { info.readOnly },
+            Fact(PROTECTION, "Couldn't be checked – the tag moved too soon. Check it again, holding it still.", Tone.Caution),
+            Fact("Chip", "Not identified on this tap (the tag left the field)", technical = true),
+        )
+    }
     val id = info.identity ?: return listOfNotNull(
         readOnly.takeIf { info.readOnly } ?: Fact(PROTECTION, "Not possible on this tag. The backup still works; keep the tag somewhere safe."),
         Fact("Chip", NOT_PROTECTABLE, technical = true),

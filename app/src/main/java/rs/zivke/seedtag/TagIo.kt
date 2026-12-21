@@ -617,10 +617,10 @@ object TagIo {
 
         fun connect() = nfcA.connect()
 
-        /** 16 bytes (4 pages) from [page]. Anything shorter is a NAK, or not a Type 2 chip. */
+        /** 16 bytes (4 pages) from [page]. Anything shorter is a NAK, or not a Type 2 chip ([Refused]). */
         fun read(page: Int): ByteArray {
             val r = nfcA.transceive(Type2Memory.readCommand(page))
-            if (r.size < 16) throw IOException("READ $page: ${r.size} bytes")
+            if (r.size < 16) throw Refused("READ $page: ${r.size} bytes")
             return r.copyOf(16)
         }
 
@@ -729,27 +729,47 @@ object TagIo {
         return NtagState(identity, NtagConfig(identity, settings))
     }
 
+    /** The chip answered a READ, but not with its 16 bytes: a NAK, as opposed to a tag that moved away. */
+    private class Refused(message: String) : IOException(message)
+
     /** GET_VERSION refused (a NAK), as opposed to not answered at all. */
     private val REFUSED = ByteArray(0)
 
     /**
      * For Verify, after the backup was read: the chip and its write protection. [ndef] is closed for the
-     * raw I/O. Never fails the read: a tag that moved away by now just has no info ([TagInfo] of null).
+     * raw I/O. Never fails the read: a tag that moved away during these reads has [TagInfo.checked] false (a
+     * wobble mustn't look like a chip that can't be protected); one whose chip refused a READ is no chip
+     * SeedTag can protect.
      */
     private fun tagInfo(tag: Tag, ndef: Ndef): TagInfo {
         // Read first, with the NDEF connection still open: from the capability container, already read.
         val readOnly = !ndef.isWritable
-        val raw = Type2Raw.of(tag) ?: return TagInfo(null, readOnly = readOnly)
+        if (Type2Raw.of(tag) == null) return TagInfo(null, readOnly = readOnly)
         ndef.close()
-        return try {
-            raw.use {
-                it.connect()
-                val state = ntagState(it, askVersion = true) ?: return TagInfo(null, readOnly = readOnly)
-                state.info.copy(readOnly = readOnly)
+        val notProtectable = TagInfo(null, readOnly = readOnly)
+        // A tag that shifts can drop a command: one more try, in a new session, before anything is decided.
+        for (attempt in 1..2) {
+            try {
+                Type2Raw.of(tag)?.use {
+                    it.connect()
+                    return ntagState(it, askVersion = true)?.info?.copy(readOnly = readOnly) ?: notProtectable
+                } ?: return notProtectable
+            } catch (e: Refused) {
+                return notProtectable
+            } catch (e: Exception) {
+                // Tried again below; after the second failure, see whether the chip still answers at all.
             }
-        } catch (e: Exception) {
-            TagInfo(null, readOnly = readOnly)
         }
+        // Some phones report a NAK as an error too: if the chip answers a plain READ, it refused, so it isn't one
+        // SeedTag can protect; if it doesn't, the tag left, and that's all that can be said.
+        return if (answers(tag)) notProtectable else TagInfo(null, readOnly = readOnly, checked = false)
+    }
+
+    /** Whether the tag is still there and answers a READ of page 0 (a raw read, no NDEF). */
+    private fun answers(tag: Tag): Boolean = try {
+        Type2Raw.of(tag)?.use { it.connect(); it.read(0); true } ?: false
+    } catch (e: Exception) {
+        false
     }
 
     /**

@@ -299,6 +299,10 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- **Check a tag** said a tag can't be protected against changes when it had only moved while its chip was being read
+  (seen on an NTAG215 lookalike). Now it tries the chip once more, and if the tag has left by then it says the
+  protection *couldn't be checked* and to check it again, holding it still; **Make tag read-only** waits for that too.
+  A chip that really can't take a password still says so.
 - Back up's last tap said *This chip can't be protected* on a chip that only applies a new protection once it has
   been away from the phone: its check write, in the same tap that switched the protection on, went through. Protecting
   from Check a tag failed the same way when the tag wasn't taken far enough away between taps. Now a check write that
