@@ -548,7 +548,7 @@ F1–F37 replace the second and third boards' open items (C1, C18–C20, C31, C4
 and corrected several of the fixes proposed before. Ticked when done on `develop`; what a phone has to confirm is in
 the test plan. Owner, 2026-12-21: fix them as recommended, on `develop`.
 
-- [ ] **F1, F27** (E1): `apk-cert` accepts only a release's layout, and checks the signatures.
+- [x] **F1, F27** (E1): `apk-cert` accepts only a release's layout, and checks the signatures.
 - [ ] **F2, F13** (C1, E2): the CI run checked by all 40 characters, *push* and no self-hosted runner. `sign-release.sh
   --run-commit` is the owner's decision.
 - [ ] **F3, F35** (E3, E4, E5, E10, E15): the last tap redesigned. *(device: DT-11, DT-16)*

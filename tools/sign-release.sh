@@ -205,6 +205,17 @@ if [ "$actual" != "$expected" ]; then
     echo "!! Signed with certificate $actual, but the release certificate is $expected. Deleted $OUT." >&2
     exit 1
 fi
+# What the heir sheet has people run before they install it: a release it refuses would strand them (board F1). It
+# accepts one layout only, so a new apksigner or AGP that adds a signature block shows up here.
+if command -v python3 >/dev/null 2>&1; then
+    if ! python3 -I -S "$HERE/seedtag.py" apk-cert "$OUT"; then
+        rm -f "$OUT"
+        echo "!! seedtag.py apk-cert refuses the signed APK (above), so nobody could check it. Deleted $OUT." >&2
+        exit 1
+    fi
+else
+    echo "!! No python3 here: before publishing, run python3 -I -S seedtag.py apk-cert $OUT somewhere. It must say OK." >&2
+fi
 "$HERE/check-apk.sh" "$OUT"
 sha256 "$OUT" > "$OUT.sha256"
 echo ">> $OUT is signed with the release key. Publish $OUT.sha256 and the certificate digest with it."

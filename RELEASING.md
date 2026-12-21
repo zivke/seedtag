@@ -192,8 +192,10 @@ tools/sign-release.sh --expect <SHA-256 from the run> /path/to/release-key.jks
 It checks the APK's SHA-256, the clone, the tag (signed with your key, unchanged on GitHub), the commit the APK was
 built from and its permissions, all before `apksigner` asks for the keystore password. Then it signs with the
 signature schemes named explicitly (v2 and v3; no v1, no v4 file), checks with `apksigner verify --min-sdk-version 26`
-that the result has exactly those and one signer, refuses any certificate but the release one, and writes
-`seedtag.apk` and `seedtag.apk.sha256`.
+that the result has exactly those and one signer, refuses any certificate but the release one, runs
+`seedtag.py apk-cert` on it (what the heir sheet has people run: it must say *OK*), and writes `seedtag.apk` and
+`seedtag.apk.sha256`. If `apk-cert` refuses it, a new `apksigner` or AGP added something to the APK: find out what
+before changing either.
 
 ## 6. Test the signed APK
 
@@ -227,8 +229,8 @@ gh release create vX.Y.Z seedtag.apk seedtag.apk.sha256 --verify-tag --title "Se
   `apksigner verify --print-certs seedtag.apk`)" and "SeedTag isn't in any app store";
 - the beta notice: it has been tested only with NXP NTAG21x tags (NTAG213 and NTAG215).
 
-**Then check what GitHub serves.** Download `seedtag.apk` from the release page and compare its SHA-256 with your
-`seedtag.apk.sha256`. The container has your GitHub credentials, so it could replace a release asset later. The
+**Then check what GitHub serves.** Download `seedtag.apk` from the release page, run
+`python3 -I -S seedtag.py apk-cert` on it (*OK*) and compare its SHA-256 with your `seedtag.apk.sha256`. The container has your GitHub credentials, so it could replace a release asset later. The
 published hash and certificate digest are what let anyone, you included, notice that. Keep your copies of
 `seedtag.apk` and `seedtag.apk.sha256`.
 

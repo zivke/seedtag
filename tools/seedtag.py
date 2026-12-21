@@ -61,10 +61,10 @@ any. decrypt and verify also take such a dump in place of BLOB.
 
 apk-cert reads an app file (seedtag.apk) before you install it: it prints the
 file's SHA-256, to compare with seedtag.apk.sha256 from the release, and the
-certificate it's signed with, and says whether that is SeedTag's release
-certificate (exit 0) or not (exit 1: don't install it). Standard library
-only, no password, nothing decrypted. Android checks the signature itself
-when it installs the app; this tells you whose signature it is.
+certificate it's signed with. OK (exit 0) means it's a SeedTag release, signed
+with SeedTag's release key and unchanged since; anything else exits 1: don't
+install it. An old release passes too, so compare the SHA-256 as well.
+Standard library only, no password, nothing decrypted.
 
 verify's OK means the salt and nonce are worked out from the seed and
 password, so nothing can be hidden in them. Random ones are what SeedTag
@@ -1360,9 +1360,15 @@ def _say_if_exact(text: str) -> None:
 # Android SDK nor a JDK. Same digest as tools/release-cert.sha256 (test_seedtag checks they agree).
 RELEASE_CERT_SHA256 = "29370bf9dc6a272f18b3fbac01837c262bcec4035de162dad4fc5175291ae82c"
 
-# APK Signature Scheme blocks (source.android.com, "APK Signature Scheme v2" and "v3"). Android 9 and later use the
-# newest scheme the APK has, Android 8 uses v2; SeedTag needs Android 8, so the old JAR signature (v1) never counts.
-_APK_SCHEMES = {0x7109871A: "v2", 0xF05368C0: "v3", 0x1B93AD61: "v3.1"}
+# The only blocks a SeedTag release has in its APK Signing Block (source.android.com, "APK Signature Scheme v2" and
+# "v3"; the third is padding). Android goes by the newest scheme it knows and finds, so a block this program doesn't
+# know (v3.1, v3.2, whatever comes later) could carry someone else's signature: it's refused, never skipped.
+_APK_V2, _APK_V3, _APK_PADDING = 0x7109871A, 0xF05368C0, 0x42726577
+
+# What the release key signs with: RSA-2048, PKCS #1 v1.5, SHA-256 (signature algorithm 0x0103), exponent 65537.
+_APK_RSA_SHA256 = b"\x03\x01\x00\x00"
+_RSA_2048_SPKI = bytes.fromhex("30820122300d06092a864886f70d01010105000382010f003082010a02820101")  # up to the modulus
+_SHA256_DIGEST_INFO = bytes.fromhex("3031300d060960864801650304020105000420")
 
 
 class ApkError(ValueError):
@@ -1387,14 +1393,22 @@ def _lp_items(buf: bytes) -> "list[bytes]":
     return items
 
 
-def apk_signers(data: bytes) -> "dict[str, list[str]]":
-    """For each signature scheme block in an APK, the SHA-256 of each signer's certificate (hex). Reads only:
-    the signatures themselves are Android's to check, at install."""
-    eocd = data.rfind(b"PK\x05\x06", max(0, len(data) - 65557))
-    if eocd < 0 or eocd + 22 > len(data):
+def _apk_blocks(data: bytes) -> "tuple[dict[int, bytes], int, int, int]":
+    """The APK Signing Block's pairs by ID, and where the block, the ZIP directory and the end record start.
+
+    Accepts only the layout SeedTag's releases have (board F1). Android falls back to the old JAR signature (v1) when
+    it doesn't find a v2 or v3 block where it looks, so every way to put genuine blocks where only this program would
+    find them has to be refused: an end record inside a comment, a directory that doesn't end at the end record, a
+    ZIP64 locator (Android doesn't look any further then)."""
+    end = len(data) - 22
+    if end < 0 or b"PK\x05\x06" not in data[-65557:]:
         raise ApkError("this isn't an APK (not a ZIP file)")
-    cd = int.from_bytes(data[eocd + 16:eocd + 20], "little")
-    if cd < 32 or cd > eocd or data[cd - 16:cd] != b"APK Sig Block 42":
+    if data[end:end + 4] != b"PK\x05\x06" or data[end + 20:end + 22] != b"\0\0":
+        raise ApkError("this APK has something after its end, which no SeedTag release has")
+    size, cd = int.from_bytes(data[end + 12:end + 16], "little"), int.from_bytes(data[end + 16:end + 20], "little")
+    if cd + size != end or data[max(0, end - 20):max(0, end - 16)] == b"PK\x06\x07":
+        raise ApkError("this APK's ZIP directory isn't laid out as in a SeedTag release")
+    if cd < 32 or data[cd - 16:cd] != b"APK Sig Block 42":
         raise ApkError("this APK has no signature of scheme v2 or later, which every SeedTag release has")
     size = int.from_bytes(data[cd - 24:cd - 16], "little")
     start = cd - size - 8
@@ -1402,28 +1416,88 @@ def apk_signers(data: bytes) -> "dict[str, list[str]]":
         raise ApkError("the APK's signature block is damaged")
     pairs, pos, found = data[start + 8:cd - 24], 0, {}
     while pos < len(pairs):
-        if pos + 12 > len(pairs):
-            raise ApkError("the APK's signature block is damaged")
         n = int.from_bytes(pairs[pos:pos + 8], "little")
-        if n < 4 or pos + 8 + n > len(pairs):
+        if pos + 12 > len(pairs) or n < 4 or pos + 8 + n > len(pairs):
             raise ApkError("the APK's signature block is damaged")
-        scheme = _APK_SCHEMES.get(int.from_bytes(pairs[pos + 8:pos + 12], "little"))
-        if scheme:
-            signers, _ = _lp(pairs[pos + 12:pos + 8 + n], 0)
-            digests = []
-            for signer in _lp_items(signers):
-                signed_data, _ = _lp(signer, 0)
-                _, p = _lp(signed_data, 0)  # the digests
-                certs, _ = _lp(signed_data, p)
-                first = _lp_items(certs)[:1]
-                if not first:
-                    raise ApkError("the APK's signature block is damaged")
-                digests.append(hashlib.sha256(first[0]).hexdigest())
-            found[scheme] = digests
+        block = int.from_bytes(pairs[pos + 8:pos + 12], "little")
+        if block in found:
+            raise ApkError(f"this APK has the signature block {block:08x} twice, which no SeedTag release has")
+        if block not in (_APK_V2, _APK_V3, _APK_PADDING):
+            raise ApkError(f"this APK has a signature block this seedtag.py doesn't know ({block:08x}). If it's a "
+                           "newer SeedTag, use the seedtag.py that came with that release")
+        found[block] = pairs[pos + 12:pos + 8 + n]
         pos += 8 + n
-    if not found:
+    if _APK_V2 not in found and _APK_V3 not in found:
         raise ApkError("this APK has no signature of scheme v2 or later, which every SeedTag release has")
-    return found
+    if _APK_V2 not in found or _APK_V3 not in found:
+        raise ApkError("this APK isn't signed with both scheme v2 and v3, as every SeedTag release is")
+    return found, start, cd, end
+
+
+def _apk_signer_parts(signer: bytes) -> "tuple[bytes, bytes, bytes]":
+    """A signer's signed data, and in it the digests and the first certificate."""
+    signed_data, _ = _lp(signer, 0)
+    digests, p = _lp(signed_data, 0)
+    certs = _lp_items(_lp(signed_data, p)[0])
+    if not certs:
+        raise ApkError("the APK's signature block is damaged")
+    return signed_data, digests, certs[0]
+
+
+def apk_signers(data: bytes) -> "dict[str, list[str]]":
+    """For schemes v2 and v3, the SHA-256 of each signer's certificate (hex). Says nothing yet about whether the
+    signatures hold: [apk_verify] does."""
+    found, _, _, _ = _apk_blocks(data)
+    return {name: [hashlib.sha256(_apk_signer_parts(signer)[2]).hexdigest() for signer in _lp_items(_lp(found[block], 0)[0])]
+            for name, block in (("v2", _APK_V2), ("v3", _APK_V3))}
+
+
+def _apk_content_digest(data: bytes, start: int, cd: int, end: int) -> bytes:
+    """Scheme v2's and v3's SHA-256 over everything but the signing block, in chunks of 1 MiB."""
+    view = memoryview(data)
+    record = data[end:end + 16] + start.to_bytes(4, "little") + data[end + 20:]  # as if there were no signing block
+    chunks = []
+    for part in (view[:start], view[cd:end], memoryview(record)):
+        for o in range(0, len(part), 1 << 20):
+            chunk = part[o:o + (1 << 20)]
+            h = hashlib.sha256(b"\xa5" + len(chunk).to_bytes(4, "little"))
+            h.update(chunk)
+            chunks.append(h.digest())
+    return hashlib.sha256(b"\x5a" + len(chunks).to_bytes(4, "little") + b"".join(chunks)).digest()
+
+
+def _rsa_sha256_holds(cert: bytes, message: bytes, signature: bytes) -> bool:
+    """RSASSA-PKCS1-v1_5 with SHA-256 (RFC 8017, 8.2.2), with the RSA-2048 key in [cert], whose own SHA-256 the caller
+    has compared: that's why finding the key by its fixed prefix is enough. Nothing here is secret."""
+    at = cert.find(_RSA_2048_SPKI)
+    if at < 0 or len(signature) != 256:
+        return False
+    at += len(_RSA_2048_SPKI)
+    n, exponent = int.from_bytes(cert[at:at + 257], "big"), cert[at + 257:at + 262]
+    if exponent != b"\x02\x03\x01\x00\x01" or n.bit_length() != 2048:
+        return False
+    info = _SHA256_DIGEST_INFO + hashlib.sha256(message).digest()
+    want = b"\x00\x01" + b"\xff" * (256 - 3 - len(info)) + b"\x00" + info
+    return pow(int.from_bytes(signature, "big"), 65537, n).to_bytes(256, "big") == want
+
+
+def apk_verify(data: bytes) -> None:
+    """Checks that both signatures hold for this very file (board F27); raises [ApkError] if not. Call it only when
+    [apk_signers] gave exactly one signer for each scheme, with the expected certificate."""
+    found, start, cd, end = _apk_blocks(data)
+    content = _apk_content_digest(data, start, cd, end)
+    changed = ApkError("the file isn't what SeedTag's key signed: it's damaged, or someone changed it")
+    for block in (_APK_V2, _APK_V3):
+        signer = _lp_items(_lp(found[block], 0)[0])[0]
+        signed_data, digests, cert = _apk_signer_parts(signer)
+        _, p = _lp(signer, 0)
+        if block == _APK_V3:
+            p += 8  # the lowest and highest Android version, also in the signed data
+        signatures = _lp_items(_lp(signer, p)[0])
+        if not any(s[:4] == _APK_RSA_SHA256 and _rsa_sha256_holds(cert, signed_data, _lp(s, 4)[0]) for s in signatures):
+            raise changed
+        if not any(d[:4] == _APK_RSA_SHA256 and _lp(d, 4)[0] == content for d in _lp_items(digests)):
+            raise changed
 
 
 def _apk_cert(argv) -> int:
@@ -1447,7 +1521,12 @@ def _apk_cert(argv) -> int:
     if certs != [RELEASE_CERT_SHA256]:
         print("NOT GENUINE: this isn't SeedTag's release certificate. Don't install it.")
         return 1
-    print("OK: signed with SeedTag's release certificate (Android checks the signature itself when installing it).")
+    try:
+        apk_verify(data)
+    except ApkError as e:
+        print(f"NOT GENUINE: {e}. Don't install it.")
+        return 1
+    print("OK: this is a SeedTag release, signed with its release certificate, and nothing in it was changed.")
     return 0
 
 

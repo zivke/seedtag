@@ -364,8 +364,8 @@ The safest way to use SeedTag, from start to finish:
    setup, skip Wi-Fi and don't add a Google account (if the setup wizard insists on Wi-Fi, do the updates before
    the reset instead). Take the SIM out. From now on it never goes online.
 2. **Install SeedTag without adb.** On a computer, check the APK: `python3 -I -S seedtag.py apk-cert seedtag.apk`
-   prints its SHA-256, to compare with the release notes, and says *OK* only for SeedTag's release certificate
-   (SHA-256 `29370bf9…`, see [Signing a release](#signing-a-release); `apksigner verify --print-certs` shows the
+   prints its SHA-256, to compare with the release notes, and says *OK* only for a file signed with SeedTag's
+   release key and unchanged since (certificate SHA-256 `29370bf9…`, see [Signing a release](#signing-a-release); `apksigner verify --print-certs` shows the
    same). Get it only from this project's GitHub releases: SeedTag isn't in any app store, so a listing there isn't
    SeedTag. Copy it to the phone over USB file transfer or an SD card, install it
    with the Files app, then turn *Install unknown apps* off again for that app. Leave Developer options off.

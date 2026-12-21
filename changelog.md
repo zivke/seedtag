@@ -10,8 +10,10 @@ All notable user-visible changes to SeedTag. The format follows
 - A wrong seed word can be fixed on its own: tap it, in *Enter your words* or *Check your words*, and type just that
   word again. Tapping it again, or **⌫** with no letters typed, keeps the old word.
 - `seedtag.py apk-cert seedtag.apk` checks an app file before it's installed, with Python's standard library alone:
-  it prints the file's SHA-256 and its signing certificate, and says *OK* only for SeedTag's release certificate
-  (exit 1 otherwise, also for a second signer or a different key in any signature block). The heir sheet has the
+  it prints the file's SHA-256 and its signing certificate, and says *OK* only for a file signed with SeedTag's
+  release key and unchanged since. It checks the signatures themselves, and refuses any APK laid out differently from
+  a SeedTag release, so nobody can hide their own signature behind the genuine one (exit 1; boards C32, F1, F27).
+  `sign-release.sh` runs it on every release. The heir sheet has the
   certificate pre-printed and a row for the app file kept with `seedtag.py`; the README and heir sheet say to keep
   `seedtag.apk` and its SHA-256 next to `seedtag.py`, and that SeedTag isn't in any app store (board C32).
 - `FORMAT.md` walks through one backup step by step in hex (the password after NFKD, both Argon2id outputs, the key,

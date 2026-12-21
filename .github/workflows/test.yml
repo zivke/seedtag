@@ -56,7 +56,7 @@ jobs:
           "$py/bin/python3" --version
           if ! "$py/bin/python3" -m pip install --require-hashes --only-binary :all: --target "$RUNNER_TEMP/py-new" -r tools/requirements-ci.txt; then
             echo "::warning::the pinned packages don't install on $("$py/bin/python3" --version); only the tests that need no package"
-            SEEDTAG_SLOW_TESTS=1 "$py/bin/python3" -I -S -W error tools/test_seedtag.py Bip39 BlobText BuiltinCrypto TagDump AppKeyboard
+            SEEDTAG_SLOW_TESTS=1 "$py/bin/python3" -I -S -W error tools/test_seedtag.py Bip39 BlobText BuiltinCrypto TagDump AppKeyboard ApkCert
             exit $?
           fi
           PYTHONPATH="$RUNNER_TEMP/py-new" SEEDTAG_REQUIRE_BACKENDS=cryptography "$py/bin/python3" -W error tools/test_seedtag.py

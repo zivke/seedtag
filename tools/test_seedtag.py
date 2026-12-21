@@ -704,40 +704,85 @@ def ntag213_pages(message: bytes, rest: bytes = b"", cfg0="04 00 00 FF", cfg1="0
 
 
 class ApkCert(unittest.TestCase):
-    """Board C32: seedtag.py apk-cert reads an APK's signature scheme blocks with the standard library alone."""
+    """seedtag.py apk-cert (boards C32, F1, F27), with the standard library alone: OK only for the one layout SeedTag's
+    releases have, with signatures that hold. Every other layout here is one Android reads differently, or may."""
+
+    V2, V3, V31, V32, PADDING = 0x7109871A, 0xF05368C0, 0x1B93AD61, 0x70E1C89F, 0x42726577
+
+    # A test-only RSA-2048 key, no secret at all: both primes are published (RFC 2409's 1024-bit group, and the largest
+    # prime below 2^1024), so nobody can take it for a real one.
+    P = int("FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B22514A08798E3404DDEF9519B3CD3A431B"
+            "302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7EDEE386BFB5A899FA5AE9F24117C4B1FE6"
+            "49286651ECE65381FFFFFFFFFFFFFFFF", 16)
+    Q = 2 ** 1024 - 105
+    N = P * Q
+
+    @classmethod
+    def setUpClass(cls):
+        # pow(e, -1, m) needs Python 3.8, as seedtag.py does.
+        cls.D = pow(65537, -1, (cls.P - 1) * (cls.Q - 1))
+        cls.CERT = (b"a certificate with the key " + bytes.fromhex("30820122300d06092a864886f70d01010105000382010f003082010a02820101")
+                    + cls.N.to_bytes(257, "big") + bytes.fromhex("0203010001") + b" and more")
+        cls.OTHER = cls.CERT.replace(b"and more", b"and else")  # another certificate for the same key
+        cls.GOOD = hashlib.sha256(cls.CERT).hexdigest()
 
     @staticmethod
-    def apk(blocks):
-        """A small ZIP with an APK Signing Block of [blocks] (scheme id, [signer certificate lists]) in front of
-        its central directory, laid out as source.android.com describes it."""
-        import struct
+    def le(n, size=4):
+        return n.to_bytes(size, "little")
+
+    @classmethod
+    def lp(cls, b):
+        return cls.le(len(b)) + b
+
+    @staticmethod
+    def zip_parts(content=b"manifest", comment=b""):
+        """A small ZIP as (entries, directory, end record); [comment] is the directory entry's own."""
         import zipfile
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as z:
-            z.writestr("AndroidManifest.xml", b"manifest")
+            info = zipfile.ZipInfo("AndroidManifest.xml")
+            info.comment = comment
+            z.writestr(info, content)
         data = buf.getvalue()
-        eocd = data.rfind(b"PK\x05\x06")
-        cd = int.from_bytes(data[eocd + 16:eocd + 20], "little")
+        cd = int.from_bytes(data[-6:-2], "little")
+        return data[:cd], data[cd:-22], data[-22:]
 
-        def lp(b):
-            return struct.pack("<I", len(b)) + b
-        pairs = b""
-        for scheme, signers in blocks:
-            body = b""
-            for certs in signers:
-                signed = lp(b"") + lp(b"".join(lp(c) for c in certs)) + lp(b"")
-                body += lp(lp(signed) + (struct.pack("<II", 26, 0x7FFFFFFF) if scheme != 0x7109871A else b"")
-                           + lp(b"") + lp(b"pubkey"))
-            value = struct.pack("<I", scheme) + lp(body)
-            pairs += struct.pack("<Q", len(value)) + value
-        size = len(pairs) + 24
-        block = struct.pack("<Q", size) + pairs + struct.pack("<Q", size) + b"APK Sig Block 42"
-        new_cd = cd + len(block)
-        tail = data[cd:eocd + 16] + struct.pack("<I", new_cd) + data[eocd + 20:]
-        return data[:cd] + block + tail
+    @classmethod
+    def content_digest(cls, parts):
+        entries, directory, end = parts  # each under 1 MiB here, so each is one chunk
+        end = end[:16] + cls.le(len(entries)) + end[20:]
+        chunks = b"".join(hashlib.sha256(b"\xa5" + cls.le(len(p)) + p).digest() for p in (entries, directory, end))
+        return hashlib.sha256(b"\x5a" + cls.le(3) + chunks).digest()
+
+    @classmethod
+    def signer(cls, scheme, cert, digest):
+        """One signer as the scheme lays it out, really signed with the test key."""
+        algorithm = bytes.fromhex("03010000")
+        android = b"" if scheme == cls.V2 else cls.le(28) + cls.le(0x7FFFFFFF)
+        signed = cls.lp(cls.lp(algorithm + cls.lp(digest))) + cls.lp(cls.lp(cert)) + android + cls.lp(b"")
+        info = bytes.fromhex("3031300d060960864801650304020105000420") + hashlib.sha256(signed).digest()
+        em = b"\x00\x01" + b"\xff" * (253 - len(info)) + b"\x00" + info
+        signature = pow(int.from_bytes(em, "big"), cls.D, cls.N).to_bytes(256, "big")
+        return cls.lp(signed) + android + cls.lp(cls.lp(algorithm + cls.lp(signature))) + cls.lp(b"public key")
+
+    def block(self, scheme, certs=None, parts=None):
+        digest = self.content_digest(parts or self.zip_parts())
+        return scheme, self.lp(b"".join(self.lp(self.signer(scheme, c, digest)) for c in (certs or [self.CERT])))
+
+    def genuine(self, parts=None):
+        return [self.block(self.V2, parts=parts), self.block(self.V3, parts=parts)]
+
+    def apk(self, blocks, parts=None, gap=b"", directory_size=None):
+        """An APK with a signing block of [blocks] (ID, value), and [gap] between its directory and its end record."""
+        entries, directory, end = parts or self.zip_parts()
+        pairs = b"".join(self.le(len(v) + 4, 8) + self.le(i) + v for i, v in blocks)
+        size = self.le(len(pairs) + 24, 8)
+        signed = entries + size + pairs + size + b"APK Sig Block 42"
+        size = len(directory) if directory_size is None else directory_size
+        return signed + directory + gap + end[:12] + self.le(size) + self.le(len(signed)) + end[20:]
 
     def run_cert(self, data):
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(seedtag, "RELEASE_CERT_SHA256", self.GOOD):
             path = os.path.join(d, "seedtag.apk")
             with open(path, "wb") as fh:
                 fh.write(data)
@@ -746,48 +791,108 @@ class ApkCert(unittest.TestCase):
                 code = seedtag.main(["apk-cert", path])
             return code, out.getvalue() + err.getvalue()
 
+    def refused(self, data, why):
+        code, out = self.run_cert(data)
+        self.assertEqual(1, code, out)
+        self.assertIn(why, out)
+        self.assertIn("Don't install it", out)
+        self.assertNotIn("OK", out)
+
     def test_release_cert_matches_the_file_sign_release_uses(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "release-cert.sha256")) as fh:
             self.assertEqual(fh.read().strip(), seedtag.RELEASE_CERT_SHA256)
 
-    def test_genuine_and_not(self):
-        cert, other = b"release certificate DER", b"someone else's certificate"
-        good = hashlib.sha256(cert).hexdigest()
-        v2, v3 = 0x7109871A, 0xF05368C0
-        self.assertEqual({"v2": [good], "v3": [good]}, seedtag.apk_signers(self.apk([(v2, [[cert]]), (v3, [[cert]])])))
-        with mock.patch.object(seedtag, "RELEASE_CERT_SHA256", good):
-            code, out = self.run_cert(self.apk([(v2, [[cert]]), (v3, [[cert]]), (0x42726577, [])]))
+    def test_genuine(self):
+        for blocks in (self.genuine(), self.genuine() + [(self.PADDING, bytes(100))]):
+            code, out = self.run_cert(self.apk(blocks))
             self.assertEqual(0, code, out)
-            self.assertIn("OK: signed with SeedTag's release certificate", out)
-            self.assertIn(f"certificate SHA-256: {good}  (v2, v3)", out)
-            # Android 9+ goes by v3: a genuine v2 next to another key's v3 isn't genuine.
-            code, out = self.run_cert(self.apk([(v2, [[cert]]), (v3, [[other]])]))
-            self.assertEqual(1, code)
-            self.assertIn("NOT GENUINE", out)
-            # Two signers.
-            code, out = self.run_cert(self.apk([(v2, [[cert], [other]])]))
-            self.assertEqual(1, code)
-            self.assertIn("more than one key", out)
-        code, out = self.run_cert(self.apk([(v3, [[cert]])]))
-        self.assertEqual(1, code)
-        self.assertIn("isn't SeedTag's release certificate", out)
+            self.assertIn("OK: this is a SeedTag release", out)
+            self.assertIn(f"certificate SHA-256: {self.GOOD}  (v2, v3)", out)
+
+    def test_content_over_one_chunk(self):
+        """The chunked digest against an independent one, with entries of more than 1 MiB."""
+        parts = self.zip_parts(bytes(range(256)) * 5000)
+        entries, directory, end = parts
+        chunks = [entries[:1 << 20], entries[1 << 20:], directory, end[:16] + self.le(len(entries)) + end[20:]]
+        want = hashlib.sha256(b"\x5a" + self.le(4) + b"".join(
+            hashlib.sha256(b"\xa5" + self.le(len(c)) + c).digest() for c in chunks)).digest()
+        with mock.patch.object(self, "content_digest", lambda parts: want):
+            code, out = self.run_cert(self.apk(self.genuine(parts), parts))
+        self.assertEqual(0, code, out)
+
+    def test_another_key(self):
+        other = "isn't SeedTag's release certificate"
+        self.refused(self.apk([self.block(self.V2, [self.OTHER]), self.block(self.V3, [self.OTHER])]), other)
+        # Android 9 and later go by v3: a genuine v2 next to another key's v3 isn't genuine.
+        self.refused(self.apk([self.block(self.V2), self.block(self.V3, [self.OTHER])]), other)
+        two = [self.block(self.V2, [self.CERT, self.OTHER]), self.block(self.V3)]
+        self.refused(self.apk(two), "more than one key")
+
+    def test_blocks_android_would_not_go_by(self):
+        """Genuine blocks next to others: Android takes the first of an ID, and a scheme newer than v3 before v3."""
+        attacker = [self.block(self.V2, [self.OTHER]), self.block(self.V3, [self.OTHER])]
+        self.refused(self.apk(attacker + self.genuine()), "twice")
+        self.refused(self.apk(self.genuine() + attacker), "twice")
+        self.refused(self.apk(self.genuine() + [(self.PADDING, b"")] * 2), "twice")
+        for scheme in (self.V31, self.V32, 0x12345678):
+            self.refused(self.apk(self.genuine() + [self.block(scheme, [self.OTHER])]), f"doesn't know ({scheme:08x})")
+
+    def test_one_scheme_missing(self):
+        """Without v2, Android 8 goes by the old JAR signature, whoever made it."""
+        self.refused(self.apk([self.block(self.V3)]), "both scheme v2 and v3")
+        self.refused(self.apk([self.block(self.V2)]), "both scheme v2 and v3")
+        self.refused(self.apk([(self.PADDING, b"")]), "no signature of scheme v2 or later")
+
+    def test_blocks_android_would_not_find(self):
+        """Genuine blocks Android doesn't find, so that it goes by the old JAR signature, on every version."""
+        layout, after = "directory isn't laid out", "something after its end"
+        locator = b"PK\x06\x07" + bytes(16)
+        self.refused(self.apk(self.genuine(), gap=bytes(4)), layout)
+        self.refused(self.apk(self.genuine(), gap=locator), layout)
+        self.refused(self.apk(self.genuine(), directory_size=5), layout)
+        inside = self.zip_parts(comment=locator)  # nothing to see but the locator itself
+        self.assertEqual(locator, inside[1][-20:])
+        self.refused(self.apk(self.genuine(inside), inside), layout)
+        self.refused(self.apk(self.genuine()) + b"xx", after)
+        # An end record inside the comment of the one Android uses.
+        outer, inner = self.apk([self.block(self.V2, [self.OTHER]), self.block(self.V3, [self.OTHER])]), self.apk(self.genuine())
+        inner = inner[:-6] + self.le(int.from_bytes(inner[-6:-2], "little") + len(outer)) + inner[-2:]
+        # The layout alone looks right; only the signature check catches it.
+        self.refused(outer[:-2] + self.le(len(inner), 2) + inner, "isn't what SeedTag's key signed")
+
+    def test_changed_after_signing(self):
+        """The genuine certificate is public: a block that has it proves nothing until its signature holds."""
+        changed = "isn't what SeedTag's key signed"
+        good = self.apk(self.genuine())
+        self.assertEqual(0, self.run_cert(good)[0])
+        at = good.index(b"manifest")
+        self.refused(good[:at] + b"M" + good[at + 1:], changed)
+        other = self.zip_parts(b"another app")
+        self.refused(self.apk(self.genuine(), other), changed)
+        # The right digest, but not signed: the signed data changed under an old signature.
+        blocks = [(i, v.replace(self.content_digest(self.zip_parts()), self.content_digest(other))) for i, v in self.genuine()]
+        self.refused(self.apk(blocks, other), changed)
+        # Only one of the two holds.
+        for mixed in ([self.block(self.V2), self.block(self.V3, parts=other)], [self.block(self.V2, parts=other), self.block(self.V3)]):
+            self.refused(self.apk(mixed), changed)
 
     def test_unsigned_or_not_an_apk(self):
-        import zipfile
-        buf = io.BytesIO()
-        with zipfile.ZipFile(buf, "w") as z:
-            z.writestr("a", b"a")
-        code, out = self.run_cert(buf.getvalue())
-        self.assertEqual(1, code)
-        self.assertIn("no signature of scheme v2 or later", out)
-        code, out = self.run_cert(b"not a zip at all")
-        self.assertEqual(1, code)
-        self.assertIn("isn't an APK", out)
-        damaged = bytearray(self.apk([(0x7109871A, [[b"c"]])]))
+        self.refused(b"".join(self.zip_parts()), "no signature of scheme v2 or later")
+        self.refused(b"not a zip at all", "isn't an APK")
+        self.refused(b"", "isn't an APK")
+        damaged = bytearray(self.apk(self.genuine()))
         damaged[damaged.find(b"APK Sig Block 42") - 8] ^= 0x40  # the size at the end no longer matches
-        code, out = self.run_cert(bytes(damaged))
-        self.assertEqual(1, code)
-        self.assertIn("damaged", out)
+        self.refused(bytes(damaged), "damaged")
+
+    def test_damage_never_crashes_or_passes(self):
+        """Every byte of the signing block's headers and lengths flipped: refused, or only padding; never a traceback."""
+        good = self.apk(self.genuine())
+        start = len(self.zip_parts()[0])
+        for i in list(range(start, start + 120)) + list(range(len(good) - 22, len(good))):
+            damaged = bytearray(good)
+            damaged[i] ^= 0x01
+            code, out = self.run_cert(bytes(damaged))
+            self.assertEqual(1, code, f"byte {i}: {out}")
 
 
 class TagKey(unittest.TestCase):
