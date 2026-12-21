@@ -462,8 +462,8 @@ left is around the blob, where nothing checks it:
   four Flipper `.nfc` dumps from NFC Tools (`other/tag-dumps/`, not committed): Android writes the TLV, the message
   and the terminator, pads that page with 00, and leaves the rest. A 12-word backup over a 24-word one keeps the
   old backup's last 18 characters after it (harmless: its salt and nonce are gone). Worse, a tag used with another
-  app first keeps that data: one dump had the end of a plain-text BIP39 phrase from an earlier NFC Tools write
-  after the backup. So even an honest tag fails an "everything else is zero" check, and Back up doesn't clear old
+  app first keeps that data: one dump had the end of a plain-text BIP39 phrase (a test phrase) from an earlier NFC
+  Tools write after the backup. So even an honest tag fails an "everything else is zero" check, and Back up doesn't clear old
   plain text.
   - [x] Zero the pages after the terminator with raw page writes on every Back up and read them back, so a clean
     tag's dump is predictable (NTAG21x and Ultralight C, through `MifareUltralight`; `Type2Tlv.freeAfterTerminator`).
@@ -541,6 +541,31 @@ left is around the blob, where nothing checks it:
   sheet's table), the *Safety advice level* slider atop Before you start (No advice to Maximum, red to green, the
   GitHub link asking first like Settings: `Dialog.ConfirmLink`), the level's checklist items, the password step's dice advice and
   rating (`Passphrase.isWordPassphrase`, `passwordCountsAsDice`), Done's next steps; device rows 7.102-7.105 and tools 5.28 passed (2026-11-30, 2026-12-03).
+
+## Fourth expert board (open items from [the 2026-12-21 review](reports/2026-12-21-expert-board-review.md))
+
+F1–F37 replace the second and third boards' open items (C1, C18–C20, C31, C40, E1–E25): the fourth board checked each
+and corrected several of the fixes proposed before. Ticked when done on `develop`; what a phone has to confirm is in
+the test plan. Owner, 2026-12-21: fix them as recommended, on `develop`.
+
+- [ ] **F1, F27** (E1): `apk-cert` accepts only a release's layout, and checks the signatures.
+- [ ] **F2, F13** (C1, E2): the CI run checked by all 40 characters, *push* and no self-hosted runner. `sign-release.sh
+  --run-commit` is the owner's decision.
+- [ ] **F3, F35** (E3, E4, E5, E10, E15): the last tap redesigned. *(device: DT-11, DT-16)*
+- [ ] **F4, F22, F25** (E12, E17): a copy's last tap always says how it ended; a closed question decides nothing.
+- [ ] **F5** (C18, E6): erasing or writing over a protected tag in two taps. *(device: DT-12 first)*
+- [ ] **F6, F17, F18, F36**: one chip check for every scan; a tag that wobbles is never "not original" or "not possible".
+- [ ] **F7, F8, F15** (E8): the overlay and accessibility warnings, and banners on the two password screens left out.
+- [ ] **F9, F10, F11** (E19): the heir sheet, and what `seedtag.py` says without its file.
+- [ ] **F12:** register SeedTag's package name and release key with Google's developer verification, announced worldwide
+  for 2027 (owner: yes, eventually). Until then, a line on the heir sheet.
+- [ ] **F14** (C16, E7): release blockers and what a test result records.
+- [ ] **F16, F26** (E9, E14): never past the data area, whatever the tag claims; read-only over clean memory only.
+- [ ] **F19, F20, F21:** word entry: words that begin longer ones, **⌫** while retyping, the message in view.
+- [ ] **F23, F24** (E16, E18, E24): the split-screen refusal in the scan prompt; radios watched while SeedTag is open.
+- [ ] **F28–F34** (E20, E23, E25): the smaller ones.
+- [ ] **F37** (E21, E22): docs that fell behind the code.
+- [x] **E11:** no per-tag write password (owner, 2026-12-21). Copies share one, so the app says to do it at home.
 
 ## Possibly later (second expert board, [2026-12-06](reports/2026-12-06-expert-board-review.md))
 

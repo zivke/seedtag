@@ -12,9 +12,10 @@ procedure written out for SeedTag; where the two differ, this file is the setup 
   - first board (`2026-11-16-expert-board-review.md`): B for findings, I for Info, and other letters (A1, H1, …)
     for its device tests;
   - second board (`2026-12-06-…`): C for findings, D for device tests, RT-n for red-team items;
-  - third board (`2026-12-09-…`): E for findings, DT-n for device tests.
+  - third board (`2026-12-09-…`): E for findings, DT-1 to DT-10 for device tests;
+  - fourth board (`2026-12-21-…`): F for findings, DT-11 to DT-22 for device tests.
 
-  **Next board: F**, with device tests as DT-n. Don't reuse A–E, H or I.
+  **Next board: G**, with device tests from DT-23 on. Don't reuse A–F, H or I.
 - **Commands the seats may run:**
   - `make test`, `make test-cross`, `make check`, `make check-shell`;
   - `./gradlew -q --dependency-verification=strict :core:test`;
@@ -37,7 +38,7 @@ procedure written out for SeedTag; where the two differ, this file is the setup 
   instrumented tests. Claims about these are marked R. Device tests go to the owner.
 - **Manual / device test plan:** `reports/2026-11-11-manual-test-plan.md` (section 7 app, section 5 tools). Its
   uncommitted edits are the owner's results, so it is read-only for the board and never committed by it.
-- **Owner's standing decisions** (as of 2026-12-09):
+- **Owner's standing decisions** (as of 2026-12-21):
   - C1 (release-path verification) waits until the owner understands it.
   - C12 is not fixed: people write the password twice correctly.
   - Basic leaves out the seed ID and the tag check code on purpose (C10, C11).
@@ -46,7 +47,10 @@ procedure written out for SeedTag; where the two differ, this file is the setup 
   - C15, C34 and RT-8 are deferred to TODO.md, "Possibly later".
   - No backward compatibility for protection at AUTH0 03h: nothing with protection is released.
   - Releases happen only when the owner asks. The board implements nothing.
-  - Pending from the third board: E11 (a per-tag write password).
+  - E11: no per-tag write password (2026-12-21). All copies of a backup share one; the app says to protect, test and
+    erase tags at home instead.
+  - F12: register SeedTag with Google's developer verification, eventually (2026-12-21; the owner does it).
+  - Pending: `sign-release.sh --run-commit` (F2).
 
 ## Seats
 
