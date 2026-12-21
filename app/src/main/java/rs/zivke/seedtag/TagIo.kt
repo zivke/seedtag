@@ -17,7 +17,10 @@ import java.io.Closeable
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import rs.zivke.seedtag.core.AfterWrite
+import rs.zivke.seedtag.core.ChipCheck
 import rs.zivke.seedtag.core.ChipLink
+import rs.zivke.seedtag.core.ChipReader
+import rs.zivke.seedtag.core.ChipRefused
 import rs.zivke.seedtag.core.EraseCheck
 import rs.zivke.seedtag.core.EraseFiller
 import rs.zivke.seedtag.core.Guarded
@@ -25,7 +28,7 @@ import rs.zivke.seedtag.core.MifareMad
 import rs.zivke.seedtag.core.NdefText
 import rs.zivke.seedtag.core.NtagChip
 import rs.zivke.seedtag.core.NtagConfig
-import rs.zivke.seedtag.core.NtagIdentity
+import rs.zivke.seedtag.core.NtagState
 import rs.zivke.seedtag.core.NtagLock
 import rs.zivke.seedtag.core.OverwriteTarget
 import rs.zivke.seedtag.core.Protection
@@ -47,6 +50,10 @@ import rs.zivke.seedtag.core.guarded
 /** Blocking tag I/O. Call only from the NFC reader-mode callback thread. */
 object TagIo {
 
+    /** Whether it's protected isn't known: say so before the words are typed, or an unprotected tag's erase is offered (board F18). */
+    private const val NOT_CHECKED =
+        "The tag moved before SeedTag could check its chip. Nothing was changed. Hold it still against the phone, or try " +
+            "another spot. If this keeps happening, use another tag."
     private const val NOT_READ = "Couldn't read the tag properly (it may have moved away too soon). Hold it still against the phone and try again."
 
     /**
@@ -226,15 +233,15 @@ object TagIo {
         /** A Type 2 tag set up for NDEF (capability container E1h) with no NDEF message in its data area (board B20e). */
         data object NoNdefData : Probe
         /**
-         * [chip]: which chip it is and its write protection ([chipInfo]), null if that couldn't be checked.
+         * [chip]: which chip it is and its write protection ([chipInfo]).
          * [protected]: it has a write password in force (an NTAG21x's AUTH0 on).
          */
         /** [malformed]: its NDEF data couldn't be parsed ([msg] is null then); only when [probe] was asked to say so. */
         class Formatted(
-            val msg: NdefMessage?, val writable: Boolean, val maxSize: Int, val canMakeReadOnly: Boolean, val chip: TagInfo?,
+            val msg: NdefMessage?, val writable: Boolean, val maxSize: Int, val canMakeReadOnly: Boolean, val chip: TagInfo,
             val malformed: Boolean = false,
         ) : Probe {
-            val protected: Boolean get() = chip?.identity != null && chip.protection != Protection.Off
+            val protected: Boolean get() = chip.identity != null && chip.protection != Protection.Off
         }
     }
 
@@ -265,7 +272,7 @@ object TagIo {
             val writable = it.isWritable
             val canMakeReadOnly = it.canMakeReadOnly()
             // Last, as it may end the chip's session (GET_VERSION): everything NDEF is read by now.
-            val chip = if (writable) chipInfo(tag, it) else TagInfo(null)
+            val chip = if (writable) chipInfo(tag, it) else TagInfo(null, readOnly = true)
             return Probe.Formatted(msg, writable, it.maxSize, canMakeReadOnly, chip, malformed)
         }
     }
@@ -275,6 +282,7 @@ object TagIo {
         val classic = MifareClassic::class.java.name in tag.techList
         return when (val p = probe(tag)) {
             Probe.NotRead -> TagResult.Failed(NOT_READ)
+            is Probe.Formatted if !p.chip.checked -> TagResult.Failed(NOT_CHECKED)
             Probe.NoNdefData -> TagResult.NoNdefData(tag.id ?: ByteArray(0))
             Probe.Unsupported -> TagResult.Checked(TagCheck(supported = false, ndef = false, capacity = null))
             Probe.Blank -> {
@@ -298,6 +306,7 @@ object TagIo {
 
     private fun inspect(tag: Tag): TagResult = when (val p = probe(tag, tolerateMalformed = true)) {
         Probe.NotRead -> TagResult.Failed(NOT_READ)
+        is Probe.Formatted if !p.chip.checked -> TagResult.Failed(NOT_CHECKED)
         Probe.NoNdefData -> TagResult.NoNdefData(tag.id ?: ByteArray(0))
         Probe.Unsupported, Probe.Blank -> TagResult.Inspected(
             EraseCheck(p == Probe.Blank, ndef = false, writable = false, TagContent.Empty, null, null, null),
@@ -313,7 +322,7 @@ object TagIo {
                     // Protected: only a SeedTag backup, whose password removes the protection (writes only).
                     target = target.takeIf {
                         p.writable && (!p.malformed || it.isSameTag(tag.id)) &&
-                            (!p.protected || (content == TagContent.Backup && p.chip?.protection == Protection.Write))
+                            (!p.protected || (content == TagContent.Backup && p.chip.protection == Protection.Write))
                     },
                     protected = p.protected, malformed = p.malformed,
                 ),
@@ -603,7 +612,7 @@ object TagIo {
                         throw e
                     } catch (e: IOException) {
                         it.reselect()
-                        val on = ntagState(it, askVersion = false)?.config?.protection.let { p -> p != null && p != Protection.Off }
+                        val on = ntagState(it)?.config?.protection.let { p -> p != null && p != Protection.Off }
                         return if (on) Rest.Interrupted else Rest.NotPossible
                     }
                 }
@@ -634,16 +643,25 @@ object TagIo {
      * NTAG213-compatible chips from other makers would be left out (board finding B12). Type 2
      * chips answer with SAK 00h; [of] is null for any other tag.
      */
-    private class Type2Raw(private val nfcA: NfcA) : Closeable, ChipLink {
+    private class Type2Raw(private val nfcA: NfcA) : Closeable, ChipLink, ChipReader {
         /** The tag's UID in hex (not secret), to remember what a chip answered. */
         val uid: String = TagUid.hex(nfcA.tag.id)
 
         fun connect() = nfcA.connect()
 
-        /** 16 bytes (4 pages) from [page]. Anything shorter is a NAK, or not a Type 2 chip ([Refused]). */
+        /**
+         * 16 bytes (4 pages) from [page]. AOSP reports a NAK as a plain IOException, other phones as a reply of one byte:
+         * [ChipRefused] either way. No answer is a TagLostException.
+         */
         override fun read(page: Int): ByteArray {
-            val r = nfcA.transceive(Type2Memory.readCommand(page))
-            if (r.size < 16) throw Refused("READ $page: ${r.size} bytes")
+            val r = try {
+                nfcA.transceive(Type2Memory.readCommand(page))
+            } catch (e: TagLostException) {
+                throw e
+            } catch (e: IOException) {
+                throw ChipRefused("READ $page: ${e.message}")
+            }
+            if (r.size < 16) throw ChipRefused("READ $page: ${r.size} bytes")
             return r.copyOf(16)
         }
 
@@ -681,11 +699,11 @@ object TagIo {
          * GET_VERSION's 8 bytes, or null if the chip refused it (a MIFARE Ultralight or Ultralight C
          * does). A refused command ends the chip's session: send nothing after a null.
          */
-        fun getVersion(): ByteArray? = refusedAsNull { nfcA.transceive(NtagChip.GET_VERSION) }?.takeIf { it.size == 8 }
+        override fun version(): ByteArray? = refusedAsNull { nfcA.transceive(NtagChip.GET_VERSION) }?.takeIf { it.size == 8 }
 
         /**
          * PWD_AUTH with [pwd]: the chip's PACK if it accepted it, null if it refused (the wrong password,
-         * or no password support). As with [getVersion], a refusal ends the session.
+         * or no password support). As with [version], a refusal ends the session.
          */
         fun pwdAuth(pwd: ByteArray): ByteArray? =
             refusedAsNull { nfcA.transceive(byteArrayOf(0x1B) + pwd) }?.takeIf { it.size == 2 }
@@ -722,132 +740,43 @@ object TagIo {
             val differs = differences(msg, text).ifEmpty {
                 if (rawHolds(tag, it, messageFor(text).toByteArray()) == false) listOf(RAW_DIFFERS) else emptyList()
             }
-            return TagResult.Read(text, differs, if (withInfo) tagInfo(tag, it) else null, TagUid.hex(tag.id))
+            return TagResult.Read(text, differs, if (withInfo) chipInfo(tag, it) else null, TagUid.hex(tag.id))
         }
     }
 
-    /** An NTAG21x, a chip that answers like one, or the FM11NT021: which it is, and its settings as READ returned them. */
-    private class NtagState(val identity: NtagIdentity, val config: NtagConfig) {
-        val info: TagInfo get() = TagInfo(
-            identity, config.protection, config.settingsLocked, config.mirrorOn, auth0 = config.auth0, writesOnly = config.writesOnly,
-        )
-    }
+    /** Which chip each tag is, for as long as the app runs. */
+    private val chips = ChipCheck()
+
+    /** On a connected [raw], just before writing: which chip it is and its settings, from READs only ([ChipCheck.state]). */
+    private fun ntagState(raw: Type2Raw): NtagState? = chips.state(raw.uid, raw)
 
     /**
-     * Which chip a tag is, by UID (not secret), for as long as the app runs: [identities] once GET_VERSION
-     * settled whether it's NXP's own (it answered, or refused), [notNtag] for a chip without the NTAG21x
-     * layout or with another chip's version. A chip that didn't answer GET_VERSION at all isn't remembered:
-     * a tag that moved away looks the same.
+     * The chip and its protection against changes ([ChipCheck.check]), for the end of every scan that only reads: Back up's
+     * and Erase's first, and Check a tag's. Never fails: a tag that moved away meanwhile has [TagInfo.checked] false.
+     * [ndef] is closed for the raw I/O and stays closed.
      */
-    private val identities = ConcurrentHashMap<String, NtagIdentity>()
-    private val notNtag: MutableSet<String> = ConcurrentHashMap.newKeySet()
-
-    /**
-     * On a connected [raw]: which chip it is, and its settings pages. Null if it isn't an NTAG21x or a
-     * lookalike with its layout. The layout and the settings are plain READs; GET_VERSION, which tells
-     * NXP's own from a lookalike, comes last, and only with [askVersion]: some chips refuse it (MIFARE
-     * Ultralight C) or don't answer (some lookalikes), which ends the session until the next tap. So it's
-     * asked only when nothing else follows (Back up's and Erase's first scan, Verify). Without it, a chip
-     * not identified before counts as a lookalike.
-     */
-    private fun ntagState(raw: Type2Raw, askVersion: Boolean): NtagState? {
-        val uid = raw.uid
-        if (uid in notNtag) return null
-        val head = raw.read(0)
-        if ((head[12].toInt() and 0xFF) != 0xE1) return null // not formatted (yet): nothing to remember
-        identities[uid]?.takeIf { (head[14].toInt() and 0xFF) == it.chip.ccSize }?.let { known ->
-            return NtagState(known, NtagConfig(known, raw.read(known.chip.cfgPage)))
-        }
-        val layout = NtagIdentity.byLayout(head, raw::read) ?: run {
-            if (NtagChip.forCcSize(head[14].toInt() and 0xFF) != null) notNtag += uid
-            return null
-        }
-        val settings = raw.read(layout.chip.cfgPage)
-        val identity = if (!askVersion) layout else {
-            val answer = try {
-                raw.getVersion() ?: REFUSED
-            } catch (e: TagLostException) {
-                null // no answer: a lookalike for this tap, not remembered
-            }
-            val version = answer?.takeIf { it !== REFUSED }
-            val combined = NtagIdentity.combine(head, layout, version) ?: run { notNtag += uid; return null }
-            if (answer != null) identities[uid] = combined
-            combined
-        }
-        return NtagState(identity, NtagConfig(identity, settings))
-    }
-
-    /** The chip answered a READ, but not with its 16 bytes: a NAK, as opposed to a tag that moved away. */
-    private class Refused(message: String) : IOException(message)
-
-    /** GET_VERSION refused (a NAK), as opposed to not answered at all. */
-    private val REFUSED = ByteArray(0)
-
-    /**
-     * For Verify, after the backup was read: the chip and its write protection. [ndef] is closed for the
-     * raw I/O. Never fails the read: a tag that moved away during these reads has [TagInfo.checked] false (a
-     * wobble mustn't look like a chip that can't be protected); one whose chip refused a READ is no chip
-     * SeedTag can protect.
-     */
-    private fun tagInfo(tag: Tag, ndef: Ndef): TagInfo {
+    private fun chipInfo(tag: Tag, ndef: Ndef): TagInfo {
         // Read first, with the NDEF connection still open: from the capability container, already read.
         val readOnly = !ndef.isWritable
-        if (Type2Raw.of(tag) == null) return TagInfo(null, readOnly = readOnly)
-        ndef.close()
-        val notProtectable = TagInfo(null, readOnly = readOnly)
-        // A tag that shifts can drop a command: one more try, in a new session, before anything is decided.
-        for (attempt in 1..2) {
-            try {
-                Type2Raw.of(tag)?.use {
-                    it.connect()
-                    return ntagState(it, askVersion = true)?.info?.copy(readOnly = readOnly) ?: notProtectable
-                } ?: return notProtectable
-            } catch (e: Refused) {
-                return notProtectable
-            } catch (e: Exception) {
-                // Tried again below; after the second failure, see whether the chip still answers at all.
-            }
-        }
-        // Some phones report a NAK as an error too: if the chip answers a plain READ, it refused, so it isn't one
-        // SeedTag can protect; if it doesn't, the tag left, and that's all that can be said.
-        return if (answers(tag)) notProtectable else TagInfo(null, readOnly = readOnly, checked = false)
-    }
-
-    /** Whether the tag is still there and answers a READ of page 0 (a raw read, no NDEF). */
-    private fun answers(tag: Tag): Boolean = try {
-        Type2Raw.of(tag)?.use { it.connect(); it.read(0); true } ?: false
-    } catch (e: Exception) {
-        false
-    }
-
-    /**
-     * The chip and its write protection, for the end of Back up's and Erase's first scan: [TagInfo.identity]
-     * null if it isn't a chip SeedTag can protect, the whole result null if that couldn't be checked (the
-     * scan's NDEF result stands either way). [ndef] is closed for the raw I/O and stays closed.
-     */
-    private fun chipInfo(tag: Tag, ndef: Ndef): TagInfo? {
-        val raw = Type2Raw.of(tag) ?: return TagInfo(null)
-        ndef.close()
+        val raw = Type2Raw.of(tag) ?: return TagInfo(null, readOnly = readOnly)
         return try {
-            raw.use {
-                it.connect()
-                ntagState(it, askVersion = true)?.info ?: TagInfo(null)
-            }
+            ndef.close()
+            raw.use { it.connect(); chips.check(it.uid, it).info }
         } catch (e: Exception) {
-            null
-        }
+            ChipCheck.Found.Unsure.info
+        }.copy(readOnly = readOnly)
     }
 
     /**
-     * Whether the tag has a write password in force, just before writing to it: plain READs only, never
-     * GET_VERSION ([ntagState]). False if unknown. [ndef] is closed
+     * Whether the tag has a write password in force, just before writing to it: plain READs only
+     * ([ntagState]). False if unknown. [ndef] is closed
      * for the raw reads and connected again afterwards.
      */
     private fun isProtected(tag: Tag, ndef: Ndef): Boolean {
         val raw = Type2Raw.of(tag) ?: return false
         ndef.close()
         return try {
-            raw.use { it.connect(); ntagState(it, askVersion = false)?.let { st -> st.config.protection != Protection.Off } ?: false }
+            raw.use { it.connect(); ntagState(it)?.let { st -> st.config.protection != Protection.Off } ?: false }
         } catch (e: TagLostException) {
             throw e
         } catch (e: IOException) {
@@ -943,7 +872,7 @@ object TagIo {
             raw.use { r ->
                 r.connect()
                 // Writes follow: no GET_VERSION here. Verify identified the chip just before.
-                val state = ntagState(r, askVersion = false) ?: return null
+                val state = ntagState(r) ?: return null
                 val chip = state.identity.chip
                 if (!state.identity.genuine && !req.lookalike) {
                     // Verify didn't show it as a lookalike, but only GET_VERSION there tells NXP's chips apart.
@@ -1071,7 +1000,7 @@ object TagIo {
         val raw = Type2Raw.of(tag) ?: return null
         raw.use { r ->
             r.connect()
-            val state = ntagState(r, askVersion = false) ?: return null
+            val state = ntagState(r) ?: return null
             val config = state.config
             if (!config.mirrorOn || config.settingsLocked) return null
             if (config.protection != Protection.Off) {
@@ -1105,7 +1034,7 @@ object TagIo {
             raw.use { r ->
                 r.connect()
                 // Writes follow: no GET_VERSION here. Verify identified the chip just before.
-                val state = ntagState(r, askVersion = false) ?: return TagResult.Failed(CANT_PROTECT)
+                val state = ntagState(r) ?: return TagResult.Failed(CANT_PROTECT)
                 if (!state.identity.genuine && !req.otherMaker && state.config.protection == Protection.Off) {
                     return TagResult.OtherMaker(state.identity.chip)
                 }
@@ -1157,8 +1086,12 @@ object TagIo {
             val raw = Type2Raw.of(tag) ?: return TagResult.BackupChecked(Guarded.NotPossible, rest)
             raw.use { r ->
                 r.connect()
-                // GET_VERSION too: a copy's tag wasn't scanned before, and NXP's chip or not decides the question.
-                val first = ntagState(r, askVersion = guard != null) ?: return TagResult.BackupChecked(Guarded.NotPossible, rest)
+                // The whole check: a copy's tag wasn't scanned before, and NXP's chip or not decides the question.
+                val first = when (val found = chips.check(r.uid, r)) {
+                    is ChipCheck.Found.Ntag -> found.state
+                    ChipCheck.Found.Other, ChipCheck.Found.Unreadable -> return TagResult.BackupChecked(Guarded.NotPossible, rest)
+                    ChipCheck.Found.Unsure -> throw TagLostException()
+                }
                 val on = first.config.protection != Protection.Off
                 if (guard == null || pwd == null || pack == null) {
                     // On although there's no password for it now: an earlier tap switched it on, and it was cleared since.
@@ -1168,7 +1101,7 @@ object TagIo {
                 if (!first.identity.genuine && !guard.otherMaker && !on) return TagResult.OtherMaker(first.identity.chip)
                 // A protected tag refuses the clearing too, so none is protected while old data is left on it.
                 if (rest == Rest.Interrupted && !on) return TagResult.Failed(REST_LEFT)
-                r.reselect() // the chip may have ended the session at GET_VERSION
+                r.reselect() // the check may have ended the session
                 val step = protector(r, first, pwd, pack, report).tap(req.misses, clearAll = true)
                 undecided(step)?.let { return it }
                 val cleared = if (rest == Rest.Interrupted) Rest.Cleared else rest // by the step, with the password
@@ -1196,7 +1129,7 @@ object TagIo {
         raw.use { r ->
             r.connect()
             // Writes follow: no GET_VERSION here. Verify identified the chip just before.
-            val state = ntagState(r, askVersion = false) ?: return TagResult.Failed(CANT_PROTECT)
+            val state = ntagState(r) ?: return TagResult.Failed(CANT_PROTECT)
             return switchOff(r, state, req.secret, PROTECT_STEPS, report) ?: TagResult.Unprotected
         }
     }
@@ -1249,7 +1182,7 @@ object TagIo {
         try {
             raw.use { r ->
                 r.connect()
-                val state = ntagState(r, askVersion = false) ?: return TagResult.Failed(NOT_READ)
+                val state = ntagState(r) ?: return TagResult.Failed(NOT_READ)
                 return switchOff(r, state, secret, steps, report)
             }
         } finally {

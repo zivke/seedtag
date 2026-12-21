@@ -554,7 +554,7 @@ the test plan. Owner, 2026-12-21: fix them as recommended, on `develop`.
 - [x] **F3, F35** (E3, E4, E5, E10, E15): the last tap redesigned. *(device: DT-16; DT-11 may save the third tap)*
 - [x] **F4, F22, F25** (E12, E17): a copy's last tap always says how it ended; a closed question decides nothing.
 - [x] **F5** (C18, E6): erasing or writing over a protected tag, if it takes a second tap, says why. *(device: DT-12)*
-- [ ] **F6, F17, F18, F36**: one chip check for every scan; a tag that wobbles is never "not original" or "not possible".
+- [x] **F6, F17, F18, F36**: one chip check for every scan; a tag that wobbles is never "not original" or "not possible".
 - [x] **F7, F8, F15** (E8): the overlay and accessibility warnings, and banners on the two password screens left out.
 - [ ] **F9, F10, F11** (E19): the heir sheet, and what `seedtag.py` says without its file.
 - [ ] **F12:** register SeedTag's package name and release key with Google's developer verification, announced worldwide

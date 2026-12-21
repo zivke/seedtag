@@ -268,7 +268,8 @@ private fun protectionFact(c: TagCheck, otherMakerAnswer: Boolean?): Fact {
     val id = chip?.identity
     return when {
         chip == null && !c.ndef -> Fact(PROTECTION, "Known once the backup is written – the tag is blank")
-        chip == null -> Fact(PROTECTION, "Known once the backup is written – the chip couldn't be checked")
+        chip == null -> Fact(PROTECTION, "Not known")
+        chip.unreadable -> Fact(PROTECTION, "$UNREADABLE. Use another tag.", Tone.Caution)
         id == null -> Fact(PROTECTION, "Not possible on this tag. The backup still works; keep the tag somewhere safe.")
         c.protected -> Fact(PROTECTION, "Already on", Tone.Caution)
         chip.settingsLocked -> Fact(PROTECTION, "Not possible – this tag's settings are frozen for good", Tone.Caution)

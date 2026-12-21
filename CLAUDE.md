@@ -141,6 +141,9 @@ Two Gradle modules plus the Python tool:
     maker's): `BackupSwitchedOn`, `ProbeTaken` (the test again) and `BackupChecked`, which carries a `Guarded`
     (protected, untested, declined, not possible, …); copies get the same, and always end in one `CopyWritten`.
     `TagFlowTest` drives it with fake taps. Change tag-flow behaviour here, with a test.
+  - `ChipCheck.kt`: which chip a tag is, for every scan, over `ChipReader` (`Type2Raw` again): only refusals
+    (`ChipRefused`), repeated, say something about a chip; a tag that didn't answer is `Unsure` ("hold it still"). A
+    serial number that isn't NXP's is a lookalike without asking. `ChipCheckTest` loses and damages commands.
   - `Protector.kt`: one tap of protecting a tag or testing that (PWD, PACK, CFG0/CFG1, the test writes), over the
     `ChipLink` interface, which `TagIo.kt`'s `Type2Raw` implements. A tap that writes settings never tests, since a chip
     applies AUTH0 only after it left the field. `ProtectorTest` runs it on simulated chips, torn at every write.

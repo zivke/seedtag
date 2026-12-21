@@ -228,11 +228,13 @@ data class NtagIdentity(val chip: NtagChip, val genuine: Boolean, val extraPage:
  * Android says no phone can write to the tag (its NDEF read-only flag), on any kind of tag. [auth0], [writesOnly]:
  * as [NtagConfig] read them. [proven]: this backup's password switched it on, tested on a scan since (board C2);
  * until then, nothing shows whose password it is. [checked]: false if the tag moved away before the chip was read (no
- * [identity] then, though the chip may well take a password): check it again.
+ * [identity] then, though the chip may well take a password): check it again. [unreadable]: the chip refuses to show part
+ * of its memory (no [identity] either): another app's password for reading, most likely (board F36).
  */
 data class TagInfo(val identity: NtagIdentity?, val protection: Protection = Protection.Off, val settingsLocked: Boolean = false,
                    val mirrorOn: Boolean = false, val readOnly: Boolean = false, val auth0: Int = NtagConfig.AUTH0_OFF,
-                   val writesOnly: Boolean = true, val proven: Boolean = false, val checked: Boolean = true) {
+                   val writesOnly: Boolean = true, val proven: Boolean = false, val checked: Boolean = true,
+                   val unreadable: Boolean = false) {
     /** As [NtagConfig.asSeedTagSets]. */
     val asSeedTagSets: Boolean get() = protection == Protection.Write && auth0 == NtagConfig.AUTH0_ON && writesOnly && !mirrorOn
 }

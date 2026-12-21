@@ -177,6 +177,13 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (info.identity != null && info.protection != Protection.ReadWrite) LockButton(vm)
+                } else if (info?.unreadable == true) {
+                    Text(
+                        "Part of this tag can't be read, so SeedTag can't make it read-only. If you didn't put a password on it " +
+                            "with another app, someone else may have – write a new backup to another tag.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 } else if (info?.checked == false) {
                     Text(
                         "Check the tag again, holding it still, to see what making it read-only would do on this tag.",
@@ -216,6 +223,9 @@ internal const val PROTECT_BUTTON = "Protect it against changes"
 /** Check a tag's button for a protected tag (board C2): proves it's this backup's password, puts a half-on one right. */
 internal const val TEST_PROTECTION = "Test the protection"
 
+/** A chip that refuses to show part of its memory ([TagInfo.unreadable]). */
+internal const val UNREADABLE = "Part of this tag can't be read – another app may have put a password on it"
+
 internal const val NOT_PROTECTABLE = // technical: the Chip fact
     "Not possible – SeedTag can give one only to an NTAG213, NTAG215 or NTAG216, or an NTAG21x lookalike that works like one"
 
@@ -231,6 +241,13 @@ private fun chipFacts(info: TagInfo): List<Fact> {
             readOnly.takeIf { info.readOnly },
             Fact(PROTECTION, "Couldn't be checked – the tag moved too soon. Check it again, holding it still.", Tone.Caution),
             Fact("Chip", "Not identified on this tap (the tag left the field)", technical = true),
+        )
+    }
+    if (info.unreadable) {
+        return listOfNotNull(
+            readOnly.takeIf { info.readOnly },
+            Fact(PROTECTION, UNREADABLE, Tone.Caution),
+            Fact("Chip", "Says it's an NTAG21x's size, and refuses READs of its last pages (PROT 1, most likely)", Tone.Caution, technical = true),
         )
     }
     val id = info.identity ?: return listOfNotNull(

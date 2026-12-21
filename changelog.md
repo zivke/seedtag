@@ -317,10 +317,12 @@ All notable user-visible changes to SeedTag. The format follows
   a backup's password (board F15).
 - Airplane mode, Wi-Fi, Bluetooth and USB debugging are watched while SeedTag is open, so a radio that comes back on by
   itself shows at once. **Hide** hides the state you saw, not one that changed in the meantime (board F24).
-- **Check a tag** said a tag can't be protected against changes when it had only moved while its chip was being read
-  (seen on an NTAG215 lookalike). Now it tries the chip once more, and if the tag has left by then it says the
-  protection *couldn't be checked* and to check it again, holding it still; **Make tag read-only** waits for that too.
-  A chip that really can't take a password still says so.
+- One chip check for every scan (boards F6, F17, F18, F36). A tag that moved while its chip was being read could be
+  called *not possible* to protect, or, for an original NXP chip, *This isn't an original chip*, which SeedTag then
+  remembered until it was closed. Now nothing is concluded from a command that got lost: SeedTag tries three times, and
+  if it still can't tell, it says so and asks you to hold the tag still. Back up and Erase do that at their first scan,
+  before you type anything, and **Make tag read-only** waits for it too. A tag that refuses to show part of its memory
+  is now called that (*another app may have put a password on it*).
 - Secrets' lifetimes: leaving **Check a tag** or **Show the seed phrase on a tag** now also clears the tag's
   write-password secret (scan the tag again to protect it from there), every question closes when SeedTag clears
   everything (the *prepare this tag* one didn't), and a secret is never cleared while a tag operation is still using
