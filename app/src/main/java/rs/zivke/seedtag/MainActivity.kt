@@ -6,10 +6,13 @@ package rs.zivke.seedtag
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
 import android.content.pm.ApplicationInfo
-import android.os.Build
-import android.nfc.NfcAdapter
 import android.content.res.Configuration
+import android.database.ContentObserver
+import android.nfc.NfcAdapter
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.provider.Settings
 import android.view.MotionEvent
@@ -25,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import rs.zivke.seedtag.core.AppLabel
 
 enum class NfcState { Ready, Disabled, Missing }
 
@@ -102,12 +106,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             SeedTagTheme {
                 val apps = accessibilityApps.value
+                val shownRadios = radios.value
                 SeedTagApp(
                     vm = vm,
                     nfcState = nfcState.value,
-                    radios = radios.value,
-                    offlineHidden = offlineHidden.value == radios.value,
-                    hideOffline = { offlineHidden.value = radios.value },
+                    radios = shownRadios,
+                    offlineHidden = offlineHidden.value == shownRadios,
+                    hideOffline = { offlineHidden.value = shownRadios }, // what was on screen, not a change since
                     debugging = debugging.value,
                     overlayDetected = overlayDetected.value,
                     openSettings = ::openSettings,
@@ -151,6 +156,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         paused.value = false
         refreshWindowMode()
+        watchSettings(true) // before reading them, so no change falls in between
         refreshRadios()
         refreshAccessibility()
         watchAccessibility(true)
@@ -223,7 +229,8 @@ class MainActivity : ComponentActivity() {
             .mapNotNull { it.resolveInfo?.serviceInfo }
             .filter { it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 0 }
             .map { s ->
-                AccessApp(runCatching { s.applicationInfo.loadLabel(packageManager).toString() }.getOrDefault(s.packageName), s.packageName)
+                val label = runCatching { s.applicationInfo.loadLabel(packageManager).toString() }.getOrDefault("")
+                AccessApp(AppLabel.clean(label, s.packageName), s.packageName)
             }
             .distinct()
             .sortedWith(compareBy({ it.name }, { it.pkg }))
@@ -277,12 +284,21 @@ class MainActivity : ComponentActivity() {
         // Coming back from a dialog, the shade or another app can bring the bars back.
         if (hasFocus) hideSystemBars()
         // The quick-settings shade doesn't pause the activity, but airplane mode or NFC may have
-        // been switched there. NFC switched back on: reader mode again, in case turning NFC off
-        // dropped it (onResume, which normally turns it on, doesn't run for the shade).
-        if (hasFocus) {
-            val nfcWasReady = nfcState.value == NfcState.Ready
-            refreshRadios()
-            if (!nfcWasReady && nfcState.value == NfcState.Ready) enableReader()
+        // been switched there.
+        if (hasFocus) refreshRadios()
+    }
+
+    /** The settings [refreshRadios] reads, watched while SeedTag is in front: a radio can come back on by itself (board F24). */
+    private val settingsChanged = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) = refreshRadios()
+    }
+
+    private fun watchSettings(on: Boolean) {
+        contentResolver.unregisterContentObserver(settingsChanged)
+        if (!on) return
+        for (name in WATCHED_SETTINGS) {
+            // A phone that refuses this still has the check on every resume and focus.
+            runCatching { contentResolver.registerContentObserver(Settings.Global.getUriFor(name), false, settingsChanged) }
         }
     }
 
@@ -290,9 +306,13 @@ class MainActivity : ComponentActivity() {
      * NFC on or off, airplane mode, Wi-Fi and Bluetooth, and USB / wireless debugging. Reading those settings needs no
      * permission (board C5): WIFI_ON and BLUETOOTH_ON are the values Android keeps to restore them, which follow the
      * radios. (Asking the radios themselves would need ACCESS_WIFI_STATE or BLUETOOTH_CONNECT.)
+     *
+     * NFC switched back on: reader mode again, in case turning NFC off dropped it (onResume, which normally turns it
+     * on, doesn't run for the quick-settings shade). Here, so that no caller can miss the change.
      */
     private fun refreshRadios() {
         val a = adapter
+        val nfcWasReady = nfcState.value == NfcState.Ready
         nfcState.value = when {
             a == null -> NfcState.Missing
             !a.isEnabled -> NfcState.Disabled
@@ -311,7 +331,8 @@ class MainActivity : ComponentActivity() {
         // Readable without a permission, like airplane mode. "adb_wifi_enabled" (Android 11+) has no
         // public constant.
         debugging.value = Settings.Global.getInt(contentResolver, Settings.Global.ADB_ENABLED, 0) != 0 ||
-            Settings.Global.getInt(contentResolver, "adb_wifi_enabled", 0) != 0
+            Settings.Global.getInt(contentResolver, ADB_WIFI, 0) != 0
+        if (!nfcWasReady && nfcState.value == NfcState.Ready && !paused.value) enableReader()
     }
 
     private fun global(name: String): Int = runCatching { Settings.Global.getInt(contentResolver, name, 0) }.getOrDefault(0)
@@ -346,6 +367,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         paused.value = true
         watchAccessibility(false)
+        watchSettings(false)
         adapter?.disableReaderMode(this)
         super.onPause()
     }
@@ -376,6 +398,13 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         if (closing) Process.killProcess(Process.myPid())
+    }
+
+    private companion object {
+        const val ADB_WIFI = "adb_wifi_enabled"
+        val WATCHED_SETTINGS = listOf(
+            Settings.Global.AIRPLANE_MODE_ON, Settings.Global.WIFI_ON, Settings.Global.BLUETOOTH_ON, Settings.Global.ADB_ENABLED, ADB_WIFI,
+        )
     }
 }
 

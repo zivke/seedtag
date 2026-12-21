@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import rs.zivke.seedtag.core.AppLabel
 import rs.zivke.seedtag.core.Haptic
 import rs.zivke.seedtag.core.Marks
 
@@ -191,9 +192,15 @@ fun SeedTagApp(
                         vm.tab == Screen.Restore ||
                             (vm.tab == Screen.Backup && (vm.step == BackupStep.Words || vm.step == BackupStep.Review))
                         )
-                    // Where words or a password are typed or shown (board C5): Erase's password only checks a tag.
+                    // Where words or a password are typed or shown (board C5). A backup's password counts wherever it's
+                    // typed, Erase's and an old backup's too (board F15): with a tag's text, or a copy's, it is the seed.
                     val secretsOnScreen = wordsOnScreen || (
-                        page == null && (vm.tab == Screen.Verify || (vm.tab == Screen.Backup && vm.step == BackupStep.Password))
+                        page == null && when (vm.tab) {
+                            Screen.Verify -> true
+                            Screen.Backup -> vm.step == BackupStep.Password || (vm.step == BackupStep.Tag && vm.typingOldPassword)
+                            Screen.Erase -> vm.typingErasePassword
+                            else -> false
+                        }
                         )
                     Banners(
                         if (page == Page.Antenna) NfcState.Ready else nfcState, openNfcSettings, overlayDetected, accessibilityApps,
@@ -268,10 +275,11 @@ data class Radios(val airplane: Boolean = false, val wifi: Boolean = false, val 
     /** No connection SeedTag can see. */
     val offline: Boolean get() = airplane && !wifi && !bluetooth
 
-    /** What's on although airplane mode is on, for the text ("Wi-Fi is", "Wi-Fi and Bluetooth are"); null if nothing. */
-    val stillOn: String?
-        get() = listOfNotNull("Wi-Fi".takeIf { wifi }, "Bluetooth".takeIf { bluetooth }).takeIf { it.isNotEmpty() }
-            ?.let { it.joinToString(" and ") + if (it.size == 1) " is" else " are" }
+    /** What's on although airplane mode is on, for the text ("Wi-Fi", "Wi-Fi and Bluetooth"); empty if nothing. */
+    val names: String get() = listOfNotNull("Wi-Fi".takeIf { wifi }, "Bluetooth".takeIf { bluetooth }).joinToString(" and ")
+
+    /** [names] with its verb: "Wi-Fi is", "Wi-Fi and Bluetooth are". */
+    val stillOn: String get() = names + if (wifi && bluetooth) " are" else " is"
 }
 
 /** [Radios], for the start page. */
@@ -375,9 +383,10 @@ private fun Banners(
             Banner(
                 Tone.Caution,
                 "Another app is covering SeedTag",
-                "SeedTag ignores your taps while it's there.",
-                "Close it, or turn off apps such as screen dimmers or chat bubbles, then try again. If you don't know " +
-                    "which app it is, don't enter your seed.",
+                // All of it always visible: a tap on Learn more would be ignored too (board F7).
+                "Close that app before you go on. If you don't know which one it is, don't enter your seed.",
+                "SeedTag ignores your taps while another app covers it. Screen dimmers, blue-light filters and chat " +
+                    "bubbles do this too – turn them off.",
             )
         }
         // Board C27: the other app may get a tag held to the phone; SeedTag writes nothing until it has the screen.
@@ -385,8 +394,9 @@ private fun Banners(
             Banner(
                 Tone.Caution,
                 "SeedTag shares the screen",
-                "It writes, erases or protects a tag only when it fills the screen.",
-                "Another app on screen could also get a tag you hold to the phone. SeedTag still checks tags here.",
+                "Make SeedTag fill the screen. Until then it only checks tags.",
+                "Another app on screen could also get a tag you hold to the phone, so SeedTag doesn't write, erase or " +
+                    "protect one here.",
             )
         }
         if (debugging) {
@@ -409,8 +419,8 @@ private fun Banners(
             Banner(
                 Tone.Caution,
                 if (!online.airplane) "Airplane mode is off" else "${online.stillOn} still on",
-                if (!online.airplane) "Turn airplane mode on before you go on." else "Turn it off before you go on.",
-                "Another app on this phone could send out what you type or see here. NFC keeps working.",
+                (if (!online.airplane) "Turn airplane mode on" else "Turn off ${online.names}") + " before you go on. NFC keeps working.",
+                "Another app on this phone could send out what you type or see here.",
                 links = listOf("Hide" to hideOnline),
             )
         }
@@ -468,7 +478,7 @@ private fun Banner(
     }
 }
 
-/** An app with an accessibility service switched on: its own name ([name], chosen by whoever made it) and package. */
+/** An app with an accessibility service switched on: its own name ([name], chosen by whoever made it, through [AppLabel.clean]) and package. */
 data class AccessApp(val name: String, val pkg: String)
 
 /**
@@ -478,9 +488,10 @@ data class AccessApp(val name: String, val pkg: String)
 @Composable
 private fun AccessibilityBanner(apps: List<AccessApp>, openSettings: () -> Unit, hide: () -> Unit) {
     val one = apps.size == 1
-    val names = apps.map { it.name }.distinct().joinToString(", ")
-    val text = "${Marks.escape(names)} ${if (one) "has" else "have"} accessibility access. Turn " +
-        (if (one) "it" else "every one") + " off in **Settings › Accessibility** before you enter your seed."
+    // "Calling itself": the name is all a beginner sees of it, and malware picks a trustworthy one (board F8).
+    val text = (if (one) "An app calling itself " else "Apps calling themselves ") + Marks.escape(AppLabel.quoted(apps.map { it.name })) +
+        " can read this screen. Turn " + (if (one) "it" else "every one") +
+        " off in **Settings › Accessibility** before you type or show anything secret."
     val details = "Accessibility access lets an app read the screen and see what you tap. " +
         (if (one) "It isn't part of Android, whatever its name says – it was" else "None of them is part of Android, " +
             "whatever the names say – they were") + " installed on this phone, and malware often names itself after " +

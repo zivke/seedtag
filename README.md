@@ -312,8 +312,8 @@ still on, and warns when USB or wireless debugging is on. SeedTag warns about de
 a phone that isn't offline wherever words or a password are typed or shown, at every level. In that checklist, red
 means something is wrong right now (not offline, debugging on) and amber is advice that's always true, so the red
 keeps standing out. Android lets the app see those settings without any permission; mobile data it can't see, but
-airplane mode switches it off. The accessibility banner also updates while SeedTag is open, not only when you
-come back to it.
+airplane mode switches it off. These warnings also update while SeedTag is open, not only when you come back to it:
+a radio that switches itself back on shows right away.
 
 ### How careful to be: four levels
 
@@ -966,12 +966,13 @@ SeedTag can only protect you from what happens inside its own window, and only f
   *accessibility tool* (screen readers such as TalkBack keep working), but a malicious app installed from outside
   Google Play can claim to be one. On **Android 8–13 it can't hide anything.** On every version, SeedTag shows a red
   banner naming the installed apps that have accessibility access (preinstalled system services aren't listed;
-  with technical details on, it adds their package names). None of them is part of Android, whatever its name
-  says, and malware often names itself after TalkBack or Google: open *Settings › Accessibility* and turn off every
+  with technical details on, it adds their package names). An app chooses its own name, so the banner shows it in
+  quotes, on one line and cut to 30 characters: it can't pass for SeedTag's own words. None of these apps is part of
+  Android, whatever its name says, and malware often names itself after TalkBack or Google: open *Settings › Accessibility* and turn off every
   one before entering your seed.
   The phone's own screen reader or Select to Speak, when on, can read the words aloud and hands what it reads to
   a text-to-speech app, which may be another company's: while words are on screen (Back up's words and their
-  check, **Show the seed phrase on a tag**), SeedTag says so in a neutral notice (**Hide** puts it away until SeedTag closes or
+  check, **Show the seed phrase on a tag**) or a password is typed, SeedTag says so in a neutral notice (**Hide** puts it away until SeedTag closes or
   accessibility is turned off). And an accessibility service's own overlay isn't hidden by overlay hiding, nor does
   it make SeedTag ignore taps.
 - **Split screen and pop-up windows.** Sharing the screen, another app is running too and could get a tag held

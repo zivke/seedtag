@@ -301,6 +301,16 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- The warning that another app covers SeedTag says what to do in the part that's always visible: close that app, and
+  don't enter your seed if you don't know which one it is. That was behind **Learn more**, which can't be tapped while
+  the app is there (board F7).
+- An app with accessibility access could write its own text into SeedTag's warning, since it chooses its name: whole
+  sentences, or enough lines to push the warning off the screen. The name now shows in quotes, on one line, without
+  hidden characters and cut to 30; more than two apps show as *and 3 more* (board F8).
+- The airplane-mode and *Accessibility is on* warnings also show where Erase, and Back up over an old backup, ask for
+  a backup's password (board F15).
+- Airplane mode, Wi-Fi, Bluetooth and USB debugging are watched while SeedTag is open, so a radio that comes back on by
+  itself shows at once. **Hide** hides the state you saw, not one that changed in the meantime (board F24).
 - **Check a tag** said a tag can't be protected against changes when it had only moved while its chip was being read
   (seen on an NTAG215 lookalike). Now it tries the chip once more, and if the tag has left by then it says the
   protection *couldn't be checked* and to check it again, holding it still; **Make tag read-only** waits for that too.

@@ -117,8 +117,8 @@ private fun Promises(radios: Radios) {
                     Tone.Caution,
                     "Airplane mode is on, but ${radios.stillOn} on",
                     "Airplane mode doesn't always switch them off, and the phone remembers if you turned them back on. " +
-                        "Another app could send out what you type or see here through it. Turn it off in the quick " +
-                        "settings; NFC keeps working.",
+                        "Another app could send out what you type or see here that way. Turn off ${radios.names} in the " +
+                        "quick settings; NFC keeps working.",
                     restart,
                 )
             } else {

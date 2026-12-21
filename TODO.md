@@ -555,14 +555,15 @@ the test plan. Owner, 2026-12-21: fix them as recommended, on `develop`.
 - [ ] **F4, F22, F25** (E12, E17): a copy's last tap always says how it ended; a closed question decides nothing.
 - [ ] **F5** (C18, E6): erasing or writing over a protected tag in two taps. *(device: DT-12 first)*
 - [ ] **F6, F17, F18, F36**: one chip check for every scan; a tag that wobbles is never "not original" or "not possible".
-- [ ] **F7, F8, F15** (E8): the overlay and accessibility warnings, and banners on the two password screens left out.
+- [x] **F7, F8, F15** (E8): the overlay and accessibility warnings, and banners on the two password screens left out.
 - [ ] **F9, F10, F11** (E19): the heir sheet, and what `seedtag.py` says without its file.
 - [ ] **F12:** register SeedTag's package name and release key with Google's developer verification, announced worldwide
   for 2027 (owner: yes, eventually). Until then, a line on the heir sheet.
 - [ ] **F14** (C16, E7): release blockers and what a test result records.
 - [ ] **F16, F26** (E9, E14): never past the data area, whatever the tag claims; read-only over clean memory only.
 - [ ] **F19, F20, F21:** word entry: words that begin longer ones, **⌫** while retyping, the message in view.
-- [ ] **F23, F24** (E16, E18, E24): the split-screen refusal in the scan prompt; radios watched while SeedTag is open.
+- [ ] **F23** (E16, E18): the split-screen refusal in the scan prompt.
+- [x] **F24** (E24): radios watched while SeedTag is open.
 - [ ] **F28–F34** (E20, E23, E25): the smaller ones.
 - [ ] **F37** (E21, E22): docs that fell behind the code.
 - [x] **E11:** no per-tag write password (owner, 2026-12-21). Copies share one, so the app says to do it at home.
