@@ -258,7 +258,7 @@ private fun TechnicalSwitch(vm: SeedTagViewModel) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(SHOW_TECHNICAL, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 Text(
-                    "For experts – the chip, the data on the tag, the encryption and every check SeedTag runs.",
+                    "For experts: the chip, the data on the tag, the encryption and every check SeedTag runs.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

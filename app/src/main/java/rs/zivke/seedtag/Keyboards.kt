@@ -49,14 +49,14 @@ import rs.zivke.seedtag.core.KeyboardLayout
 // ========================================================== keyboards ===
 
 @Composable
-internal fun Keypad(onLetter: (Char) -> Unit, onBackspace: () -> Unit, onBackspaceHeld: () -> Boolean) {
+internal fun Keypad(onLetter: (Char) -> Boolean, onBackspace: () -> Unit, onBackspaceHeld: () -> Boolean) {
     val rows = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         rows.forEachIndexed { i, r ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 if (i == 1) Spacer(Modifier.weight(0.5f))
                 if (i == 2) Spacer(Modifier.weight(1.5f))
-                r.forEach { c -> Key(c.toString(), Modifier.weight(1f)) { onLetter(c) } }
+                r.forEach { c -> Key(c.toString(), Modifier.weight(1f), accepts = { onLetter(c) }) {} }
                 if (i == 1) Spacer(Modifier.weight(0.5f))
                 if (i == 2) Key("⌫", Modifier.weight(1.5f), kind = KeyKind.Function, spoken = "Delete", onHold = onBackspaceHeld, onClick = onBackspace)
             }
@@ -73,7 +73,8 @@ private const val KEY_REPEAT_MS = 60L
 /**
  * One keyboard key. A tap runs [onClick] on release. With [onHold], holding the key runs it after
  * [KEY_HOLD_MS] and then every [KEY_REPEAT_MS] for as long as it returns true; a release after that
- * isn't also a tap.
+ * isn't also a tap. With [accepts], that runs on a tap too, and the key buzzes only if it returns true: a letter that
+ * leads to no word is ignored, and mustn't feel typed (board F19).
  *
  * A screen reader calls it a button and reads [spoken] (a function key's name, instead of its
  * symbol) or else the label, the character the key types; [state] is read after it (Shift).
@@ -86,6 +87,7 @@ private fun Key(
     spoken: String? = null,
     state: String? = null,
     onHold: (() -> Boolean)? = null,
+    accepts: (() -> Boolean)? = null,
     onClick: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
@@ -126,7 +128,7 @@ private fun Key(
                     repeated = false
                     return@clickable
                 }
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                if (accepts?.invoke() != false) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 onClick()
             },
         contentAlignment = Alignment.Center,

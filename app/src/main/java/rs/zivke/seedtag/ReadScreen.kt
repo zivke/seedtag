@@ -75,7 +75,15 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
     // dialog and changes its own section: the screen stays there rather than jumping back to the top.
     StepScreen(
         scrollToTop = false,
-        bottom = { SecondaryButton(if (reveal) "Read another tag" else "Check another tag", vm::readAnother) },
+        bottom = { SecondaryButton(
+                when {
+                    reveal -> "Read another tag"
+                    // The chip couldn't be read: the screen asks for this one again (board F34).
+                    result.tagInfo?.checked == false -> "Check this tag again"
+                    else -> "Check another tag"
+                },
+                vm::readAnother,
+            ) },
     ) {
         Hero(
             if (differs) Tone.Caution else Tone.Success,
@@ -98,7 +106,9 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 add(Fact("Seed ID", result.fingerprint, mono = true, technical = codes))
                 result.tagText?.let(SeedBox::checkCodeOf)?.let { add(Fact("Tag check code", it, mono = true, technical = codes)) }
                 add(
-                    if (result.tagDifferences.isEmpty()) Fact("The tag's message", "Exactly as SeedTag writes it", Tone.Success, technical = true)
+                    if (result.tagDifferences.isEmpty() && !result.memoryCompared) {
+                        Fact("The tag's message", "Reads as SeedTag writes it – its memory couldn't be compared", technical = true)
+                    } else if (result.tagDifferences.isEmpty()) Fact("The tag's message", "Exactly as SeedTag writes it", Tone.Success, technical = true)
                     else Fact("The tag's message", "Not as SeedTag writes it – see below", Tone.Caution),
                 )
                 result.tagInfo?.let { addAll(chipFacts(it)) }
@@ -166,13 +176,12 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 SectionLabel(if (info?.readOnly == true) "Read-only" else "Make it read-only")
                 if (info?.readOnly == true) {
                     Text(
-                        "This tag is read-only already – its data can never be rewritten or erased." +
-                            if (info.identity != null) {
-                                " If making it read-only was cut short, part of it may still be missing (its settings, say) – " +
-                                    "Make tag read-only checks every part and finishes what's missing."
+                        marked("This tag is read-only already – its data can never be rewritten or erased." + if (info.identity != null) {
+                                " If making it read-only was cut short, part of it may still be missing (its settings, say). " +
+                                    "**Make tag read-only** checks every part and finishes what's missing."
                             } else {
                                 ""
-                            },
+                            }),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -342,7 +351,7 @@ private fun WritePasswordSection(vm: SeedTagViewModel, info: TagInfo) {
                                     "by itself when you erase the tag, write a new backup over it or make it read-only."
                             else ->
                                 "The tag has a password against changes. **$TEST_PROTECTION** checks, with one more scan, that " +
-                                    "it's your password and that the tag refuses changes without it."
+                                    "it's your password and that the tag refuses changes without it. $AT_HOME"
                         },
                     ),
                     style = MaterialTheme.typography.bodyMedium,

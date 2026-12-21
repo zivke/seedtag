@@ -121,6 +121,7 @@ Two Gradle modules plus the Python tool:
     (`SafetyStep`), in the order of `SAFETY-LEVELS.md`'s table, which `SafetyLevelTest` reads: change both together.
   - `KeyboardLayout.kt`: the password keyboard's rows and every character it types; `seedtag.py encrypt` has
     the same rows and warns about a password the app can't type, both checked against `keyboard-chars.tsv`.
+  - `WordEntry.kt`: Back up's word keypad: words, the letters being typed (a `SecretChars`), one word typed again.
   - `SecretChars.kt`: zeroable, in-place password buffer.
   - `Marks.kt`: the `**tap**` / `*read*` marks in the app's text (Conventions), `escape`.
   - `NdefText.kt`: Text-record payload decode (encode is `NdefRecord.createTextRecord`), and how a

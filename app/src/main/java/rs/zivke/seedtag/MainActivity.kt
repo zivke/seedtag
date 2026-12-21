@@ -351,9 +351,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun refreshWindowMode() {
-        splitScreen.value = isInMultiWindowMode
-        vm.splitScreen = isInMultiWindowMode
+        val shared = isInMultiWindowMode || !topResumed
+        splitScreen.value = shared
+        vm.splitScreen = shared
     }
+
+    /**
+     * SeedTag is the activity on top of all that are resumed. Android 10+ says when that changes; before, there's only
+     * one. Another app's pop-up window over a full-screen SeedTag shows only here, not as multi-window (board F23).
+     */
+    private var topResumed = true
 
     /**
      * Android 10+ keeps both apps of a split screen resumed; the one last tapped is on top, and its reader mode may
@@ -361,6 +368,8 @@ class MainActivity : ComponentActivity() {
      */
     override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
         super.onTopResumedActivityChanged(isTopResumedActivity)
+        topResumed = isTopResumedActivity
+        refreshWindowMode()
         if (isTopResumedActivity && adapter?.isEnabled == true) enableReader()
     }
 

@@ -65,7 +65,7 @@ private val DarkColors = darkColorScheme(
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFFA85400),
+    primary = Color(0xFF9C4E00),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFFFE4C7),
     onPrimaryContainer = Color(0xFF331A00),
@@ -123,8 +123,8 @@ private val DarkExtra = ExtraColors(
     onLevel = Color(0xFF0E1220),
 )
 private val LightExtra = ExtraColors(
-    Color(0xFF1C7A46), Color(0xFFE0F2E7), Color(0xFF0A2E18), Color(0xFF8A5A00), Color(0xFFFCEFD5), Color(0xFF2E1D00),
-    levels = listOf(Color(0xFFB3261E), Color(0xFF7A6500), Color(0xFF3F7A12), Color(0xFF1C7A46), Color(0xFF1A5FB4)),
+    Color(0xFF1A7342), Color(0xFFE0F2E7), Color(0xFF0A2E18), Color(0xFF8A5A00), Color(0xFFFCEFD5), Color(0xFF2E1D00),
+    levels = listOf(Color(0xFFB3261E), Color(0xFF7A6500), Color(0xFF3F7A12), Color(0xFF1A7342), Color(0xFF1A5FB4)),
     onLevel = Color.White,
 )
 internal val LocalExtra = staticCompositionLocalOf { DarkExtra }

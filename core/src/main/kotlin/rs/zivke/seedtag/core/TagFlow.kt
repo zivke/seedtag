@@ -90,6 +90,7 @@ sealed interface TagEffect {
      */
     data class Decrypt(
         val text: String, val reveal: Boolean, val differences: List<String>, val info: TagInfo? = null, val uid: String? = null,
+        val memoryCompared: Boolean = true,
     ) : TagEffect
     /**
      * The tag that holds [text] now has write protection [protection], as SeedTag sets it: what Verify shows about it.
@@ -419,6 +420,20 @@ data class TagFlow(
 
     // ---- what the NFC thread reports ---------------------------------------------
 
+    /** The scan waiting for a tag may write to it. */
+    val waitsToWrite: Boolean get() = pending?.request?.changesTag == true
+
+    /**
+     * A tag came near while another app shared the screen, and nothing was sent to it (board C27): said in the prompt of
+     * the scan that's waiting, which stays armed. Nothing for a scan canceled meanwhile: it was never taken, so there's
+     * nothing to put back (board F23).
+     */
+    fun notShared(message: String): Next {
+        val prompt = prompt ?: return next()
+        if (!waitsToWrite) return next()
+        return copy(prompt = prompt.copy(error = message, working = null, detail = null)).next(TagEffect.Buzz(Haptic.Failure))
+    }
+
     /** The NFC thread took [p] for a tag. */
     fun claimed(p: Pending) = (if (pending?.id == p.id) copy(pending = null) else this).next()
 
@@ -547,7 +562,7 @@ data class TagFlow(
                 effects += notify(TagNotice.Erased(r.rest))
                 Next(f, effects)
             }
-            is TagResult.Read -> copy(prompt = null).next(TagEffect.Decrypt(r.text, p.purpose == Purpose.Restore, r.differences, r.info, r.uid))
+            is TagResult.Read -> copy(prompt = null).next(TagEffect.Decrypt(r.text, p.purpose == Purpose.Restore, r.differences, r.info, r.uid, r.memoryCompared))
             is TagResult.OtherMaker -> if (p.request is TagRequest.Finish) {
                 closed.copy(finishing = p).next(buzz(Haptic.Failure), notify(TagNotice.ConfirmUnprotected(r.chip)))
             } else closed.next(buzz(Haptic.Failure), notify(TagNotice.ConfirmOtherMaker(r.chip)))

@@ -103,7 +103,7 @@ object TagIo {
     } catch (e: SecurityException) {
         TagResult.Failed("The tag is no longer in range. Try again.", detail = "SecurityException: the Tag object is out of date")
     } catch (e: rs.zivke.seedtag.core.SeedTagException) {
-        TagResult.Failed(e.message ?: "Unreadable tag data.")
+        TagResult.Failed(e.message ?: "Unreadable tag data.", detail = e.detail)
     } catch (e: Exception) {
         // Anything else (e.g. IllegalStateException from the NFC stack) must not escape to the
         // binder thread: the scan would stay open and ignore every tap. Only the type is shown.
@@ -768,10 +768,12 @@ object TagIo {
             val text = firstText(msg) ?: return TagResult.Failed("There's no SeedTag backup on this tag.")
             // The message as Android parsed it can match while the bytes on the tag don't (board H2: a record
             // header encoded differently, room for hidden bytes): on a Type 2 tag, compare its memory as well.
-            val differs = differences(msg, text).ifEmpty {
-                if (rawHolds(tag, it, messageFor(text).toByteArray()) == false) listOf(RAW_DIFFERS) else emptyList()
-            }
-            return TagResult.Read(text, differs, if (withInfo) chipInfo(tag, it) else null, TagUid.hex(tag.id))
+            val read = differences(msg, text)
+            val raw = if (read.isEmpty()) rawHolds(tag, it, messageFor(text).toByteArray()) else null // null: couldn't be compared
+            return TagResult.Read(
+                text, if (raw == false) listOf(RAW_DIFFERS) else read, if (withInfo) chipInfo(tag, it) else null, TagUid.hex(tag.id),
+                memoryCompared = raw != null,
+            )
         }
     }
 
@@ -882,7 +884,7 @@ object TagIo {
                 // The lock bits and the capability container are separate writes: some may be done, for good.
                 TagResult.Failed(
                     "The tag moved away while it was being made read-only, so part of it may already be read-only for good. " +
-                        "Reading it still works either way – check it again, then hold the same tag still and make it read-only again.",
+                        "Reading it still works either way. Check it again, then hold the same tag still and make it read-only again.",
                     changedTag = true,
                 )
             }

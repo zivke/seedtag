@@ -8,7 +8,7 @@ All notable user-visible changes to SeedTag. The format follows
 
 ### Added
 - A wrong seed word can be fixed on its own: tap it, in *Enter your words* or *Check your words*, and type just that
-  word again. Tapping it again, or **⌫** with no letters typed, keeps the old word.
+  word again. Tapping it again, or **Keep it**, keeps the old word.
 - `seedtag.py apk-cert seedtag.apk` checks an app file before it's installed, with Python's standard library alone:
   it prints the file's SHA-256 and its signing certificate, and says *OK* only for a file signed with SeedTag's
   release key and unchanged since. It checks the signatures themselves, and refuses any APK laid out differently from
@@ -170,7 +170,7 @@ All notable user-visible changes to SeedTag. The format follows
   screen, accessibility on, airplane mode off, split screen) are short: what's wrong and what to do, with the
   explanation behind **Learn more** and their links on one line. With a large font and a keyboard open, they no
   longer fill the screen.
-- A new look, as Seedcoy's: a warm off-white (or, with the phone's dark theme, navy) background with one orange
+- A new look: a warm off-white (or, with the phone's dark theme, navy) background with one orange
   accent; the start page opens with the icon and the name large, and its tasks are rounded cards with an icon each,
   **Back up my seed phrase** filled orange; cards have no outlines; group names and *STEP 2 OF 4* are in capitals,
   above a thicker step bar; titles are bold. Nothing else changed: the same text, the same red for what's wrong
@@ -312,6 +312,14 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- Typing words (boards F19 to F21): SeedTag says when the letters are already a word that a longer one starts with, an
+  ignored letter no longer buzzes, **⌫** never removes another word while one is typed again, and where you are is said
+  right above the keypad, always in view.
+- With another app on the screen, a scan that would write says so in *Ready to scan* itself, also for pop-up windows
+  (board F23).
+- Darker orange and green in the light theme, **Cancel** no longer in orange (board F33); **Check this tag again** when
+  the chip couldn't be read (board F34); the message is called *exactly* as SeedTag writes it only if the tag's memory
+  was compared (board F28). Protecting, testing and erasing say to do it at home, not in public (board E11).
 - `seedtag.py` says *there's no file named tag.txt in this folder* instead of calling the name a damaged backup, reads
   files that Windows' editors saved with a byte-order mark or as UTF-16, and says before a slow decryption that it can
   take minutes and that the password doesn't show while it's typed (board F10).

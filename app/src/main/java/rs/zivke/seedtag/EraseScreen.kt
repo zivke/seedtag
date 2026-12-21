@@ -124,7 +124,7 @@ private fun EraseCheckResult(vm: SeedTagViewModel, c: EraseCheck, verified: Veri
         c.protected && verified != null -> Triple(
             Tone.Success, "Password checked",
             "Your password opens it, and the ${verified.wordCount}-word seed phrase on it is complete. Erasing removes the tag's " +
-                "protection against changes first, then leaves it empty and unprotected, ready to use again.",
+                "protection against changes first, then leaves it empty and unprotected, ready to use again. $AT_HOME",
         )
         c.protected -> Triple(
             Tone.Caution, "A protected SeedTag backup",

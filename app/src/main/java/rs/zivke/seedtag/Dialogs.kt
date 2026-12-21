@@ -115,6 +115,11 @@ private fun TagWorking(step: TagStep, inStages: Boolean = false) {
     )
 }
 
+/** A scan that writes, while another app is on the screen too (boards C27, F23). */
+internal const val SHARED_SCREEN =
+    "Another app is on the screen too, and could get the tag while you hold it, so SeedTag writes nothing. Close that app or " +
+        "make SeedTag fill the screen, then hold the tag to the phone."
+
 /**
  * The parts of a job of several taps (a backup: Write, Protect, Test), one segment each: done ones
  * filled and ticked, the current one filled and named in bold, the rest empty. Read as "Step 2 of 3: Protect".
@@ -167,7 +172,10 @@ private fun SeedTagDialog(
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = confirmButton,
-        dismissButton = dismissButton,
+        // Not in the accent's orange: next to a red button the two look alike to a red-green colour-blind user (board F33).
+        dismissButton = dismissButton?.let { button ->
+            { MaterialTheme(colorScheme = MaterialTheme.colorScheme.let { it.copy(primary = it.onSurface) }, content = button) }
+        },
         icon = icon,
         title = title,
         text = text?.let { body ->
@@ -240,7 +248,8 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        p.error?.let {
+                        // Said before a tag is held there in vain; the refusal itself says the same (board F23).
+                        (p.error ?: SHARED_SCREEN.takeIf { vm.scanNeedsFullScreen })?.let {
                             Text(marked(it), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
                         }
                         p.detail?.let { TechNote(it) }
@@ -357,7 +366,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                                 "common words and phrases."
                         } else if (d.words) {
                             "If SeedTag generated these words for you earlier (for another tag of the same seed, say), " +
-                                "they're as strong as they were then – write anyway. If you chose them yourself, they're far " +
+                                "they're as strong as they were then, and you can tap **Write anyway**. If you chose them yourself, they're far " +
                                 "weaker, because people pick common words and phrases."
                         } else {
                             "A generated 7-word passphrase is far stronger than words you choose yourself, because people " +
@@ -638,7 +647,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                         "This tag works like an original NXP chip, but someone else made it. SeedTag makes it read-only " +
                             "the way an original chip expects and checks the result, but it can't know how every such " +
                             "chip behaves – one could stay partly writable, or stop working. Go on only if losing this tag " +
-                            "wouldn't matter – you have other backups of the seed.\n\n"
+                            "wouldn't matter because you have other backups of the seed.\n\n"
                     } else "") +
                         (if (d.ntag) {
                             (if (d.protected) "SeedTag first removes the tag's protection against changes, with your password – " +
@@ -670,7 +679,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 GuardDialogWindow()
                 Text(
                     "SeedTag protects every tag it can against changes, so nobody can change or erase your backup. " +
-                        "$NOT_ORIGINAL_RISK\n\nIf you leave it unprotected – ${UNPROTECTED_MEANS.replaceFirstChar { it.lowercase() }}",
+                        "$NOT_ORIGINAL_RISK\n\nIf you leave it unprotected, ${UNPROTECTED_MEANS.replaceFirstChar { it.lowercase() }}",
                 )
             },
             confirmButton = { TextButton(onClick = vm::protectAnyway) { Text("Protect it") } },
@@ -683,7 +692,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             text = {
                 GuardDialogWindow()
                 Text(
-                    "SeedTag protects every tag it can against changes as it writes the backup. Without it – " +
+                    "SeedTag protects every tag it can against changes as it writes the backup. Without it, " +
                         "${UNPROTECTED_MEANS.replaceFirstChar { it.lowercase() }}\n\nTurn it off only if you know why you need to.",
                 )
             },
@@ -703,7 +712,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                             "phone, and nobody can make it read-only either. SeedTag " +
                             "removes the protection by itself when you erase the tag, " +
                             "write a new backup over it or make it read-only.\n\nIt takes two scans – hold the tag to the " +
-                            "phone, then take it a hand's width away and hold it again when SeedTag asks.",
+                            "phone, then take it a hand's width away and hold it again when SeedTag asks.\n\n$AT_HOME",
                     )
                     TechNote(
                         "A write password (PWD, PACK) from an HMAC of the backup's AES key, so whoever can decrypt the tag " +
@@ -717,6 +726,11 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
         )
     }
 }
+
+/** Where the tag's password goes over the air: copies share one (the owner's decision on board E11). */
+internal const val AT_HOME =
+    "Do this at home, not in public – special radio equipment close by could pick up the password that protects the tag " +
+        "(never your own password or your seed)."
 
 /** The answer that leaves a tag without protection against changes: only once what that means was said. */
 internal const val LEAVE_UNPROTECTED = "I understand, leave it unprotected"

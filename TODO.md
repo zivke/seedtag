@@ -561,11 +561,11 @@ the test plan. Owner, 2026-12-21: fix them as recommended, on `develop`.
   for 2027 (owner: yes, eventually). Until then, a line on the heir sheet.
 - [x] **F14** (C16, E7): release blockers and what a test result records. The results already in the plan are the owner's to edit.
 - [x] **F16, F26** (E9, E14): never past the data area, whatever the tag claims; read-only over clean memory only.
-- [ ] **F19, F20, F21:** word entry: words that begin longer ones, **⌫** while retyping, the message in view.
-- [ ] **F23** (E16, E18): the split-screen refusal in the scan prompt.
+- [x] **F19, F20, F21:** word entry: words that begin longer ones, **⌫** while retyping, the message in view.
+- [x] **F23** (E16, E18): the split-screen refusal in the scan prompt.
 - [x] **F24** (E24): radios watched while SeedTag is open.
 - [x] **F29–F32** (E20, E23, E25): `verify --old-tag`, hand-made dumps, `gradle.properties`, the release review's docs.
-- [ ] **F28, F33, F34:** the smaller ones in the app.
+- [x] **F28, F33, F34:** the smaller ones in the app.
 - [ ] **F37** (E21, E22): docs that fell behind the code.
 - [x] **E11:** no per-tag write password (owner, 2026-12-21). Copies share one, so the app says to do it at home.
 

@@ -268,8 +268,14 @@ sealed interface TagResult {
     data class RestCleared(val rest: Rest) : TagResult
     /** A blank tag was formatted with [text], but couldn't be read back on the same tap. */
     data class WrittenUnchecked(val text: String, val uid: String? = null) : TagResult
-    /** [differences]: how the tag's message differs from what SeedTag writes; empty if it doesn't. */
-    data class Read(val text: String, val differences: List<String> = emptyList(), val info: TagInfo? = null, val uid: String? = null) : TagResult
+    /**
+     * [differences]: how the tag's message differs from what SeedTag writes; empty if it doesn't. [memoryCompared]: its
+     * bytes in the chip's memory were compared too, not only what Android makes of them (board F28).
+     */
+    data class Read(
+        val text: String, val differences: List<String> = emptyList(), val info: TagInfo? = null, val uid: String? = null,
+        val memoryCompared: Boolean = true,
+    ) : TagResult
     /**
      * Made read-only. [checked]: SeedTag wrote the lock itself and read every part back ([NtagLock]): data and
      * settings locked for good. Otherwise Android did it, and SeedTag can't check this chip's lock bits.

@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -34,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -84,7 +87,7 @@ internal fun BackupScreen(vm: SeedTagViewModel) {
 
 /** How to make a passphrase with coins or dice, as SAFETY-LEVELS.md has it: Paranoid's password step. */
 internal const val DICE_PASSPHRASE =
-    "For each of the 7 words: toss a coin 11 times (or roll a die – even counts as heads). Add up the heads' values – the " +
+    "For each of the 7 words: toss a coin 11 times (or roll a die – even counts as heads). Add up the heads' values: the " +
         "first toss is worth 1024, then 512, 256, 128, 64, 32, 16, 8, 4, 2, and the last 1. Add 1 to the total and take " +
         "that line of the English word list wallets make seed phrases from (english.txt in the bitcoin/bips repository, or bip39-english.txt in " +
         "SeedTag's source; a text editor shows line numbers). If a word comes up twice, toss again for it. Type the " +
@@ -101,9 +104,9 @@ internal const val SPARE_PHONE_DETAILS =
         "tag – and the password plus the tag is the seed. An everyday phone has many apps and accounts and is " +
         "online almost all the time, so that risk can't be ruled out there.\n\n" +
         "A spare phone that's never online removes that risk – whatever might be on it has no way to send anything out. Any " +
-        "old Android phone will do; one with Android 14 or later guards its screen best. To prepare it, while it " +
-        "can still go online – install all system " +
-        "updates, then factory-reset it. In setup, skip Wi-Fi and don't add an account, and take the SIM out. Copy " +
+        "old Android phone will do; one with Android 14 or later guards its screen best. To prepare it, " +
+        "install all system updates while it can still go online, " +
+        "then factory-reset it. In setup, skip Wi-Fi and don't add an account, and take the SIM out. Copy " +
         "SeedTag over by USB or an SD card instead of downloading it on the phone, and leave **Developer options** off. " +
         "From then on it never goes online. Keep it in a drawer for the yearly check, and factory-reset it before it " +
         "ever goes online again or is given away.\n\n" +
@@ -172,7 +175,7 @@ internal fun TagStep(vm: SeedTagViewModel) {
             StepHeader(
                 1, BACKUP_STEPS, "Check your tag",
                 "First, SeedTag scans your tag to check whether it works, whether it already holds data and how much " +
-                    "it can hold. Nothing is written to it. Tap **Scan tag**, then hold the tag to the phone.",
+                    "it can hold. Nothing is written to it. Tap **Scan tag**, then hold the tag to the phone. $AT_HOME",
             )
             NfcSpotLink(vm)
         }
@@ -366,6 +369,7 @@ private fun WordsStep(vm: SeedTagViewModel) {
         scroll = scroll,
         scrollToTop = false,
         bottom = {
+            WordStatus(vm)
             // Fixed height, so the keypad doesn't jump when the suggestions appear or disappear.
             Suggestions(vm.suggestions, vm::pickWord)
             Keypad(onLetter = vm::typeLetter, onBackspace = vm::backspace, onBackspaceHeld = vm::backspaceLetter)
@@ -393,47 +397,41 @@ private fun WordsStep(vm: SeedTagViewModel) {
         // While the words are hidden, so are the letters being typed (the suggestions show the candidates).
         val current = if (vm.hideWords) "•".repeat(vm.prefixLength) else vm.revealPrefix()
         WordGrid(vm.words, current = current, hidden = vm.hideWords, max = vm.wordCount, retyping = vm.retyping, onTap = vm::retypeWord)
-        val again = vm.retyping
-        if (again != null) {
-            Text(
-                marked(
-                    "Typing word ${again + 1} again – tap the right suggestion to replace it. **⌫** with no letters typed, " +
-                        "or tapping the word again, keeps it as it was.",
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        } else if (vm.words.isNotEmpty()) {
+        if (vm.words.isNotEmpty() && vm.retyping == null) {
             Text(
                 "A wrong word? Tap it to type it again.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        when (val s = vm.mnemonicStatus) {
-            // Announced as it changes (board B28). None of these names a word: an unknown one is given by its number.
-            is MnemonicStatus.Incomplete -> Text(
-                "${s.count} of ${vm.wordCount} words",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            is MnemonicStatus.Invalid -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    s.reason,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-                s.detail?.let { TechNote(it) }
-            }
-            is MnemonicStatus.Valid -> Text(
-                "Valid ${s.count}-word phrase",
-                style = MaterialTheme.typography.bodyMedium,
-                color = LocalExtra.current.success,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
+        (vm.mnemonicStatus as? MnemonicStatus.Invalid)?.detail?.let { TechNote(it) }
+    }
+}
+
+/**
+ * Where the typing is, right above the keypad, so it's in view whatever the words above are scrolled to (board F21).
+ * Announced as it changes (board B28), and never naming a word: one is given by its number.
+ */
+@Composable
+private fun WordStatus(vm: SeedTagViewModel) {
+    val again = vm.retyping
+    val status = vm.mnemonicStatus
+    val colors = MaterialTheme.colorScheme
+    val (text, color) = when {
+        vm.wordNeedsTap -> "That's already a word. If it's yours, tap it below; if not, go on typing." to colors.primary
+        again != null -> "Typing word ${again + 1} again" to colors.primary
+        status is MnemonicStatus.Invalid -> status.reason to colors.error
+        status is MnemonicStatus.Valid -> "Valid ${status.count}-word phrase" to LocalExtra.current.success
+        else -> "${vm.words.size} of ${vm.wordCount} words" to colors.onSurfaceVariant
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = color,
+            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        if (again != null) Link("Keep it", onClick = vm::keepWord)
     }
 }
 
@@ -544,8 +542,11 @@ internal fun WordGrid(
                     row.forEach { (n, w, typing) ->
                         val tap = onTap?.takeIf { n <= words.size }
                         val again = typing && n - 1 == retyping
+                        val inView = remember { BringIntoViewRequester() }
+                        if (again) LaunchedEffect(n) { inView.bringIntoView() } // a phrase of 24 words doesn't all fit (board F21)
                         Row(
                             Modifier.weight(1f)
+                                .bringIntoViewRequester(inView)
                                 .heightIn(min = 44.dp)
                                 .clip(MaterialTheme.shapes.small)
                                 .background(MaterialTheme.colorScheme.surfaceContainer)
@@ -719,7 +720,7 @@ private fun ProtectSwitch(vm: SeedTagViewModel) {
             Text(
                 // technical: the switch shows only with technical details on.
                 "A write password (NTAG21x PWD and PACK, AUTH0 from page 2, writes only) from the backup's key, switched on " +
-                    "and tested on the last tap. Reading stays open.",
+                    "after the write and tested on the last tap. Reading stays open.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -929,7 +930,7 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
     if (has(SafetyStep.NeverOnline)) add("Keep this phone offline in a drawer, with SeedTag on it, for the yearly check.")
     if (has(SafetyStep.RecoveryDrill)) {
         add(
-            "Rehearse the recovery once – on an offline computer, open a tag's text with SeedTag's computer tool and your " +
+            "Rehearse the recovery once. On an offline computer, open a tag's text with SeedTag's computer tool and your " +
                 "written password, and check that it gives the words of your written seed. Then close the terminal window.",
         )
     }
@@ -960,7 +961,7 @@ internal const val UNPROTECTED_MEANS =
     "Anyone who holds a phone to the tag can change or erase your backup, or put their own password on the tag so that " +
         "you can't change it any more. Reading it still works."
 
-internal const val READ_ONLY_WAY_OUT = "To rule that out for good, make the tag read-only – **Check a tag**, then **Make tag read-only**."
+internal const val READ_ONLY_WAY_OUT = "To rule that out for good, make the tag read-only: in **Check a tag**, tap **Make tag read-only**."
 
 internal const val NOT_PROTECTABLE_PLAIN = "This tag can't be protected against changes. The backup still works; keep the tag somewhere safe."
 

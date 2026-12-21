@@ -478,7 +478,7 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
    accept each word, or type it out in full: it's taken by itself unless a longer word starts with it, as *act*
    does *action*), check them, then set a password.
    Words already entered are hidden by default; tap **Show words** to check them. A wrong word: tap it and type just
-   that word again (**⌫** with no letters typed, or tapping it again, keeps it). **Clear** asks before removing them
+   that word again (**Keep it**, or tapping it again, keeps the old one). **Clear** asks before removing them
    all. **Check your words** then shows the whole phrase: compare every word with your written seed, in order, and
    tap **They match** (it needs the words shown), or tap a wrong word to type it again. The checksum catches most typos, but a wrong word
    that's another BIP39 word gets through about once in 16 times with 12 words (once in 256 with 24), and nothing
@@ -982,7 +982,7 @@ SeedTag can only protect you from what happens inside its own window, and only f
   it make SeedTag ignore taps.
 - **Split screen and pop-up windows.** Sharing the screen, another app is running too and could get a tag held
   to the phone. SeedTag shows *SeedTag shares the screen* and, until it fills the screen again, only checks tags:
-  a tap that would write, erase, make read-only or protect one gets *Use SeedTag on the full screen*, and the scan
+  a tap that would write, erase, make read-only or protect one is refused in the *Ready to scan* window, which says why, and the scan
   waits.
 - **Other apps' screens around SeedTag.** SeedTag always runs in a task of its own: no app can put its screens into
   SeedTag's task, or start SeedTag inside its own, where Back would lead to a lookalike screen the other app put
