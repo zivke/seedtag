@@ -68,6 +68,22 @@ class Bip39Test {
     }
 
     @Test
+    fun typedOutOnlyWhenNothingLongerStartsWithIt() {
+        fun typed(s: String) = Bip39.typedOut(s.toCharArray(), 0, s.length)
+        assertEquals("abandon", typed("abandon"))
+        assertEquals("zoo", typed("zoo"))
+        assertTrue(Bip39.wordlist.single { it == "zoo" } === typed("zoo")) // the list's own String, not a copy
+        assertEquals(null, typed("aband")) // a unique prefix still needs the rest, or a tap
+        assertEquals(null, typed("act")) // "action" starts with it
+        assertEquals("action", typed("action"))
+        assertEquals(null, typed(""))
+        assertEquals(null, typed("xyz"))
+        val begins = Bip39.wordlist.filter { w -> Bip39.wordlist.any { it != w && it.startsWith(w) } }
+        assertEquals(49, begins.size)
+        Bip39.wordlist.forEach { assertEquals(if (it in begins) null else it, typed(it)) }
+    }
+
+    @Test
     fun suggestAndUniquePrefixes() {
         assertEquals(listOf("abandon", "ability", "able", "about", "above", "absent", "absorb", "abstract"), Bip39.suggest("ab"))
         assertEquals(listOf("zoo"), Bip39.suggest("zoo"))

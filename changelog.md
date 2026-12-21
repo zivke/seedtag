@@ -148,6 +148,9 @@ All notable user-visible changes to SeedTag. The format follows
   `seedtag.py` with the `cryptography` package on the runner's Python and the newest one it has, with `-W error`.
 
 ### Changed
+- A seed word typed out in full on the keypad is taken by itself, and the next word begins: no tap on the
+  suggestion needed. The 49 words that begin a longer one (*act*, *action*) still take a tap, so the longer word can
+  be typed.
 - The app's explanations use a dash where they used a colon: *No – any phone can change or erase the backup*
   instead of *No: any phone…*. Lists and labels keep their colon.
 - The warnings at the top of the screen (debugging on, another app covering SeedTag, apps that can read the

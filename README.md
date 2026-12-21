@@ -474,7 +474,8 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
    the new one is written. Without it, use another tag.
    Then choose how many words your phrase has (12, 15, 18,
    21 or 24; lengths the tag can't hold are grayed out), enter them with the in-app keypad (tap a suggestion to
-   accept each word), check them, then set a password.
+   accept each word, or type it out in full: it's taken by itself unless a longer word starts with it, as *act*
+   does *action*), check them, then set a password.
    Words already entered are hidden by default; tap **Show words** to check them. A wrong word: tap it and type just
    that word again (**⌫** with no letters typed, or tapping it again, keeps it). **Clear** asks before removing them
    all. **Check your words** then shows the whole phrase: compare every word with your written seed, in order, and

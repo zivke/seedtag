@@ -81,6 +81,14 @@ object Bip39 {
     fun suggestShortestFirst(chars: CharArray, from: Int, to: Int, limit: Int = 6): List<String> =
         suggest(chars, from, to, wordlist.size).sortedBy { it.length }.take(limit)
 
+    /**
+     * The word (the list's own String) when the char slice is typed out in full and no other word starts with it, so
+     * the word keypad can take it without a tap; null otherwise. Not for the 49 words that begin a longer one ("act",
+     * "action"): typing on could still mean the longer word, so those take a tap on the suggestion.
+     */
+    fun typedOut(chars: CharArray, from: Int, to: Int): String? =
+        suggest(chars, from, to, 2).singleOrNull()?.takeIf { it.length == to - from }
+
     /** String order of [word] against the char slice, as String.compareTo would give. */
     private fun compare(word: String, chars: CharArray, from: Int, to: Int, lowercase: Boolean): Int {
         val n = to - from

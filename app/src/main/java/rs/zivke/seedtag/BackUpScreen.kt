@@ -384,7 +384,7 @@ private fun WordsStep(vm: SeedTagViewModel) {
     ) {
         StepHeader(
             3, BACKUP_STEPS, "Enter your ${vm.wordCount} words",
-            "Type on the keypad and tap the matching word. The system keyboard and clipboard are never used.",
+            "Type on the keypad and tap the matching word, or type it out in full. The system keyboard and clipboard are never used.",
             compact = true,
         ) {
             Link(if (vm.hideWords) "Show words" else "Hide words") { vm.hideWords = !vm.hideWords }

@@ -564,7 +564,10 @@ class SeedTagViewModel : ViewModel() {
     fun typeLetter(c: Char) {
         if ((retyping == null && words.size >= wordCount) || !prefixBuf.append(c.lowercaseChar())) return
         // Ignore keys that lead nowhere.
-        if (prefixBuf.use { b, n -> Bip39.suggest(b, 0, n, 1) }.isEmpty()) prefixBuf.removeLast() else prefixEdits++
+        if (prefixBuf.use { b, n -> Bip39.suggest(b, 0, n, 1) }.isEmpty()) { prefixBuf.removeLast(); return }
+        prefixEdits++
+        // A word typed out in full, and the start of no other word, needs no tap: take it and go on to the next.
+        prefixBuf.use { b, n -> Bip39.typedOut(b, 0, n) }?.let(::pickWord)
     }
 
     fun backspace() {
