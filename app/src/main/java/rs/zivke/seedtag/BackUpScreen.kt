@@ -173,8 +173,8 @@ internal fun TagStep(vm: SeedTagViewModel) {
             StepHeader(
                 1, BACKUP_STEPS, "Check your tag",
                 "First, SeedTag scans your tag to check whether the tag works, whether there's already data on the tag, and " +
-                    "how many words fit. This step only looks: nothing on the tag is changed or deleted, and your seed " +
-                    "phrase comes later. Tap **Scan tag**, then hold the tag to the phone.${vm.radioAdvice}",
+                    "how many words fit. This step only looks: nothing on the tag is changed or deleted. " +
+                    "Tap **Scan tag**, then hold the tag to the phone.${vm.radioAdvice}",
             )
             NfcSpotLink(vm)
         }
