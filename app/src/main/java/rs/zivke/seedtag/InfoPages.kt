@@ -232,8 +232,11 @@ internal const val SAFETY_LEVELS_URL = "$REPO_URL/blob/main/SAFETY-LEVELS.md"
 private const val DONATE_URL = "https://github.com/zivke/.github/blob/main/DONATE.md"
 
 @Composable
-internal fun AboutPage() {
+internal fun AboutPage(vm: SeedTagViewModel) {
     val ctx = LocalContext.current
+    val uri = LocalUriHandler.current
+    // Leaving for the browser clears what's typed: asked first, as for the safety levels' link. No browser: nothing happens.
+    val open: (String) -> Unit = { url -> if (vm.holdsSecrets) vm.dialog = Dialog.ConfirmLink(url) else runCatching { uri.openUri(url) } }
     val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() }
     StepScreen {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -258,13 +261,13 @@ internal fun AboutPage() {
                     "That copy then needs its password too. Use a different one than for your tags – with the same one, losing " +
                     "it loses everything at once. Try it from your written copies before you destroy the real words, and make sure " +
                     "your heirs know – to them, the disguised words look like an almost empty wallet.",
-                "github.com/zivke/seedcoy" to SEEDCOY_URL,
+                "github.com/zivke/seedcoy" to SEEDCOY_URL, open,
             )
             AboutSection(
                 "Open source",
                 "SeedTag's full source code, its computer tool included, is public on GitHub, so anyone can check what it " +
                     "does and build it themselves.",
-                "github.com/zivke/seedtag" to REPO_URL,
+                "github.com/zivke/seedtag" to REPO_URL, open,
             )
             AboutSection(
                 "Privacy",
@@ -308,7 +311,7 @@ internal fun AboutPage() {
             AboutSection(
                 "Support SeedTag",
                 "SeedTag is free and has no ads. If you've found it useful, you can support its development with a donation.",
-                "Donate" to DONATE_URL,
+                "Donate" to DONATE_URL, open,
             )
             Text(
                 "Links open in your browser. Leaving SeedTag clears what you've typed in it.",
@@ -371,15 +374,13 @@ private fun LicenseText(title: String, res: Int) {
 }
 
 @Composable
-private fun AboutSection(title: String, text: String, link: Pair<String, String>? = null) {
+private fun AboutSection(title: String, text: String, link: Pair<String, String>? = null, open: (String) -> Unit = {}) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(title, style = MaterialTheme.typography.titleSmall)
         Text(marked(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         link?.let { (label, url) ->
-            val uri = LocalUriHandler.current
-            // No browser installed: nothing happens.
-            Link("$label ↗") { runCatching { uri.openUri(url) } }
+            Link("$label ↗") { open(url) }
         }
     }
 }

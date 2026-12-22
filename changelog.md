@@ -327,6 +327,7 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- The links in About ask first if opening the browser would clear words or a password you typed.
 - The memory-dump step says to take it in airplane mode and to delete the export afterwards, and *Paranoid* gives the
   reason that still holds for making the tag read-only: a radio receiver nearby could pick up the password that
   protects it.
