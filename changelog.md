@@ -11,7 +11,7 @@ All notable user-visible changes to SeedTag. The format follows
   SeedTag's author, can disguise it as another valid seed phrase, with a password of its own. In the README (*Hiding the
   seed's own copy: Seedcoy*), `SAFETY-LEVELS.md`, *Backup done* and About, with what to watch for.
 - A wrong seed word can be fixed on its own: tap it, in *Enter your words* or *Check your words*, and type just that
-  word again. Tapping it again, or **Keep it**, keeps the old word.
+  word again. Tapping it again, or **Keep the word**, keeps the old word.
 - `seedtag.py apk-cert seedtag.apk` checks an app file before it's installed, with Python's standard library alone:
   it prints the file's SHA-256 and its signing certificate, and says *OK* only for a file signed with SeedTag's
   release key and unchanged since. It checks the signatures themselves, and refuses any APK laid out differently from
@@ -53,7 +53,7 @@ All notable user-visible changes to SeedTag. The format follows
   can still read it. There's nothing left to check by hand after a backup: *Backup done* says what was checked and
   whether the tag is protected. It works on NTAG213, 215 and 216 tags and chips from other makers that work like them;
   on one of those, SeedTag says *This isn't an original chip* at the first scan: protecting it may ruin it, and
-  leaving it unprotected (*I understand, leave it unprotected*) is explained before you choose. The test changes
+  leaving it unprotected (*I understand, leave the tag unprotected*) is explained before you choose. The test changes
   nothing on the tag; only a chip that takes a change without the password three times has the protection switched off
   again. A tag pulled away at any point is finished by the next tap, and if you stop before the test, *Backup done*
   and **Check a tag** say that the protection is on but not tested (boards F3, F35).
@@ -66,8 +66,8 @@ All notable user-visible changes to SeedTag. The format follows
   tell, asks you to hold the tag still, before you type anything. A tag that refuses to show part of its memory is called
   that (*another app may have put a password on it*; boards F6, F17, F18, F36).
 - **The protection comes off by itself** when an action needs it, with the backup's password: **Erase a tag** asks
-  for it, **Back up** over a protected backup asks for that backup's password (**Type its password**) and protects the
-  tag again with the new one, and **Make tag read-only** removes it first. **Check a tag** offers **Protect it
+  for it, **Back up** over a protected backup asks for that backup's password (**Type the old backup's password**) and protects the
+  tag again with the new one, and **Make tag read-only** removes it first. **Check a tag** offers **Protect the tag
   against changes** for a tag that isn't protected (one written by 0.4.2, say). A tag whose password is lost can't be
   erased or reused by SeedTag; the password step and Erase say so. `seedtag.py tag-key` gives the write password
   (`FORMAT.md` section 6), to remove it without SeedTag, and `seedtag.py check` accepts it.
@@ -85,7 +85,7 @@ All notable user-visible changes to SeedTag. The format follows
   and the password may be known or isn't strong, move your funds to a new seed. You don't have to erase an old backup
   to write a new one: Back up overwrites it, after asking you.
 - **Check your words**, a step in Back up between the words and the password: the whole phrase, to compare with your
-  written seed before it's encrypted, then **They match** (only while the words are shown) or **Fix a word**. The
+  written seed before it's encrypted, then **All words match** (only while the words are shown) or **Fix a word**. The
   checksum lets about one wrong word in 16 through with 12 words, and nothing after this step could catch it. From
   Careful on, *Backup done* also suggests showing the words once on the tag.
 - **Write a copy to another tag**, on *Backup done* and under a **Check a tag** result: the same backup on a second
@@ -165,6 +165,13 @@ All notable user-visible changes to SeedTag. The format follows
   `seedtag.py` with the `cryptography` package on the runner's Python and the newest one it has, with `-W error`.
 
 ### Changed
+- The app's texts, the README, the safety levels and the heir sheet name the thing they talk about instead of saying
+  "it" or "they", buttons included: **All words match** (was *They match*), **Keep the word**, **Protect the tag**, **Type
+  the old backup's password**, **Show the passphrase again**. Four explanations are clearer: *No internet* says that your
+  phone doesn't allow SeedTag to use the internet; *Never opens by itself* says what to do, with the reasons under
+  *Learn more* at Paranoid and Maximum; *Check your tag* and Erase's first scan say that nothing on the tag is changed
+  or deleted; and Erase says that SeedTag can't tell *which* backup a tag holds without the password. The advice about
+  radio equipment shows only at Paranoid and Maximum, and says why the radio matters.
 - Bouncy Castle, used only for Argon2id, updated from 1.86 to 1.87. The key derivation is unchanged: the test vectors
   still match byte for byte. It now also clears Argon2id's 64 MiB of working memory when a run fails.
 - The [heir sheet](HEIR-SHEET.md) starts with checking both files against SHA-256s on paper, which releases now list and
@@ -369,7 +376,7 @@ All notable user-visible changes to SeedTag. The format follows
 - A tag that carries a link, an app or a store record next to the backup (which any phone touching it would open) now
   gets its own red *Someone changed this tag*, not the general note. How a tag differs from what SeedTag writes is also
   said when it doesn't open (wrong password, newer format, damaged), and the newer-format message says the tag may
-  have been changed. *Make tag read-only* and *Protect it against changes* refuse a tag that holds anything besides the
+  have been changed. *Make tag read-only* and *Protect the tag against changes* refuse a tag that holds anything besides the
   backup, which they would otherwise make permanent. The heir sheet mentions it too (board C6).
 - From *Paranoid* up, *Before you start* has *Make your passphrase first*, with the coin and dice steps and a word list
   printed beforehand: the passphrase used to be asked for only at step 5, with the seed typed and the idle wipe running.
@@ -431,9 +438,9 @@ All notable user-visible changes to SeedTag. The format follows
   and formatted again without asking: its application directory is checked, and a formatted tag is "couldn't be
   read, try again".
 - Typing the generated passphrase back from the written copy could be got around: the Password field's **Show**
-  put it on screen while *Repeat password* was typed, and after **Show it again** (or a tap on the field) the next
+  put it on screen while *Repeat password* was typed, and after **Show the passphrase again** (or a tap on the field) the next
   key quietly edited the passphrase, which then stopped counting as generated and no longer matched the written
-  copy. Now a generated passphrase can't be edited and has no **Show**, **Show it again** clears *Repeat password*,
+  copy. Now a generated passphrase can't be edited and has no **Show**, **Show the passphrase again** clears *Repeat password*,
   and **Type my own password instead** (after asking) clears it for a password of your own.
 - The password keyboard never offered some short BIP39 words, such as *draw*, *act* or *day*: they came after
   the suggestions that fit on screen, and a word typed out in full was left out. Now the shortest words come

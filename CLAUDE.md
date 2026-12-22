@@ -292,6 +292,9 @@ is a **new version byte**, with `open` still accepting v1, matching changes in
   `detail =`). `tools/check-plain.py` (in `make check`) fails on NDEF, NTAG21x, BIP39, checksum, Argon2id, AES,
   APK, `seedtag.py`, "lookalike" and the like in the plain layers; a literal only experts see can carry
   `// technical`. Tag models to buy (NTAG213/215/216) are fine.
+- Explanations, in the app and in the docs, repeat the name of the thing, option or level instead of a pronoun: "The
+  Basic advice guards against …", not "it guards against …"; **Keep the word**, not *Keep it*. A pronoun is fine only
+  when its noun is in the same sentence and nothing else could be meant (short scan prompts, say).
 - The app's text marks what it names, as the README does: `**Scan tag**` for anything to tap (button, tab, link,
   switch, key, a setting in another app), `*Tag erased*` for anything to read (a title, label or message, a README
   section). `marked()` (`Components.kt`, rules in core `Marks.kt`) shows them semi-bold and italic; never run a

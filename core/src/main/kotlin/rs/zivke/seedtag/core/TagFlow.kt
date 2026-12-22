@@ -631,20 +631,21 @@ data class TagFlow(
         fun writeStage(guard: Guard?, current: Int) =
             (if (guard != null) listOf("Write", "Protect", "Test") else listOf("Write", "Check")).let { Stage(it, minOf(current, it.lastIndex)) }
 
-        const val CHECK_PROMPT = "Written. Take the tag away, then hold it to the phone again. SeedTag reads the backup once more to check it."
+        const val CHECK_PROMPT = "Written. Take the tag away, then hold the tag to the phone again. SeedTag reads and checks " +
+            "the backup once more."
         const val CHECK_AND_PROTECT_PROMPT =
-            "Written. Take the tag away, then hold it to the phone again. SeedTag checks the backup and protects it."
+            "Written. Take the tag away, then hold the tag to the phone again. SeedTag checks the backup and protects the tag."
 
-        private const val WELL_AWAY = "Take the tag a hand's width away, wait two seconds, then hold it to the phone again."
+        private const val WELL_AWAY = "Take the tag a hand's width away, wait two seconds, then hold the tag to the phone again."
         const val SWITCHED_PROMPT = "The backup is on the tag and checked. One last scan tests the protection. $WELL_AWAY"
-        const val PROTECT_SWITCHED_PROMPT = "The protection is on. One last scan tests it. $WELL_AWAY"
+        const val PROTECT_SWITCHED_PROMPT = "The protection is on. One last scan tests the protection. $WELL_AWAY"
         const val AWAY_PROMPT = "The test has to run once more – the tag may not have been far enough away. Your backup is safe. $WELL_AWAY"
 
-        const val MOVED_AWAY = "The tag moved away too early. Hold it still and try again."
+        const val MOVED_AWAY = "The tag moved away too early. Hold the tag still and try again."
 
         /** A copy held to a tag that holds this backup already. */
         const val SAME_BACKUP =
-            "This tag already holds this backup – it's the one you wrote or verified, or a copy. Hold the other tag to the phone."
+            "This tag already holds this backup – this is the tag you wrote or checked, or a copy. Hold the other tag to the phone."
 
         /** Results that only ask for more input: dropped when they arrive for a canceled or older scan. */
         val TagResult.onlyAsks: Boolean

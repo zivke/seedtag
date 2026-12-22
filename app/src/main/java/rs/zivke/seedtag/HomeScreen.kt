@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import rs.zivke.seedtag.core.SafetyLevel
 
 /**
  * The start page: what SeedTag is, what it promises (no internet, nothing saved) and whether the phone is offline, the
@@ -55,13 +56,14 @@ internal fun HomeScreen(vm: SeedTagViewModel) {
                 textAlign = TextAlign.Center,
             )
         }
-        Promises(LocalRadios.current)
+        Promises(LocalRadios.current, vm.adviceLevel)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionLabel("What do you want to do?")
             TaskCard(Screen.Backup, LineIcons.Lock, "Put your seed phrase on a tag, protected by a password.", main = true) {
                 vm.openTask(Screen.Backup)
             }
-            TaskCard(Screen.Verify, LineIcons.Check, "Make sure a tag works and your password opens it. The words stay hidden.") {
+            TaskCard(Screen.Verify, LineIcons.Check, "Make sure a tag works and your password opens the backup. The words " +
+                "stay hidden.") {
                 vm.openTask(Screen.Verify)
             }
             TaskCard(Screen.Restore, LineIcons.Eye, "Type the password and see the words.") {
@@ -79,31 +81,38 @@ internal fun HomeScreen(vm: SeedTagViewModel) {
     }
 }
 
-/** What SeedTag promises, true on every phone, and whether this one is offline right now. */
+/**
+ * What SeedTag promises, true on every phone, and whether this one is offline right now. [level]: from Paranoid on, why an
+ * app that opens by itself is dangerous.
+ */
 @Composable
-private fun Promises(radios: Radios) {
+private fun Promises(radios: Radios, level: SafetyLevel?) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column {
-            Promise(Tone.Success, "No internet", "SeedTag can't go online at all – Android doesn't even give it access.")
+            Promise(Tone.Success, "No internet", "Your phone doesn't allow SeedTag to use the internet.")
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             // Board C7: any app may open for a tag's text; SeedTag reads tags only while it's open and in front.
             Promise(
                 Tone.Success,
                 "Never opens by itself",
-                "Open SeedTag first, then hold the tag to the phone. If an app opens by itself when a tag touches the " +
-                    "phone, it isn't SeedTag – never type your password into it.",
+                "Open SeedTag first, then hold the tag to the phone. If SeedTag ever opens by itself, DO NOT use it!",
+                ("SeedTag reads tags only while you have SeedTag open on the screen, and never asks Android to open SeedTag for a " +
+                    "tag. Any other app may ask to open when a tag touches the phone, and a fake app could look just like " +
+                    "SeedTag to catch your password. The password plus the tag is the seed, so never type your password into " +
+                    "an app that opened by itself. Close that app, find out which app opened, and uninstall that app.")
+                    .takeIf { level != null && level >= SafetyLevel.Paranoid },
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Promise(
                 Tone.Success,
                 "Nothing saved",
                 "Nothing is ever saved on the phone. What you type or see is cleared when you leave SeedTag; if you leave " +
-                    "halfway through, you'll have to type it again. $CLOSE_ADVICE",
+                    "halfway through, you'll have to start again. $CLOSE_ADVICE",
                 technical = CLOSE_DETAILS,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val restart = "When you're done, close SeedTag (**✕**) and restart the phone before turning airplane mode off. " +
-                "Some malware doesn't survive a restart, so whatever it caught never gets out."
+                "Some malware doesn't survive a restart, so whatever that malware caught never gets out."
             if (radios.offline) {
                 Promise(
                     Tone.Success,
@@ -116,23 +125,23 @@ private fun Promises(radios: Radios) {
                 Promise(
                     Tone.Caution,
                     "Airplane mode is on, but ${radios.stillOn} on",
-                    "Airplane mode doesn't always switch them off, and the phone remembers if you turned them back on. " +
-                        "Another app could send out what you type or see here that way. Turn off ${radios.names} in the " +
-                        "quick settings; NFC keeps working.",
+                    "Airplane mode doesn't always switch off Wi-Fi and Bluetooth, and the phone remembers if you turned " +
+                        "either back on. Another app could send out what you type or see here that way. Turn off " +
+                        "${radios.names} in the quick settings; NFC keeps working.",
                     restart,
                 )
             } else {
                 Promise(
                     Tone.Caution,
                     "Airplane mode is off",
-                    "SeedTag itself can't go online, but other apps on this phone can. If one of them is malware, it could " +
-                        "send your seed phrase or password to someone the moment you type it. With airplane mode on, nothing " +
-                        "on the phone can send anything out while you work. Turn it on before you start, and check that Wi-Fi " +
-                        "and Bluetooth go off with it; NFC keeps working.",
-                    "Malware can still keep what it saw and send it later, once the phone is back online. That's why you " +
-                        "close SeedTag (**✕**) and restart the phone before it goes online again – some malware doesn't " +
-                        "survive a restart and loses what it caught. Only a spare phone that never goes online rules this " +
-                        "out completely.",
+                    "SeedTag itself can't go online, but other apps on this phone can. Malware among those apps could send " +
+                        "your seed phrase or password to someone the moment you type. With airplane mode on, nothing on the " +
+                        "phone can send anything out while you work. Turn airplane mode on before you start, and check that " +
+                        "Wi-Fi and Bluetooth go off too; NFC keeps working.",
+                    "Malware can still keep your words or password and send everything later, once the phone is back online. " +
+                        "That's why you close SeedTag (**✕**) and restart the phone before going online again – some malware " +
+                        "doesn't survive a restart and loses everything. Only a spare phone that never goes online rules " +
+                        "this out completely.",
                 )
             }
         }
@@ -230,7 +239,7 @@ private fun FinderCard(vm: SeedTagViewModel) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(FIND_SPOT, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Every phone reads tags at one small spot on its back. Try it with any tag or contactless card.",
+                    "Every phone reads tags at one small spot on the back. Find the spot with any tag or contactless card.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = c.onSurfaceVariant,
                 )

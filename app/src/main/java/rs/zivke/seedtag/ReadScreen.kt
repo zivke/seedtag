@@ -50,19 +50,18 @@ private fun ReadPasswordStep(vm: SeedTagViewModel, reveal: Boolean) {
             Notice(
                 Tone.Advice,
                 "Only do this in private",
-                "The words will be shown on screen. Make sure no one – and no camera – can see it.",
+                "The words will be shown on screen. Make sure nobody – and no camera – can see the screen.",
             )
         } else {
             Notice(
                 Tone.Info,
                 "What a check does",
-                "It checks that the tag can be read, that your written password opens it and that it holds a valid " +
-                    "seed – without ever showing the words.",
+                "**Check a tag** checks that the tag can be read, that your written password opens the backup and that the " +
+                    "backup holds a valid seed – without ever showing the words.",
                 "Type the password from your written copy, not from memory – that checks the copy too. You'll get ✓" +
-                    (if (idsShown(vm)) " and the seed ID" else "") + ", and right after a backup, it also tells you " +
-                    "whether the tag holds the seed you " +
-                    "just wrote. Check every tag again every now and then (say, once a year) to make sure it still reads, " +
-                    "and before you make it read-only.",
+                    (if (idsShown(vm)) " and the seed ID" else "") + ", and right after a backup, **Check a tag** also tells " +
+                    "you whether the tag holds the seed you just wrote. Check every tag again every now and then (say, once " +
+                    "a year) to make sure the tag can still be read, and before you make the tag read-only.",
             )
         }
     }
@@ -93,10 +92,10 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 else -> "Verified"
             },
             if (differs) {
-                "Your password opens it, and the ${result.wordCount}-word seed phrase on it is complete, but it's a " +
-                    "different seed from the backup written in this session."
+                "Your password opens the backup, and the ${result.wordCount}-word seed phrase is complete, but this seed " +
+                    "isn't the seed you backed up in this session."
             } else {
-                "Your password opens it, and the ${result.wordCount}-word seed phrase on it is complete."
+                "Your password opens the backup, and the ${result.wordCount}-word seed phrase is complete."
             },
         )
         val ids = idsShown(vm)
@@ -107,9 +106,10 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 result.tagText?.let(SeedBox::checkCodeOf)?.let { add(Fact("Tag check code", it, mono = true, technical = codes)) }
                 add(
                     if (result.tagDifferences.isEmpty() && !result.memoryCompared) {
-                        Fact("The tag's message", "Reads as SeedTag writes it – its memory couldn't be compared", technical = true)
-                    } else if (result.tagDifferences.isEmpty()) Fact("The tag's message", "Exactly as SeedTag writes it", Tone.Success, technical = true)
-                    else Fact("The tag's message", "Not as SeedTag writes it – see below", Tone.Caution),
+                        Fact("The tag's message", "Reads as SeedTag writes a message – the tag's memory couldn't be compared", technical = true)
+                    } else if (result.tagDifferences.isEmpty()) Fact("The tag's message", "Exactly as SeedTag writes a " +
+                        "message", Tone.Success, technical = true)
+                    else Fact("The tag's message", "Not as SeedTag writes a message – see below", Tone.Caution),
                 )
                 result.tagInfo?.let { addAll(chipFacts(it)) }
                 when (result.matchesBackup) {
@@ -136,14 +136,14 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 Notice(
                     Tone.Caution,
                     "If your wallet shows no funds",
-                    "These are only the seed's words. If your wallet also used a passphrase of its own (a \"25th word\", " +
-                        "set in the wallet, not SeedTag's password), it isn't on the tag, and without it the wallet opens " +
-                        "empty. A wallet can also look empty when the funds are under another account or address type – " +
-                        "check its settings before you assume anything is lost.",
+                    "These are only the seed's words. If your wallet also used a passphrase of its own (a \"25th word\", set " +
+                        "in the wallet, not SeedTag's password), that wallet passphrase isn't on the tag, and the wallet " +
+                        "opens empty without that passphrase. A wallet can also look empty when the funds are under another " +
+                        "account or address type – check the wallet's settings before you assume anything is lost.",
                 )
             } else {
                 Text(
-                    "The words are hidden. To see them again, scan the tag once more.",
+                    "The words are hidden. To see the words again, scan the tag once more.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -152,10 +152,11 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
             Notice(
                 Tone.Info,
                 "What this means",
-                "The tag reads correctly, and your password opens it – the ${result.wordCount}-word seed phrase on it is complete.",
-                if (!ids) null else "The seed ID is the same for the same seed on any tag, with any password. It " +
-                    "isn't secret and doesn't reveal the words. Compare it with the one shown after the backup – if they " +
-                    "match, this tag holds that seed. It's SeedTag's own, not the fingerprint a wallet shows.",
+                "The tag reads correctly, and your password opens the backup – the ${result.wordCount}-word seed phrase is complete.",
+                if (!ids) null else "The seed ID is the same for the same seed on any tag, with any password. The seed ID " +
+                    "isn't secret and doesn't reveal the words. Compare this seed ID with the seed ID shown after the backup " +
+                    "– if the two match, this tag holds that seed. The seed ID is SeedTag's own, not the fingerprint a " +
+                    "wallet shows.",
             )
             val info = result.tagInfo
             val protection = info?.identity?.let { info.protection }
@@ -164,21 +165,22 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                 SectionLabel("A second tag")
                 Text(
                     "Write this backup to another tag too, to keep somewhere else – the same text, so the same password " +
-                        "opens it. No words or password needed. An identical copy gives away nothing more than one tag does. " +
-                        "SeedTag scans the copy again, checks it and protects it against changes, as after a backup; it " +
-                        "isn't made read-only.",
+                        "opens the copy. No words or password needed. An identical copy gives away nothing more than one tag " +
+                        "does. SeedTag scans the copy again, checks the copy and protects the copy against changes, as after " +
+                        "a backup; SeedTag doesn't make the copy read-only.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 SecondaryButton(COPY_BUTTON, vm::copyBackup)
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionLabel(if (info?.readOnly == true) "Read-only" else "Make it read-only")
+                SectionLabel(if (info?.readOnly == true) "Read-only" else "Make the tag read-only")
                 if (info?.readOnly == true) {
                     Text(
-                        marked("This tag is read-only already – its data can never be rewritten or erased." + if (info.identity != null) {
-                                " If making it read-only was cut short, part of it may still be missing (its settings, say). " +
-                                    "**Make tag read-only** checks every part and finishes what's missing."
+                        marked("This tag is read-only already – the data can never be rewritten or erased." + if (info.identity != null) {
+                                " If making the tag read-only was cut short, some parts may still be open to changes (the " +
+                                    "tag's settings, say). **Make tag read-only** checks every part and finishes what's " +
+                                    "missing."
                             } else {
                                 ""
                             }),
@@ -188,34 +190,35 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
                     if (info.identity != null && info.protection != Protection.ReadWrite) LockButton(vm)
                 } else if (info?.unreadable == true) {
                     Text(
-                        "Part of this tag can't be read, so SeedTag can't make it read-only. If you didn't put a password on it " +
-                            "with another app, someone else may have – write a new backup to another tag.",
+                        "Part of this tag can't be read, so SeedTag can't make it read-only. If you didn't put a password on " +
+                            "the tag with another app, someone else may have – write a new backup to another tag.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else if (info?.checked == false) {
                     Text(
-                        "Check the tag again, holding it still, to see what making it read-only would do on this tag.",
+                        marked("Check the tag again, holding the tag still, to see what **Make tag read-only** would do to this tag."),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
                     Text(
-                        "Once you're sure, you can make the tag read-only. That's permanent – its data can never be rewritten or " +
-                            "erased, and destroying the tag is then the only way to get rid of the backup. " +
+                        "Once you're sure, you can make the tag read-only. Read-only is permanent – the tag's data can never " +
+                            "be rewritten or erased, and destroying the tag is then the only way to get rid of the backup. " +
                             if (info?.identity != null) {
-                                "On this tag SeedTag also freezes its settings, so nobody can put a password on it either, and " +
-                                    "it reads all of it back. Keep other backups."
+                                "SeedTag also freezes this tag's settings, so nobody can put a password on the tag either, " +
+                                    "and then reads everything back. Keep other backups."
                             } else {
-                                "It doesn't stop someone who gets hold of the tag from locking it against reading with a " +
-                                    "password of their own, so keep it where strangers can't reach it, and keep other backups."
+                                "Someone who gets hold of the read-only tag can still lock the tag against reading with " +
+                                    "another password, so keep the tag where strangers can't reach the tag, and keep other " +
+                                    "backups."
                             },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (protection != Protection.ReadWrite) LockButton(vm)
                     else Text(
-                        "Another app set a password on this tag for reading too, so SeedTag can't make it read-only.",
+                        "Another app set a password on this tag for reading too, so SeedTag can't make the tag read-only.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -227,28 +230,29 @@ private fun ReadResultStep(vm: SeedTagViewModel, reveal: Boolean, result: Verify
 }
 
 /** Check a tag's button for a tag that isn't protected against changes (written before that was the default, say). */
-internal const val PROTECT_BUTTON = "Protect it against changes"
+internal const val PROTECT_BUTTON = "Protect the tag against changes"
 
 /** Check a tag's button for a protected tag (board C2): proves it's this backup's password, puts a half-on one right. */
 internal const val TEST_PROTECTION = "Test the protection"
 
 /** A chip that refuses to show part of its memory ([TagInfo.unreadable]). */
-internal const val UNREADABLE = "Part of this tag can't be read – another app may have put a password on it"
+internal const val UNREADABLE = "Part of this tag can't be read – another app may have put a password on the tag"
 
 internal const val NOT_PROTECTABLE = // technical: the Chip fact
-    "Not possible – SeedTag can give one only to an NTAG213, NTAG215 or NTAG216, or an NTAG21x lookalike that works like one"
+    "Not possible – SeedTag can give a write password only to an NTAG213, NTAG215 or NTAG216, or an NTAG21x lookalike that " +
+        "works the same way"
 
 /**
  * Verify's lines about the chip: whether it's read-only and protected against changes, in plain words; which chip it
  * is, its write password and its settings, technical.
  */
 private fun chipFacts(info: TagInfo): List<Fact> {
-    val readOnly = Fact("Read-only", "Yes – no phone can change or erase it", Tone.Success)
+    val readOnly = Fact("Read-only", "Yes – no phone can change or erase the tag", Tone.Success)
     // The tag moved away while its chip was read: not known, which is not the same as not possible.
     if (!info.checked) {
         return listOfNotNull(
             readOnly.takeIf { info.readOnly },
-            Fact(PROTECTION, "Couldn't be checked – the tag moved too soon. Check it again, holding it still.", Tone.Caution),
+            Fact(PROTECTION, "Couldn't be checked – the tag moved too soon. Check the tag again, holding the tag still.", Tone.Caution),
             Fact("Chip", "Not identified on this tap (the tag left the field)", technical = true),
         )
     }
@@ -256,7 +260,7 @@ private fun chipFacts(info: TagInfo): List<Fact> {
         return listOfNotNull(
             readOnly.takeIf { info.readOnly },
             Fact(PROTECTION, UNREADABLE, Tone.Caution),
-            Fact("Chip", "Says it's an NTAG21x's size, and refuses READs of its last pages (PROT 1, most likely)", Tone.Caution, technical = true),
+            Fact("Chip", "Says the size of an NTAG21x, and refuses READs of the last pages (PROT 1, most likely)", Tone.Caution, technical = true),
         )
     }
     val id = info.identity ?: return listOfNotNull(
@@ -276,9 +280,10 @@ private fun chipFacts(info: TagInfo): List<Fact> {
                     info.proven -> Fact(PROTECTION, "Yes – changes need your password, reading doesn't", Tone.Success)
                     info.settingsLocked -> Fact(PROTECTION, "On, but not tested – changes need a password")
                     // Neutral (board E15): it says nothing yet about whose password it is.
-                    else -> Fact(PROTECTION, "On, but not tested – changes need a password. **$TEST_PROTECTION**, below, checks that it's yours.")
+                    else -> Fact(PROTECTION, "On, but not tested – changes need a password. **$TEST_PROTECTION**, below, " +
+                        "checks that the password is yours.")
                 }
-                Protection.ReadWrite -> Fact(PROTECTION, "Another app put a password on it, for reading too", Tone.Caution)
+                Protection.ReadWrite -> Fact(PROTECTION, "Another app put a password on the tag, for reading too", Tone.Caution)
             },
         )
         add(
@@ -303,8 +308,9 @@ private fun chipFacts(info: TagInfo): List<Fact> {
         )
         if (info.settingsLocked) {
             add(
-                if (info.protection == Protection.Off) Fact("Settings", "Frozen for good (CFGLCK) – nobody can put a password on it", technical = true)
-                else Fact("Settings", "Frozen for good (CFGLCK) – its write password can't be changed", Tone.Caution, technical = true),
+                if (info.protection == Protection.Off) Fact("Settings", "Frozen for good (CFGLCK) – nobody can put a " +
+                    "password on the tag", technical = true)
+                else Fact("Settings", "Frozen for good (CFGLCK) – the tag's write password can't be changed", Tone.Caution, technical = true),
             )
         }
     }
@@ -321,17 +327,16 @@ private fun WritePasswordSection(vm: SeedTagViewModel, info: TagInfo) {
         when (info.protection) {
             Protection.Off -> if (info.readOnly) {
                 Text(
-                    "The tag is read-only, so it doesn't need one – no phone can rewrite or erase it, with or without a " +
-                        "password.",
+                    "A read-only tag needs no protection – no phone can rewrite or erase the tag, with or without a password.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
                 Text(
-                    "This tag isn't protected against changes – anyone who holds a phone to it could change or erase it. " +
-                        "SeedTag can protect it with your password, as Back up does – then nobody can change or erase it " +
-                        "without that password, and reading stays open to any phone. Unlike making it read-only, this can " +
-                        "be undone.",
+                    "This tag isn't protected against changes – anyone who holds a phone to the tag could change or erase " +
+                        "the backup. SeedTag can protect the tag with your password, as Back up does – then nobody can " +
+                        "change or erase the backup without that password, and reading stays open to any phone. Unlike " +
+                        "read-only, the protection can be undone.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -342,16 +347,18 @@ private fun WritePasswordSection(vm: SeedTagViewModel, info: TagInfo) {
                     marked(
                         when {
                             !info.asSeedTagSets ->
-                                "The protection isn't on the way SeedTag switches it on, so part of the tag may be changed " +
-                                    "without a password – a protection cut short leaves it like that, and so can another app. " +
-                                    "**$TEST_PROTECTION** puts it right if it's your password; if it isn't, SeedTag can't " +
-                                    "change it."
+                                "The protection isn't complete, so part of the tag may be changed without a password – a " +
+                                    "protection cut short leaves a tag like that, and so can another app. " +
+                                    "**$TEST_PROTECTION** completes the protection if the password on the tag is yours; if " +
+                                    "another password is on the tag, SeedTag can't change the protection."
                             info.proven ->
                                 "Nobody can change or erase the tag without your password. SeedTag removes the protection " +
-                                    "by itself when you erase the tag, write a new backup over it or make it read-only."
+                                    "when you erase the tag, write a new backup over the old backup or make the tag " +
+                                    "read-only."
                             else ->
-                                "The tag has a password against changes. **$TEST_PROTECTION** checks, with one more scan, that " +
-                                    "it's your password and that the tag refuses changes without it. $AT_HOME"
+                                "The tag has a password against changes. **$TEST_PROTECTION** checks, with one more scan, " +
+                                    "that the password is yours and that the tag refuses changes without that " +
+                                    "password.${vm.radioAdvice}"
                         },
                     ),
                     style = MaterialTheme.typography.bodyMedium,
@@ -360,23 +367,24 @@ private fun WritePasswordSection(vm: SeedTagViewModel, info: TagInfo) {
                 if (!info.proven && !info.settingsLocked) {
                     SecondaryButton(TEST_PROTECTION, vm::testProtection)
                     TechNote(
-                        "Without the password: a spare page, page 2 (lock bytes) and CFG0 must refuse a write of their own bytes; " +
-                            "after PWD_AUTH with this backup's PWD (sent unencrypted), the spare page must take it. If CFG0 or " +
-                            "CFG1 aren't as SeedTag sets them (AUTH0 02h, writes only, mirror off), the scan rewrites them " +
-                            "first, and one more scan tests it.",
+                        "Without the password: a spare page, page 2 (lock bytes) and CFG0 must refuse a write of their own " +
+                            "bytes; after PWD_AUTH with this backup's PWD (sent unencrypted), the spare page must take the " +
+                            "write. If CFG0 or CFG1 aren't as SeedTag sets them (AUTH0 02h, writes only, mirror off), the " +
+                            "scan rewrites both first, and one more scan tests the protection.",
                     )
                 }
                 if (!info.settingsLocked && LocalTechnical.current) {
                     SecondaryButton("Remove write password", vm::unprotect)
                     TechNote(
                         "Switches the write password off (AUTH0 past the last page); PWD and PACK stay on the chip, unused. " +
-                            "The password goes to the tag unencrypted, so do this where nobody could listen in with a " +
-                            "radio receiver. Without it, anyone can change or erase the tag, or put their own password on it.",
+                            "The password goes to the tag unencrypted, so do this where nobody could listen in with a radio " +
+                            "receiver. Without the write password, anyone can change or erase the tag, or put another " +
+                            "password on the tag.",
                     )
                 }
             }
             Protection.ReadWrite -> Text(
-                "Another app set a password on this tag. SeedTag doesn't change it.",
+                "Another app set a password on this tag. SeedTag doesn't change that password.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -392,5 +400,6 @@ internal fun passwordFixNote(fix: PasswordFix): String? {
         PasswordFix.Case -> "capital letters"
         PasswordFix.SpacesAndCase -> "extra spaces and capital letters"
     }
-    return "The password only matched once $ignored were ignored. Make sure your written copy shows it exactly as it was set."
+    return "The password only matched once $ignored were ignored. Make sure your written copy shows the password exactly as " +
+        "you set it."
 }

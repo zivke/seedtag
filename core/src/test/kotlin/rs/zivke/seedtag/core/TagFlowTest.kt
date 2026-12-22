@@ -138,7 +138,7 @@ class TagFlowTest {
             assertEquals(usable, tagCheck)
             assertNull(backupGuarded) // not checked yet
             assertEquals(Purpose.BackupCheck, pending!!.purpose)
-            assertEquals("Written. Take the tag away, then hold it to the phone again. SeedTag checks the backup and protects it.", prompt!!.title)
+            assertEquals("Written. Take the tag away, then hold the tag to the phone again. SeedTag checks the backup and protects the tag.", prompt!!.title)
             assertEquals(Stage(listOf("Write", "Protect", "Test"), 1), prompt!!.stage)
         }
         assertEquals(text, written.finish.expected)
@@ -333,7 +333,7 @@ class TagFlowTest {
         assertEquals(TagRequest.ClearRest(text), armed.flow.pending!!.request)
         val moved = armed.tap(TagResult.RestCleared(Rest.Interrupted))
         assertEquals(armed.flow.pending, moved.flow.pending)
-        assertEquals("The tag moved away too early. Hold it still and try again.", moved.flow.prompt!!.error)
+        assertEquals("The tag moved away too early. Hold the tag still and try again.", moved.flow.prompt!!.error)
         assertEquals(Rest.Interrupted, moved.flow.backupRest)
         val cleared = moved.tap(TagResult.RestCleared(Rest.Cleared))
         assertEquals(Rest.Cleared, cleared.flow.backupRest)

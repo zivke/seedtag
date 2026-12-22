@@ -479,6 +479,15 @@ on hidden data (H…, `TODO.md`). Each change adds its rows here in the same com
 | 7.205 ⚠ | DT-11, **debug build** (`make run-debug`), on **spare, unprotected** tags, an NXP NTAG213 and the NTAG215 lookalike: *Find where to hold the tag*, **Start restart test**, hold the tag and don't move it. 10 times per chip; stop only after *The protection is off again* | Line 1: *answered 0A* (not in force yet). If line 2 comes without moving the tag and says *refused*, Android restarted the chip and Back up can do without its third tap. *answered 0A*, or no second line until the tag is lifted: the third tap stays | ⬜ |
 | 7.206 | **Bouncy Castle 1.87** in the R8 build (`make build-test`): back up the 24-word test vector, **Check a tag**, **Show the seed phrase on a tag**; then show a tag written before the update | All succeed, the same seed ID and words; the older tag opens as before | ⬜ |
 | 7.207 | Seedcoy tip: after a backup of a test vector, read *Next steps* on *Backup done*; then About › *Hiding your seed's own copy* › **github.com/zivke/seedcoy**, once with nothing typed and once with words typed in Back up | The step names Seedcoy and points to About; the link opens Seedcoy's page in the browser; with words typed it asks first, and so do **github.com/zivke/seedtag** and **Donate** | ⬜ |
+| 7.208 | New texts. At Basic: the start page (*No internet*, *Never opens by itself*), Back up's *Check your tag*, Erase's steps 1 and 2. Then the same at Paranoid. Then, with the phone's largest font: *Check your words*, one word typed again, the passphrase box, **Clear**, and the questions *This isn't an original chip* and *Leave the tag unprotected?* | At Basic, *Never opens by itself* has no *Learn more* and nothing mentions radio equipment; at Paranoid both are there. No button's text is cut off or runs into another with the largest font | ⬜ |
+
+Rows before 7.208 quote some buttons and titles by the names of then: *They match* is **All words match**, *Keep it* is
+**Keep the word** (a seed word) or **Keep the passphrase**, *I've written it down* is **I've written the passphrase down**,
+*Show it again* is **Show the passphrase again**, *Generate a different one* is **Generate a different passphrase**,
+*Type its password* is **Type the old backup's password** (Back up) or **Type the backup's password** (Erase), *Protect
+it* is **Protect the tag**, *Protect it against changes* is **Protect the tag against changes**, *I understand, leave it
+unprotected* is **I understand, leave the tag unprotected**, *Prepare it* is **Prepare the tag**, *Clear it* is **Clear
+the passphrase**, *Make it read-only* is *Make the tag read-only*.
 
 Rows before 7.123 were written before the start page (`start-page` branch) and quote the names of then: the
 Verify, Restore and Erase tabs are now **Check a tag**, **Show the seed phrase on a tag** and **Erase a tag**, opened

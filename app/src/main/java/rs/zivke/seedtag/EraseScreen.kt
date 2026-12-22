@@ -48,7 +48,7 @@ internal fun EraseScreen(vm: SeedTagViewModel) {
                     }
                 }
                 backup && verified == null && c.protected -> {
-                    PrimaryButton("Type its password", vm::checkErasePasswordFirst)
+                    PrimaryButton("Type the backup's password", vm::checkErasePasswordFirst)
                     SecondaryButton("Scan another tag", vm::scanToErase)
                 }
                 backup && verified == null -> {
@@ -67,9 +67,10 @@ internal fun EraseScreen(vm: SeedTagViewModel) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Erase a tag", style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "Erasing removes everything on the tag for good. It can't be undone. It clears only this tag – if someone copied the backup from it " +
-                        "earlier, their copy isn't touched. You don't have to erase an old backup to write a new one – " +
-                        "Back up overwrites it, after asking you. A read-only tag can't be erased.",
+                    "Erasing removes everything on the tag for good and can't be undone. Erasing clears only this tag – if " +
+                        "someone copied the backup earlier, that copy isn't touched. You don't have to erase an old backup " +
+                        "to write a new backup – Back up overwrites the old backup, after asking you. A read-only tag can't " +
+                        "be erased.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -79,18 +80,19 @@ internal fun EraseScreen(vm: SeedTagViewModel) {
         when {
             c == null -> Steps(
                 listOf(
-                    "Scan the tag. Nothing is written – SeedTag only shows what it holds.",
-                    "If it holds a SeedTag backup, you can check its password first, to be sure it's the backup you mean " +
-                        "to erase. Without the password, SeedTag can only tell it's a backup, not whose.",
-                    "Erase it – SeedTag asks first, then you hold the same tag to the phone again. Any other tag, or this one " +
-                        "with different content, is refused.",
+                    "Scan the tag. This step only looks: SeedTag shows what's on the tag, and changes or deletes nothing.",
+                    "If the tag holds a SeedTag backup, you can check the backup's password first, to be sure you erase the " +
+                        "right backup. Without the password, SeedTag can tell that the tag holds a backup, but not which " +
+                        "backup.",
+                    "Erase the tag – SeedTag asks first, then you hold the same tag to the phone again. SeedTag refuses any " +
+                        "other tag, and the same tag if the content has changed.",
                 ),
             )
             typing -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Check the password", style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "Type the backup's password. The tag isn't scanned again – SeedTag checks it against what it already " +
-                        "read, and the words stay hidden.",
+                    "Type the backup's password. The tag isn't scanned again – SeedTag checks the password against the " +
+                        "backup from the first scan, and the words stay hidden.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -110,55 +112,58 @@ internal val SeedTagViewModel.typingErasePassword: Boolean
 @Composable
 private fun EraseCheckResult(vm: SeedTagViewModel, c: EraseCheck, verified: VerifyResult?) {
     val (tone, title, hint) = when {
-        !c.supported -> Triple(Tone.Caution, "Nothing to erase", "SeedTag can't use this kind of tag – it holds no data SeedTag can read or write.")
-        !c.ndef -> Triple(Tone.Info, "Nothing to erase", "This tag is blank – it has never been set up, so it holds no data.")
+        !c.supported -> Triple(Tone.Caution, "Nothing to erase", "SeedTag can't use this kind of tag – there's no data on " +
+            "the tag that SeedTag can read or write.")
+        !c.ndef -> Triple(Tone.Info, "Nothing to erase", "This tag is blank – the tag has never been set up, so there's no " +
+            "data on the tag.")
         !c.writable -> Triple(
             Tone.Caution, "Can't be erased",
-            "This tag is read-only. If it was made read-only for good, nothing can rewrite or erase it. To get rid of " +
-                "what it holds, destroy the tag (cut through its antenna and chip).",
+            "This tag is read-only. If the tag was made read-only for good, nothing can rewrite or erase the tag. To get rid " +
+                "of the data, destroy the tag (cut through the antenna and chip).",
         )
         c.protected && c.target == null -> Triple(
             Tone.Caution, "Can't be erased",
-            "It's protected against changes with a password SeedTag can't work out, so it can't be erased.",
+            "This tag is protected against changes with a password SeedTag can't work out, so the tag can't be erased.",
         )
         c.protected && verified != null -> Triple(
             Tone.Success, "Password checked",
-            "Your password opens it, and the ${verified.wordCount}-word seed phrase on it is complete. Erasing removes the tag's " +
-                "protection against changes first, then leaves it empty and unprotected, ready to use again. $AT_HOME",
+            "Your password opens the backup, and the ${verified.wordCount}-word seed phrase is complete. Erasing removes the " +
+                "tag's protection against changes first, then leaves the tag empty and unprotected, ready to use " +
+                "again.${vm.radioAdvice}",
         )
         c.protected -> Triple(
             Tone.Caution, "A protected SeedTag backup",
-            "Nobody can change or erase it without its password. Type it, and SeedTag removes the protection as it " +
-                "erases the tag. If the password is lost, SeedTag can't erase this tag – only destroying it gets rid of the " +
-                "backup (cut through its antenna and chip).",
+            "Nobody can change or erase this backup without the backup's password. Type the password, and SeedTag removes " +
+                "the protection while erasing the tag. If the password is lost, SeedTag can't erase this tag – only " +
+                "destroying the tag gets rid of the backup (cut through the antenna and chip).",
         )
         verified != null -> Triple(
             Tone.Success, "Password checked",
-            "Your password opens it, and the ${verified.wordCount}-word seed phrase on it is complete.",
+            "Your password opens the backup, and the ${verified.wordCount}-word seed phrase is complete.",
         )
         c.content == TagContent.Backup -> Triple(
             Tone.Caution, "A SeedTag backup",
-            "Erasing destroys it for good. Make sure it isn't your only copy of the seed. To be sure it's the backup you " +
-                "mean, check its password first.",
+            "Erasing destroys the backup for good. Make sure the backup isn't your only copy of the seed. To be sure you " +
+                "erase the right backup, check the password first.",
         )
         c.content == TagContent.NewerBackup -> Triple(
             Tone.Caution, "A backup from a newer SeedTag",
-            "This version can't read it, so it can't check its password. Erasing destroys it for good – make sure it isn't " +
-                "your only copy of the seed.",
+            "This version of SeedTag can't read the backup, so SeedTag can't check the password. Erasing destroys the backup " +
+                "for good – make sure the backup isn't your only copy of the seed.",
         )
         c.malformed && c.target == null -> Triple(
             Tone.Caution, "Damaged data",
-            "Its data can't be read, for example after a write or erase was cut short. This tag changes its ID every time it's scanned, so " +
-                "SeedTag can't be sure it's the same tag when you erase it.",
+            "The tag's data can't be read, for example after a write or erase was cut short. This tag shows a new ID at " +
+                "every scan, so SeedTag can't be sure of erasing the same tag.",
         )
         c.malformed -> Triple(
             Tone.Caution, "Damaged data",
-            "Its data can't be read, for example after a write or erase was cut short. Erasing removes it.",
+            "The tag's data can't be read, for example after a write or erase was cut short. Erasing removes the damaged data.",
         )
-        c.content == TagContent.Other -> Triple(Tone.Info, "Other data", "Not a SeedTag backup. Erasing removes it.")
+        c.content == TagContent.Other -> Triple(Tone.Info, "Other data", "Not a SeedTag backup. Erasing removes the data.")
         else -> Triple(
             Tone.Info, "Empty",
-            "It holds no data. Erasing it anyway clears anything left over from before.",
+            "There's no data on the tag. Erasing the tag anyway clears anything left over from before.",
         )
     }
     // Below Careful, the codes are technical like everywhere else (board C10).
@@ -173,7 +178,7 @@ private fun EraseCheckResult(vm: SeedTagViewModel, c: EraseCheck, verified: Veri
                         when {
                             !c.writable -> Fact("State", "Read-only", Tone.Caution)
                             c.protected && c.target != null ->
-                                Fact("State", "Protected against changes (its backup's password removes this)", Tone.Caution)
+                                Fact("State", "Protected against changes (the backup's password removes the protection)", Tone.Caution)
                             c.protected -> Fact("State", "Protected against changes", Tone.Caution)
                             else -> Fact("State", "Can be erased")
                         },

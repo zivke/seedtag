@@ -183,8 +183,8 @@ sealed interface Dialog {
 
 
 const val STRAY_SPACES =
-    "The password starts or ends with a space, or has two spaces in a row. A written copy rarely shows that, " +
-        "and the tag could only be opened with exactly those spaces. Put one space between words, and none at the start or end."
+    "The password starts or ends with a space, or has two spaces in a row. A written copy rarely shows such spaces, and the " +
+        "tag could only be opened with exactly those spaces. Put one space between words, and none at the start or end."
 
 /** Argon2id needs 64 MiB of heap at once; a low-memory phone may not have it. */
 private const val OUT_OF_MEMORY =
@@ -831,8 +831,8 @@ class SeedTagViewModel : ViewModel() {
         ) { encrypted ->
             if (encrypted == null) {
                 showError(
-                    "Self-check failed – the encrypted backup didn't open again. Nothing was written to the tag. " +
-                        "Try again, and if it keeps failing, don't make backups on this phone.",
+                    "Self-check failed – the encrypted backup didn't open again. Nothing was written to the tag. Try again, " +
+                        "and if the self-check keeps failing, don't make backups on this phone.",
                 )
             } else {
                 setGuardSecret(encrypted.secret)
@@ -929,7 +929,7 @@ class SeedTagViewModel : ViewModel() {
     ) {
         if (busy != null) {
             pw.fill(' ')
-            return showError("SeedTag is still busy with the previous step. Wait until it's done, then try again.")
+            return showError("SeedTag is still busy with the previous step. Wait until that step is done, then try again.")
         }
         val wipesAtStart = wipes
         fun stale() = wipes != wipesAtStart || !current()
@@ -1240,45 +1240,45 @@ class SeedTagViewModel : ViewModel() {
         is TagNotice.Locked -> if (n.checked) {
             Dialog.Info(
                 "Tag is now read-only",
-                "SeedTag made the tag's data read-only and froze its settings, and read them back – nobody can ever rewrite or erase " +
-                    "it, or put a password on it. Reading stays open to any phone. Keep your other backups – a chip can " +
-                    "still fail.",
+                "SeedTag made the tag's data read-only, froze the tag's settings, and checked both – nobody can ever rewrite " +
+                    "or erase the tag, or put a password on the tag. Reading stays open to any phone. Keep your other " +
+                    "backups – a chip can still fail.",
             )
         } else {
             Dialog.Info(
                 "Tag is now read-only",
-                "Android made its data read-only, so it can't be rewritten or erased. SeedTag can't check the result on this " +
-                    "chip. Keep the tag where strangers can't reach it – on many chips, someone holding it could still " +
-                    "lock it against reading.",
+                "Android made the tag's data read-only, so the data can't be rewritten or erased. SeedTag can't check the " +
+                    "result on this chip. Keep the tag where strangers can't reach the tag – on many chips, someone holding " +
+                    "the tag could still lock the tag against reading.",
             )
         }
         is TagNotice.AlreadyReadOnly -> if (n.checked) {
             Dialog.Info(
                 "Already read-only",
-                "This tag was already read-only for good – SeedTag checked it, and nothing was left to do. It didn't " +
-                    "change anything.",
+                "This tag was already read-only for good – SeedTag checked the tag, and nothing was left to do. SeedTag " +
+                    "didn't change anything.",
             )
         } else {
             Dialog.Info(
                 "Already read-only",
-                "This tag was already read-only, so SeedTag didn't change it. It can't tell whether that's permanent – " +
-                    "some tags are only marked read-only and can still be rewritten with other tools.",
+                "This tag was already read-only, so SeedTag didn't change the tag. SeedTag can't tell whether the tag is " +
+                    "read-only for good – some tags are only marked read-only and can still be rewritten with other tools.",
             )
         }
         TagNotice.CantMakeReadOnly -> Dialog.Info(
             "Can't be made read-only",
-            "This tag can't be made read-only from this phone. Nothing was changed – the backup on it is as it was.",
+            "This tag can't be made read-only from this phone. Nothing was changed – the backup is still on the tag.",
             detail = "Android offers makeReadOnly() mostly for NFC Forum Type 1 and 2 tags (NTAG, MIFARE Ultralight).",
         )
         is TagNotice.ConfirmOtherMaker -> Dialog.ConfirmProtect(n.chip, otherMaker = true)
         is TagNotice.ProtectChecked -> when (n.guarded) {
             Guarded.Protected -> Dialog.Info(
                 "Protected against changes",
-                "The tag now refuses every change without your password, and SeedTag tested that. Reading it " +
-                    "works as before, on any phone. SeedTag removes the protection by itself when you erase the tag, write a " +
-                    "new backup over it or make it read-only.",
-                detail = "The write password comes from the backup's key – seedtag.py tag-key works it out from the password, and " +
-                    "**Remove write password** in **Check a tag** switches it off.",
+                "The tag now refuses every change without your password, and SeedTag tested the protection. Reading the tag " +
+                    "works as before, on any phone. SeedTag removes the protection when you erase the tag, write a new " +
+                    "backup over the old backup or make the tag read-only.",
+                detail = "The write password comes from the backup's key – seedtag.py tag-key works out the write password " +
+                    "from your password, and **Remove write password** in **Check a tag** switches the write password off.",
             )
             Guarded.NotEnforced -> Dialog.Info(PROTECTION_FAILED, NOT_ENFORCED)
             Guarded.NotEnforcedOn -> Dialog.Info(PROTECTION_FAILED, NOT_ENFORCED_ON)
@@ -1294,25 +1294,24 @@ class SeedTagViewModel : ViewModel() {
         TagNotice.ConfirmPrepare -> Dialog.ConfirmPrepare
         TagNotice.Prepared -> Dialog.Info(
             "Tag prepared",
-            "It holds an empty message now, so it can be used. Scan it again.",
+            "The tag holds an empty message now, so SeedTag can use the tag. Scan the tag again.",
         )
         TagNotice.Unprotected -> Dialog.Info(
             "Write password removed",
-            "Any phone can write to the tag, erase it or make it read-only again. The backup on it is unchanged.",
+            "Any phone can write to the tag, erase the tag or make the tag read-only again. The backup on the tag is unchanged.",
         )
         is TagNotice.Erased -> Dialog.Info(
             "Tag erased",
             when (n.rest) {
                 Rest.Interrupted ->
-                    "The tag is empty, but it moved away before SeedTag finished checking it – to be sure nothing is " +
-                        "left, scan it and erase it once more."
+                    "The tag is empty, but moved away before SeedTag finished checking – to be sure nothing is left, scan " +
+                        "the tag and erase the tag once more."
                 else -> "The tag is empty and can take a new backup."
             } +
-                "\n\nErasing clears only this tag. If someone copied the backup from it " +
-                "earlier (any phone can do that in a second), they still have their copy, and they can open it " +
-                "if they know or guess your password. So if you think the tag may have been copied and your " +
-                "password may be known or isn't strong, erasing doesn't protect you – move your funds to a new " +
-                "seed.",
+                "\n\nErasing clears only this tag. Someone who copied the backup earlier (any phone can do that in a second) " +
+                "still has that copy, and can open the copy with a known or guessed password. So if you think the tag may " +
+                "have been copied and your password may be known or isn't strong, erasing doesn't protect you – move your " +
+                "funds to a new seed.",
             detail = when (n.rest) {
                 Rest.Cleared -> "The whole data area was overwritten with zeros, read back, and checked page by page."
                 Rest.NotPossible -> "The NDEF area was overwritten with zeros and read back; on this kind of tag SeedTag " +

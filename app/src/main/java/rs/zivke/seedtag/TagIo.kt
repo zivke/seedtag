@@ -52,9 +52,10 @@ object TagIo {
 
     /** Whether it's protected isn't known: say so before the words are typed, or an unprotected tag's erase is offered (board F18). */
     private const val NOT_CHECKED =
-        "The tag moved before SeedTag could check its chip. Nothing was changed. Hold it still against the phone, or try " +
-            "another spot. If this keeps happening, use another tag."
-    private const val NOT_READ = "Couldn't read the tag properly (it may have moved away too soon). Hold it still against the phone and try again."
+        "The tag moved before SeedTag could check the chip. Nothing was changed. Hold the tag still against the phone, or " +
+            "try another spot. If the check keeps failing, use another tag."
+    private const val NOT_READ = "Couldn't read the tag properly (the tag may have moved away too soon). Hold the tag still " +
+        "against the phone and try again."
 
     /**
      * Does [request] with [tag]. [report] is called with each [TagStep], the first one before any I/O
@@ -74,7 +75,8 @@ object TagIo {
         }
         if (!TagUid.admits(bound, TagUid.hex(tag.id))) {
             return TagResult.Failed(
-                if (request is TagRequest.Finish) "This is another tag, not the one just written. Hold that one to the phone. Nothing was changed."
+                if (request is TagRequest.Finish) "This is another tag, not the tag just written. Hold the tag just written " +
+                    "to the phone. Nothing was changed."
                 else "This isn't the tag you last wrote or checked. Nothing was changed.",
                 detail = "Another UID",
             )
@@ -93,9 +95,9 @@ object TagIo {
             is TagRequest.Unprotect -> unprotect(tag, request, report)
         }
     } catch (e: TagLostException) {
-        TagResult.Failed("The tag moved away too early. Hold it still against the phone and try again.", detail = "TagLostException")
+        TagResult.Failed("The tag moved away too early. Hold the tag still against the phone and try again.", detail = "TagLostException")
     } catch (e: IOException) {
-        TagResult.Failed("Talking to the tag didn't work. Hold it still and try again.", detail = e.javaClass.simpleName)
+        TagResult.Failed("Talking to the tag didn't work. Hold the tag still and try again.", detail = e.javaClass.simpleName)
     } catch (e: FormatException) {
         TagResult.Failed(
             "The data on this tag is damaged or in a form SeedTag can't read.", detail = "Malformed NDEF data (FormatException)",
@@ -113,7 +115,7 @@ object TagIo {
     /** No I/O: what [perform] starts with, and how many steps the request takes on this tag. */
     private fun firstStep(tag: Tag, request: TagRequest): TagStep = when (request) {
         TagRequest.Check, TagRequest.Inspect, is TagRequest.Read -> TagStep("Reading the tag")
-        is TagRequest.Finish -> TagStep("Reading the backup to check it", 1, if (request.guard == null) 1 else PROTECT_STEPS, writes = request.guard != null)
+        is TagRequest.Finish -> TagStep("Reading and checking the backup", 1, if (request.guard == null) 1 else PROTECT_STEPS, writes = request.guard != null)
         is TagRequest.Write -> TagStep(CHECKING, 1, if (Ndef.get(tag) == null) WRITE_BLANK_STEPS else WRITE_STEPS, writes = true)
         is TagRequest.Lock -> TagStep(CHECKING, 1, LOCK_STEPS, writes = true)
         is TagRequest.Erase -> TagStep(CHECKING, 1, ERASE_STEPS, writes = true)
@@ -141,7 +143,7 @@ object TagIo {
         val ndef = Ndef.get(tag)
         if (ndef == null) {
             val formatable = NdefFormatable.get(tag)
-                ?: return TagResult.Failed("SeedTag can't use this kind of tag. Use another one.", detail = "No NDEF support")
+                ?: return TagResult.Failed("SeedTag can't use this kind of tag. Use another tag.", detail = "No NDEF support")
             // Never format a tag that may already hold a backup.
             if (looksNdefFormatted(tag)) return TagResult.Failed(NOT_READ)
             val needed = message.byteArrayLength
@@ -154,8 +156,8 @@ object TagIo {
                 throw e
             } catch (e: IOException) {
                 return TagResult.Failed(
-                    "Couldn't set up this blank tag. Hold it still and try again. If it keeps failing, the tag may be too " +
-                        "small or not writable.",
+                    "Couldn't set up this blank tag. Hold the tag still and try again. If the setup keeps failing, the tag " +
+                        "may be too small or not writable.",
                     changedTag = true,
                     detail = "NdefFormatable.format failed; this backup needs $needed bytes",
                 )
@@ -196,8 +198,8 @@ object TagIo {
                         if (!overwriting) throw e
                         // A Type 2 write goes page by page: the old content may already be partly overwritten.
                         return TagResult.Failed(
-                            "The tag moved away while it was being overwritten, so what it held before may already be gone. " +
-                                "Hold the same tag to the phone again to write the new backup.",
+                            "The tag moved away while SeedTag was overwriting the old data, so the old data may already be " +
+                                "gone. Hold the same tag to the phone again to write the new backup.",
                             changedTag = true,
                         )
                     }
@@ -206,7 +208,7 @@ object TagIo {
             refusedOnce -= uidOf(tag)
             // Read back over the same connection; getNdefMessage() re-reads the tag. Not the
             // cached message: that's what the tag held before this write.
-            report(TagStep("Reading it back to check it", 3, WRITE_STEPS, writes = true))
+            report(TagStep("Reading the backup back to check", 3, WRITE_STEPS, writes = true))
             // The whole message, not only the text: nothing else may have ended up on the tag. One read
             // that doesn't match isn't a faulty tag (board B32): it's read again over a new connection.
             val first = readBack(it, fresh = false)
@@ -358,10 +360,11 @@ object TagIo {
             val interrupted = current == null && (rawLength ?: 0) == 0 && target.isSameTag(tag.id)
             if (!target.matches(tag.id, current?.toByteArray()) && !(current != null && isFiller(current)) && !interrupted) {
                 return TagResult.Failed(
-                    "This isn't the tag you scanned, or what it holds has changed since. Nothing was changed. Cancel and scan it again.",
+                    "This isn't the tag you scanned, or the tag's content has changed since. Nothing was changed. Tap " +
+                        "**Cancel** and scan the tag again.",
                 )
             }
-            if (!it.isWritable) return TagResult.Failed("This tag is read-only – it can't be erased.")
+            if (!it.isWritable) return TagResult.Failed("This tag is read-only, so the tag can't be erased.")
             val protected = isProtected(tag, it)
             if (protected) {
                 if (unlock == null) return TagResult.Failed(PROTECTED_ERASE)
@@ -377,15 +380,15 @@ object TagIo {
                     AfterWrite.Written -> Unit
                     AfterWrite.Unchanged -> return if (protected) TagResult.Failed(JUST_OFF, changedTag = true) else refused(tag, "the erase")
                     AfterWrite.Changed, AfterWrite.Unknown -> return TagResult.Failed(
-                        "The tag moved away while it was being erased, so part of what it held may already be gone. Hold " +
-                            "the same tag to the phone again to finish. If SeedTag then says it isn't the tag you " +
-                            "scanned, tap **Cancel**, scan the tag again and erase it again.",
+                        "The tag moved away while SeedTag was erasing, so part of the tag's data may already be gone. Hold " +
+                            "the same tag to the phone again to finish. If SeedTag then says that this isn't the tag you " +
+                            "scanned, tap **Cancel**, scan the tag again and erase the tag again.",
                         changedTag = true,
                     )
                 }
             }
             refusedOnce -= uidOf(tag)
-            report(TagStep("Checking it", 3, ERASE_STEPS, writes = true))
+            report(TagStep("Checking the erased tag", 3, ERASE_STEPS, writes = true))
             val back = readBack(it, fresh = false)
             if ((back == null || !back.contentEquals(zeros)) && readBack(it, fresh = true)?.contentEquals(zeros) != true) {
                 return TagResult.Failed(
@@ -406,13 +409,13 @@ object TagIo {
                     )
                 }
                 if (now != AfterWrite.Written) return TagResult.Failed(
-                    "The old backup is already gone, but the tag moved away before it was left empty. Hold the same tag " +
-                        "to the phone again to finish. If SeedTag then says it isn't the tag you scanned, tap **Cancel**, scan " +
-                        "the tag again and erase it again.",
+                    "The old backup is already gone, but the tag moved away before SeedTag finished. Hold the same tag to " +
+                        "the phone again to finish. If SeedTag then says that this isn't the tag you scanned, tap " +
+                        "**Cancel**, scan the tag again and erase the tag again.",
                     changedTag = true,
                 )
             }
-            report(TagStep("Checking that it's empty", 5, ERASE_STEPS, writes = true))
+            report(TagStep("Checking that the tag is empty", 5, ERASE_STEPS, writes = true))
             fun empty(fresh: Boolean): Boolean = try {
                 if (fresh) { it.close(); it.connect() }
                 it.ndefMessage.let { m -> m == null || isEmpty(m) }
@@ -429,7 +432,7 @@ object TagIo {
             }
             // On a Type 2 tag, the same as after a backup: zero what's left after the empty message
             // (the filler can leave a few bytes, see EraseFiller) and read the data area back raw.
-            report(TagStep("Checking its memory page by page", 6, ERASE_STEPS, writes = true))
+            report(TagStep("Checking the tag's memory page by page", 6, ERASE_STEPS, writes = true))
             return TagResult.Erased(clearRest(tag, it))
         }
     }
@@ -468,12 +471,11 @@ object TagIo {
         val again = !refusedOnce.add(uidOf(tag))
         return TagResult.Failed(
             if (again) {
-                "The tag refused the write again – it doesn't accept writes, though Android says it's writable. Part of " +
-                    "it may be read-only, or another app may have protected it with a password. Nothing on it changed. " +
-                    "Use another tag."
+                "The tag refused the write again, though Android says the tag can be written. Part of the tag may be " +
+                    "read-only, or another app may have protected the tag with a password. Nothing on the tag changed. Use " +
+                    "another tag."
             } else {
-                "The tag didn't take $what – it still reads as before, so nothing on it changed. Hold it to the phone " +
-                    "again, and keep it still."
+                "The tag didn't take $what. Nothing on the tag changed. Hold the tag to the phone again, and keep the tag still."
             },
         )
     }
@@ -503,7 +505,8 @@ object TagIo {
 
     private fun tooSmall(text: String, needed: Int, has: Int, estimated: Boolean): TagResult.Failed {
         val words = (runCatching { SeedBox.fromBase64(text).size }.getOrDefault(0) - SeedBox.OVERHEAD) * 3 / 4
-        val fits = SeedBox.maxWordsFor(has)?.let { "It can hold a backup of up to $it words." } ?: "It's too small for any backup."
+        val fits = SeedBox.maxWordsFor(has)?.let { "This tag can hold a backup of up to $it words." } ?: "This tag is too small " +
+            "for any backup."
         return TagResult.Failed(
             "This tag is too small for a $words-word backup. $fits Nothing was written. Cancel and use a bigger tag, or hold " +
                 "another tag to the phone.",
@@ -763,7 +766,7 @@ object TagIo {
         ndef.use {
             it.connect()
             val msg = readMessage(it) ?: return TagResult.Failed(
-                "The tag is empty, or it couldn't be read properly. Hold it still against the phone and try again.",
+                "The tag is empty, or couldn't be read properly. Hold the tag still against the phone and try again.",
             )
             val text = firstText(msg) ?: return TagResult.Failed("There's no SeedTag backup on this tag.")
             // The message as Android parsed it can match while the bytes on the tag don't (board H2: a record
@@ -825,7 +828,7 @@ object TagIo {
      * message: what's on the tag outside it needs a raw read (TODO.md, H3 and H4).
      */
     /** As a [differences] line: the message reads like SeedTag's, but the tag's memory holds other bytes for it. */
-    private const val RAW_DIFFERS = "the backup's record stored with other bytes in its memory (Android reads it as the same)"
+    private const val RAW_DIFFERS = "the backup's record stored with other bytes in the tag's memory (Android reads both as the same)"
 
     private fun differences(msg: NdefMessage, text: String): List<String> {
         val out = mutableListOf<String>()
@@ -870,21 +873,22 @@ object TagIo {
             // set without the lock bits: SeedTag made no change and can't tell whether it's permanent.
             if (!it.isWritable) return TagResult.AlreadyReadOnly(checked = false)
             if (!it.canMakeReadOnly()) return TagResult.CantMakeReadOnly
-            report(TagStep("Making it read-only", 2, LOCK_STEPS, writes = true))
+            report(TagStep("Making the tag read-only", 2, LOCK_STEPS, writes = true))
             return try {
                 if (it.makeReadOnly()) {
                     TagResult.Locked(checked = false)
                 } else {
                     TagResult.Failed(
-                        "Android couldn't make it read-only. If an earlier try was cut short, part of it may already be " +
-                            "read-only for good. Reading it works either way.",
+                        "Android couldn't make the tag read-only. If an earlier try was cut short, part of the tag may " +
+                            "already be read-only for good. Reading the tag works either way.",
                     )
                 }
             } catch (e: IOException) {
                 // The lock bits and the capability container are separate writes: some may be done, for good.
                 TagResult.Failed(
-                    "The tag moved away while it was being made read-only, so part of it may already be read-only for good. " +
-                        "Reading it still works either way. Check it again, then hold the same tag still and make it read-only again.",
+                    "The tag moved away before the tag was fully read-only, so part of the tag may already be read-only for " +
+                        "good. Reading the tag still works either way. Check the tag again, then hold the same tag still and " +
+                        "tap **Make tag read-only** again.",
                     changedTag = true,
                 )
             }
@@ -911,7 +915,7 @@ object TagIo {
                     // Verify didn't show it as a lookalike, but only GET_VERSION there tells NXP's chips apart.
                     return TagResult.Failed(
                         "SeedTag couldn't confirm that this is an original chip. Nothing was changed. Check the tag again, " +
-                            "holding it still, then decide.",
+                            "holding the tag still, then decide.",
                         detail = "GET_VERSION didn't identify NXP's chip on this tap – it may be an NTAG21x lookalike",
                     )
                 }
@@ -927,7 +931,7 @@ object TagIo {
                 fun read() = NtagLock(chip, r.read(0), r.read(chip.dynLockPage), state.config.reread(r.read(chip.cfgPage)))
                 val before = read()
                 if (before.complete) return TagResult.AlreadyReadOnly(checked = true)
-                report(TagStep("Making it read-only", 2, LOCK_STEPS, writes = true))
+                report(TagStep("Making the tag read-only", 2, LOCK_STEPS, writes = true))
                 try {
                     for (part in before.missing) {
                         val (page, data) = before.write(part)
@@ -945,8 +949,8 @@ object TagIo {
                 val after = read()
                 if (after.complete) return TagResult.Locked(checked = true)
                 return TagResult.Failed(
-                    "Not all of it stayed read-only (" + after.missing.map { LOCK_PARTS_PLAIN.getValue(it) }.distinct().joinToString() +
-                        "). What's done stays done – hold the same tag still to finish it.",
+                    "Not every part of the tag stayed read-only (" + after.missing.map { LOCK_PARTS_PLAIN.getValue(it) }.distinct().joinToString() +
+                        "). What's done stays done – hold the same tag still to finish.",
                     detail = "Missing: " + after.missing.joinToString { LOCK_PARTS.getValue(it) } + ".",
                     changedTag = true,
                 )
@@ -955,8 +959,8 @@ object TagIo {
             // After a write, whatever broke the session: part of the lock may be on the tag for good.
             if (!wrote) throw e
             return TagResult.Failed(
-                "The tag moved away before it was fully read-only. What's done stays done, and the rest can be finished – " +
-                    "hold the same tag still.",
+                "The tag moved away too early, and isn't fully read-only yet. What's done stays done, and the rest can be " +
+                    "finished – hold the same tag still.",
                 changedTag = true,
             )
         }
@@ -986,23 +990,23 @@ object TagIo {
         }
         if (look() == Type2Memory.Frozen.Clean(emptyList())) return null
         return TagResult.Failed(
-            "This tag still holds something besides the backup, and SeedTag couldn't clear it. It wasn't made read-only, which " +
-                "would keep that for good. Write the backup to a new tag instead.",
+            "This tag still holds something besides the backup, and SeedTag couldn't clear that data. SeedTag didn't make " +
+                "the tag read-only, because read-only would keep that data for good. Write the backup to a new tag instead.",
             changedTag = true,
         )
     }
 
     /** What each part of [NtagLock] is, in plain words. */
     private val LOCK_PARTS_PLAIN = mapOf(
-        NtagLock.Part.Settings to "its settings",
-        NtagLock.Part.Data to "part of its data",
+        NtagLock.Part.Settings to "the tag's settings",
+        NtagLock.Part.Data to "part of the tag's data",
         NtagLock.Part.Marked to "the read-only mark",
-        NtagLock.Part.Static to "part of its data",
+        NtagLock.Part.Static to "part of the tag's data",
     )
 
     /** What each part of [NtagLock] is, for the technical detail. */
     private val LOCK_PARTS = mapOf(
-        NtagLock.Part.Settings to "its settings",
+        NtagLock.Part.Settings to "the tag's settings",
         NtagLock.Part.Data to "the dynamic lock bytes (data from page 16 on)",
         NtagLock.Part.Marked to "the read-only mark",
         NtagLock.Part.Static to "the static lock bytes (data up to page 15)",
@@ -1010,29 +1014,31 @@ object TagIo {
 
     private const val CANT_PROTECT = "This tag can't be protected against changes. Nothing was changed."
     private const val PROTECTED_BACKUP =
-        "This tag is protected against changes, so nothing can be written over the backup on it without that backup's " +
-            "password. Nothing was changed."
+        "This tag is protected against changes, so nothing can be written over the backup without the backup's password. " +
+            "Nothing was changed."
     private const val PROTECTED_ERASE =
-        "This tag is protected against changes – type its backup's password first. Nothing was changed."
+        "This tag is protected against changes – type the backup's password first. Nothing was changed."
     /**
      * Its protection came off on this tap, and then the tag refused the write: like switching it on, that may count only
      * once the chip restarts (board F5). Not a tag that refuses writes.
      */
     private const val JUST_OFF =
-        "The tag's protection is off now. Take the tag a hand's width away, wait two seconds, then hold it to the phone again " +
-            "to finish."
+        "The tag's protection is off now. Take the tag a hand's width away, wait two seconds, then hold the tag to the phone " +
+            "again to finish."
     private const val PROTECTED_LOCK =
-        "This tag is protected against changes – check it again with its password, then make it read-only. Nothing was changed."
+        "This tag is protected against changes – check the tag again with the backup's password, then make the tag " +
+            "read-only. Nothing was changed."
     private const val NOT_OURS =
-        "This tag's protection password isn't this backup's, so SeedTag can't remove it. Nothing was changed."
+        "This tag's protection has a password that doesn't belong to this backup, so SeedTag can't remove the protection. " +
+            "Nothing was changed."
     /** The view model zeroed the secret (a wipe) after this scan was armed. */
-    private const val CLEARED = "SeedTag cleared what it had opened in the meantime. Nothing was changed. Check the tag again."
-    private const val CLEARED_SECRET = "SeedTag cleared the password it needed in the meantime. Nothing was changed."
+    private const val CLEARED = "SeedTag cleared the opened backup in the meantime. Nothing was changed. Check the tag again."
+    private const val CLEARED_SECRET = "SeedTag cleared the password in the meantime. Nothing was changed."
     private const val CLEARED_BACKUP =
-        "SeedTag cleared the password it needed in the meantime. The backup is on the tag. Open **Check a tag** to see whether " +
-            "it's protected."
+        "SeedTag cleared the password in the meantime. The backup is on the tag. Open **Check a tag** to see whether the tag " +
+            "is protected."
     private const val REST_LEFT =
-        "The backup is on the tag, but the tag moved while SeedTag was clearing what it held before. Hold it still to finish."
+        "The backup is on the tag, but the tag moved while SeedTag was clearing older data. Hold the tag still to finish."
     private const val NOT_THIS_TAG = "This isn't the tag you just checked. Nothing was changed."
 
     /**
@@ -1078,7 +1084,7 @@ object TagIo {
             val cfg0 = config.cfg0With(config.auth0)
             r.put(cfgPage, cfg0)
             if (!config.reread(r.read(cfgPage)).settingsAre(cfg0, config.cfg1)) {
-                return TagResult.Failed("Couldn't put the tag's settings right. Hold it still and try again.", changedTag = true)
+                return TagResult.Failed("Couldn't put the tag's settings right. Hold the tag still and try again.", changedTag = true)
             }
         }
         return null
@@ -1120,7 +1126,7 @@ object TagIo {
             val label = when (doing) {
                 Protector.Doing.Clearing -> CLEARING
                 Protector.Doing.SwitchingOn -> "Switching the protection on"
-                Protector.Doing.Testing -> "Checking that it refuses changes without your password"
+                Protector.Doing.Testing -> "Checking that the tag refuses changes without your password"
             }
             report(TagStep(label, 2, PROTECT_STEPS, writes = true))
         }
@@ -1129,9 +1135,10 @@ object TagIo {
     private fun undecided(step: Protector.Step): TagResult? = when (step) {
         Protector.Step.HoldAgain -> TagResult.ProbeTaken
         Protector.Step.OtherPassword ->
-            TagResult.Failed("This tag is already protected with another password. SeedTag can't change it. Nothing was changed.")
+            TagResult.Failed("This tag is already protected with another password. SeedTag can't change that password. " +
+                "Nothing was changed.")
         Protector.Step.NotStored ->
-            TagResult.Failed("The tag didn't accept the password just stored. Hold it still to store it again.", changedTag = true)
+            TagResult.Failed("The tag didn't accept the password just stored. Hold the tag still to store the password again.", changedTag = true)
         else -> null
     }
 
@@ -1218,7 +1225,8 @@ object TagIo {
                 return null
             }
             if (config.settingsLocked) {
-                return TagResult.Failed("This tag's settings are frozen for good, so its protection can't be removed. Nothing was changed.")
+                return TagResult.Failed("This tag's settings are frozen for good, so the protection can't be removed. " +
+                    "Nothing was changed.")
             }
             val answer = r.pwdAuth(pwd)
             if (answer == null || !answer.contentEquals(pack)) return TagResult.Failed(NOT_OURS)
@@ -1352,7 +1360,7 @@ object TagIo {
      */
     private fun prepare(tag: Tag, uid: ByteArray): TagResult {
         if (!(tag.id ?: ByteArray(0)).contentEquals(uid)) {
-            return TagResult.Failed("This isn't the tag you scanned. Nothing was changed. Cancel and scan it again.")
+            return TagResult.Failed("This isn't the tag you scanned. Nothing was changed. Tap **Cancel** and scan the tag again.")
         }
         val raw = Type2Raw.of(tag) ?: return TagResult.Failed(NOT_READ)
         raw.use {
@@ -1371,7 +1379,8 @@ object TagIo {
             }
             val back = readDataArea(it, size)
             return if (back.contentEquals(wanted)) TagResult.Prepared
-            else TagResult.Failed("The tag didn't take it – what it holds now isn't what was written. It may be read-only. Use another tag.")
+            else TagResult.Failed("The tag didn't take the data – the tag's content isn't what SeedTag wrote. The tag may be " +
+                "read-only. Use another tag.")
         }
     }
 

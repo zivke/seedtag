@@ -58,8 +58,8 @@ internal fun AntennaPage(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettin
 }
 
 internal const val FINDER_INTRO =
-    "Every phone reads tags at one small spot on its back. Find it now so you know where to hold the tag when the " +
-        "app asks. Nothing is written to the tag and its contents aren't read."
+    "Every phone reads tags at one small spot on the back. Find that spot now so you know where to hold the tag when SeedTag " +
+        "asks. This page only finds the spot: SeedTag doesn't read what's on the tag, and changes or deletes nothing."
 
 /**
  * The finder itself, on its page: while it's on screen, every tag held to the phone
@@ -76,10 +76,10 @@ internal fun NfcFinder(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings
             SectionLabel("1 · Check that NFC is on")
             when (nfcState) {
                 NfcState.Ready -> Notice(Tone.Success, "NFC is on", "Go on to the next step.")
-                NfcState.Disabled -> Notice(Tone.Caution, "NFC is off", "Turn it on first – without it, no tag can be detected.") {
+                NfcState.Disabled -> Notice(Tone.Caution, "NFC is off", "Turn NFC on first – without NFC, no tag can be detected.") {
                     Link("Turn on NFC", onClick = openNfcSettings)
                 }
-                NfcState.Missing -> Notice(Tone.Caution, "This device has no NFC", "SeedTag can't read or write tags on it.")
+                NfcState.Missing -> Notice(Tone.Caution, "This device has no NFC", "SeedTag can't read or write tags on this phone.")
             }
         }
 
@@ -87,7 +87,7 @@ internal fun NfcFinder(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionLabel("2 · Slide the tag over the back of the phone")
             Text(
-                marked("Use your tag or any contactless card. Move it slowly, flat against the phone, until the phone " +
+                marked("Use your tag or any contactless card. Move the tag slowly, flat against the phone, until the phone " +
                     "vibrates and *Tag detected* appears below."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -103,7 +103,7 @@ internal fun NfcFinder(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings
                     } else {
                         Text("Tag detected" + if (p.count > 1) " · ${p.count} times" else "", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "That's the spot. Lift the tag away and bring it back to try again.",
+                            "That's the spot. To try again, lift the tag away and bring the tag back.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -116,11 +116,13 @@ internal fun NfcFinder(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings
                             Fact(
                                 "This tag",
                                 when {
-                                    p.ndef && p.writable == false -> "Read-only – SeedTag can read it but can't write to it."
+                                    p.ndef && p.writable == false -> "Read-only – SeedTag can read the tag but can't write " +
+                                        "to the tag."
                                     p.ndef && p.ndefSize != null -> "Works with SeedTag. " + roomText(p.ndefSize) + "."
                                     p.ndef -> "Works with SeedTag."
-                                    p.formatable -> "Blank. Back up checks its size first and sets it up when the backup is written."
-                                    else -> "SeedTag can't use this kind of tag, but it's fine for finding the spot."
+                                    p.formatable -> "Blank. Back up checks the tag's size first and sets the tag up when " +
+                                        "writing the backup."
+                                    else -> "SeedTag can't use this kind of tag, but any tag is fine for finding the spot."
                                 },
                             ),
                         ),
@@ -134,12 +136,14 @@ internal fun NfcFinder(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings
             SectionLabel("Tips")
             Steps(
                 listOf(
-                    "The spot is usually in the upper half of the back, near the camera, or in the middle. On some phones, it's at the very top edge.",
-                    "Hold the tag flat against the phone, not edge-on, and keep it still for a moment.",
+                    "The spot is usually in the upper half of the back, near the camera, or in the middle. On some phones, " +
+                        "the spot is at the very top edge.",
+                    "Hold the tag flat against the phone, not edge-on, and keep the tag still for a moment.",
                     "Small tags, stickers and rings have a small antenna and usually a small NFC symbol. Put the side " +
                         "with the symbol directly against the phone's NFC spot.",
-                    "Thick or metal cases, magnetic mounts, ring holders and card wallets can block it – take them off.",
-                    "Later, you only need to hold the tag there when SeedTag asks for it, not the whole time.",
+                    "Thick or metal cases, magnetic mounts, ring holders and card wallets can block the signal – take such " +
+                        "things off.",
+                    "Later, you only need to hold the tag there when SeedTag asks for the tag, not the whole time.",
                 ),
             )
         }
@@ -243,9 +247,9 @@ internal fun AboutPage(vm: SeedTagViewModel) {
             Text("SeedTag", style = MaterialTheme.typography.headlineSmall)
             Text("Version ${version ?: "unknown"} · beta", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                marked("SeedTag is free, open-source software. It stores a password-encrypted seed phrase on an NFC " +
-                    "tag and reads it back. **Back up my seed phrase** writes it, **Check a tag** checks it without showing " +
-                    "the words, and **Show the seed phrase on a tag** shows them."),
+                marked("SeedTag is free, open-source software. SeedTag stores a password-encrypted seed phrase on an NFC tag " +
+                    "and reads the seed phrase back. **Back up my seed phrase** writes the seed phrase, **Check a tag** " +
+                    "checks the tag without showing the words, and **Show the seed phrase on a tag** shows the words."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -254,27 +258,28 @@ internal fun AboutPage(vm: SeedTagViewModel) {
             AboutSection(SPARE_PHONE_TITLE, SPARE_PHONE_SUMMARY + "\n\n" + SPARE_PHONE_DETAILS)
             AboutSection(
                 SEEDCOY_TITLE,
-                "Always keep a copy of your seed phrase on paper or metal. Anyone who finds it has your seed, so you can " +
-                    "disguise it with Seedcoy, another free, offline app by SeedTag's author, also in beta. With a password, it turns " +
-                    "your seed phrase into another valid one, and the same password turns it back. You keep the disguised " +
-                    "words instead of the real ones.\n\n" +
-                    "That copy then needs its password too. Use a different one than for your tags – with the same one, losing " +
-                    "it loses everything at once. Try it from your written copies before you destroy the real words, and make sure " +
-                    "your heirs know – to them, the disguised words look like an almost empty wallet.",
+                "Always keep a copy of your seed phrase on paper or metal. Anyone who finds that copy has your seed, so you " +
+                    "can disguise the copy with Seedcoy, another free, offline app by SeedTag's author, also in beta. With a " +
+                    "password, Seedcoy turns your seed phrase into another valid seed phrase, and the same password turns " +
+                    "the disguised phrase back. You keep the disguised words instead of the real ones.\n\nThe disguised copy " +
+                    "then needs a password too. Use a different password than for your tags – if you lose a password used " +
+                    "for both, you lose everything at once. Turn the disguised words back once, from your written copies, " +
+                    "before you destroy the real words, and make sure your heirs know – to your heirs, the disguised words " +
+                    "look like an almost empty wallet.",
                 "github.com/zivke/seedcoy" to SEEDCOY_URL, open,
             )
             AboutSection(
                 "Open source",
-                "SeedTag's full source code, its computer tool included, is public on GitHub, so anyone can check what it " +
-                    "does and build it themselves.",
+                "SeedTag's full source code, computer tool included, is public on GitHub, so anyone can check what SeedTag " +
+                    "does and build SeedTag from the source.",
                 "github.com/zivke/seedtag" to REPO_URL, open,
             )
             AboutSection(
                 "Privacy",
-                "SeedTag works entirely offline. It has no internet permission, so it can't send anything anywhere, " +
-                    "and it has no analytics or crash reporting. Its only permissions are NFC, hiding other apps' " +
-                    "overlays and vibration. It stores nothing on the phone – everything typed or shown is wiped " +
-                    "when you leave SeedTag.",
+                "SeedTag works entirely offline. Your phone doesn't allow SeedTag to use the internet, so SeedTag can't send " +
+                    "anything anywhere, and SeedTag has no analytics or crash reporting. SeedTag may only use NFC, hide " +
+                    "other apps' overlays and vibrate. SeedTag stores nothing on the phone – everything typed or shown is " +
+                    "wiped when you leave SeedTag.",
             )
             AboutSection("Closing SeedTag", CLOSE_ADVICE)
             if (LocalTechnical.current) TechNote(CLOSE_DETAILS)
@@ -292,9 +297,9 @@ internal fun AboutPage(vm: SeedTagViewModel) {
             }
             AboutSection(
                 "Encryption",
-                "Your password is turned into a key in a way that makes every guess slow and costly, and that key " +
-                    "encrypts the seed. The format is documented and versioned, and SeedTag's computer tool opens it on " +
-                    "any computer, so your backup doesn't depend on this app.",
+                "Your password is turned into a key in a way that makes every guess slow and costly, and that key encrypts " +
+                    "the seed. The format is documented and versioned, and SeedTag's computer tool opens a backup on any " +
+                    "computer, so your backup doesn't depend on this app.",
             )
             TechNote(
                 "Argon2id (64 MiB, 3 passes) turns the password into a key, and AES-256-GCM encrypts the seed's raw " +
@@ -303,18 +308,18 @@ internal fun AboutPage(vm: SeedTagViewModel) {
             AboutSection(
                 "License",
                 "Free and open source under the GNU General Public License, version 3 or later. You may use, share and " +
-                    "modify it, but anything you distribute that's based on it must be released under the same license, " +
-                    "together with its source code. The computer tool is under the BSD Zero Clause license, so anyone can always " +
-                    "use it to recover a tag. © 2026 zivke.",
+                    "modify SeedTag, but anything you distribute that's based on SeedTag must be released under the same " +
+                    "license, together with the source code. The computer tool is under the BSD Zero Clause license, so " +
+                    "anyone can always use the tool to recover a tag. © 2026 zivke.",
             )
             OpenSourceLicenses()
             AboutSection(
                 "Support SeedTag",
-                "SeedTag is free and has no ads. If you've found it useful, you can support its development with a donation.",
+                "SeedTag is free and has no ads. If you find SeedTag useful, you can support the development with a donation.",
                 "Donate" to DONATE_URL, open,
             )
             Text(
-                "Links open in your browser. Leaving SeedTag clears what you've typed in it.",
+                "Links open in your browser. Leaving SeedTag clears what you've typed.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

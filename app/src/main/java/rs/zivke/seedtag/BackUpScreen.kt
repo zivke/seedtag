@@ -88,55 +88,53 @@ internal fun BackupScreen(vm: SeedTagViewModel) {
 /** How to make a passphrase with coins or dice, as SAFETY-LEVELS.md has it: Paranoid's password step. */
 internal const val DICE_PASSPHRASE =
     "For each of the 7 words: toss a coin 11 times (or roll a die – even counts as heads). Add up the heads' values: the " +
-        "first toss is worth 1024, then 512, 256, 128, 64, 32, 16, 8, 4, 2, and the last 1. Add 1 to the total and take " +
-        "that line of the English word list wallets make seed phrases from (english.txt in the bitcoin/bips repository, or bip39-english.txt in " +
-        "SeedTag's source; a text editor shows line numbers). If a word comes up twice, toss again for it. Type the " +
-        "words in lower case with one space between them – the keyboard's suggestions complete each word. As strong " +
-        "as the generated passphrase."
+        "first toss is worth 1024, then 512, 256, 128, 64, 32, 16, 8, 4, 2, and the last 1. Add 1 to the total and take that " +
+        "line of the English word list wallets make seed phrases from (english.txt in the bitcoin/bips repository, or " +
+        "bip39-english.txt in SeedTag's source; a text editor shows line numbers). If a word comes up twice, toss again for " +
+        "the second word. Type the words in lower case with one space between them – the keyboard's suggestions complete " +
+        "each word. As strong as the generated passphrase."
 
 /** The checklist item that comes right after "Read every screen carefully", and the About section. */
 internal const val SPARE_PHONE_TITLE = "Safest on a spare phone"
 internal const val SPARE_PHONE_SUMMARY =
     "Use SeedTag on a spare phone that's never online, not on the phone you use every day."
 internal const val SPARE_PHONE_DETAILS =
-    "SeedTag itself can't go online, but other apps on the same phone can. If one of them is malware, it could " +
-        "capture the words you type for a backup, see them when they're shown, or catch the password you type to check a " +
-        "tag – and the password plus the tag is the seed. An everyday phone has many apps and accounts and is " +
-        "online almost all the time, so that risk can't be ruled out there.\n\n" +
-        "A spare phone that's never online removes that risk – whatever might be on it has no way to send anything out. Any " +
-        "old Android phone will do; one with Android 14 or later guards its screen best. To prepare it, " +
-        "install all system updates while it can still go online, " +
-        "then factory-reset it. In setup, skip Wi-Fi and don't add an account, and take the SIM out. Copy " +
-        "SeedTag over by USB or an SD card instead of downloading it on the phone, and leave **Developer options** off. " +
-        "From then on it never goes online. Keep it in a drawer for the yearly check, and factory-reset it before it " +
-        "ever goes online again or is given away.\n\n" +
-        "If you don't have a spare phone, you can use your everyday phone after making sure it's offline, but " +
-        "it's less safe. The start page's airplane-mode line says how, under **Learn more**."
+    "SeedTag itself can't go online, but other apps on the same phone can. Malware among those apps could capture the words " +
+        "you type for a backup, see the words SeedTag shows, or catch the password you type to check a tag – and the " +
+        "password plus the tag is the seed. An everyday phone has many apps and accounts and is online almost all the time, " +
+        "so malware can't be ruled out there.\n\nA spare phone that's never online removes that risk – malware on a phone " +
+        "that's never online has no way to send anything out. Any old Android phone will do; one with Android 14 or later " +
+        "guards the screen best. To prepare the spare phone, install all system updates while the phone can still go online, " +
+        "then do a factory reset. In setup, skip Wi-Fi and don't add an account, and take the SIM out. Copy SeedTag over by " +
+        "USB or an SD card instead of downloading it on the phone, and leave **Developer options** off. From then on the " +
+        "spare phone never goes online. Keep the spare phone in a drawer for the yearly check, and do a factory reset before " +
+        "the phone ever goes online again or is given away.\n\nIf you don't have a spare phone, you can use your everyday " +
+        "phone after making sure the phone is offline, but an everyday phone is less safe. The start page's airplane-mode " +
+        "line says how, under **Learn more**."
 
 internal const val CLOSE_SEEDTAG = "Close SeedTag"
 
 /** What to do when done, for everyone: the start page's Nothing saved, About, the end of each task. */
 internal const val CLOSE_ADVICE =
-    "When you're done, tap **Close SeedTag** (**✕**, top right), then restart the phone before it goes back online."
+    "When you're done, tap **Close SeedTag** (**✕**, top right), then restart the phone before going back online."
 
 /** Why Close SeedTag exists (board B4), for the technical layer only. */
 internal const val CLOSE_DETAILS =
-    "Leaving SeedTag clears what you typed or decrypted, but a few copies can't be cleared by an app – the password " +
-        "as text while **Show** is on, text already drawn on the screen, the memory used to turn the password into a " +
-        "key, and copies of the key inside Android's encryption. They stay in SeedTag's memory until Android ends " +
-        "SeedTag, which can take hours or days.\n\n" +
-        "**Close SeedTag** (**✕** at the top right, and at the end of each task) ends it at once, so they go " +
-        "with it. Even then, copies outside SeedTag, such as the screen's graphics memory, and freed memory until " +
-        "it's used again, can't be cleared by any app – restart the phone before it goes back online."
+    "Leaving SeedTag clears what you typed or decrypted, but a few copies can't be cleared by an app – the password as text " +
+        "while **Show** is on, text already drawn on the screen, the memory used to turn the password into a key, and copies " +
+        "of the key inside Android's encryption. Those copies stay in SeedTag's memory until Android ends SeedTag, which can " +
+        "take hours or days.\n\n**Close SeedTag** (**✕** at the top right, and at the end of each task) ends SeedTag at " +
+        "once, and those copies go too. Even then, copies outside SeedTag, such as the screen's graphics memory, and freed " +
+        "memory that hasn't been reused yet, can't be cleared by any app – restart the phone before going back online."
 
 internal const val DISCLAIMER =
-    "SeedTag comes without any warranty, and its developer is not responsible for any loss or damage resulting from " +
-        "its use, including a lost seed or lost funds. You use it at your own risk.\n\n" +
-        "SeedTag is beta software, still in development. It has only been tested with NXP's NTAG213 and NTAG215 tags – other " +
-        "tag brands and types may not work as described. Before relying on a tag, back up to it, then check it and " +
-        "show its words once, and always keep another copy of your seed phrase.\n\n" +
-        "Before you enter a seed, it's up to you to make sure this phone is free of malware. SeedTag defends against " +
-        "some attacks by other apps, but it can't cover every possible one. If the phone is compromised, your seed may be too."
+    "SeedTag comes without any warranty, and SeedTag's developer is not responsible for any loss or damage resulting from " +
+        "using SeedTag, including a lost seed or lost funds. You use SeedTag at your own risk.\n\nSeedTag is beta software, " +
+        "still in development. SeedTag has only been tested with NXP's NTAG213 and NTAG215 tags – other tag brands and types " +
+        "may not work as described. Before relying on a tag, back up to the tag, then check the tag and show the words once, " +
+        "and always keep another copy of your seed phrase.\n\nBefore you enter a seed, make sure this phone is free of " +
+        "malware – nobody but you can do that. SeedTag defends against some attacks by other apps, but SeedTag can't stop " +
+        "every possible attack. If the phone is compromised, your seed may be too."
 
 @Composable
 internal fun TagStep(vm: SeedTagViewModel) {
@@ -146,7 +144,7 @@ internal fun TagStep(vm: SeedTagViewModel) {
             when {
                 check == null -> PrimaryButton("Scan tag", vm::scanToCheck)
                 vm.typingOldPassword -> {
-                    SecretField("Its password", vm, PwField.Old, revealDefault = false, active = true) {}
+                    SecretField("The old backup's password", vm, PwField.Old, revealDefault = false, active = true) {}
                     PasswordKeyboard(vm, PwField.Old)
                     PrimaryButton("Check password", vm::checkOldPassword, enabled = vm.passwordLength(PwField.Old) > 0)
                     TextButton(onClick = vm::cancelOldPassword, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
@@ -174,8 +172,9 @@ internal fun TagStep(vm: SeedTagViewModel) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             StepHeader(
                 1, BACKUP_STEPS, "Check your tag",
-                "First, SeedTag scans your tag to check whether it works, whether it already holds data and how much " +
-                    "it can hold. Nothing is written to it. Tap **Scan tag**, then hold the tag to the phone. $AT_HOME",
+                "First, SeedTag scans your tag to check whether the tag works, whether there's already data on the tag, and " +
+                    "how many words fit. This step only looks: nothing on the tag is changed or deleted, and your seed " +
+                    "phrase comes later. Tap **Scan tag**, then hold the tag to the phone.${vm.radioAdvice}",
             )
             NfcSpotLink(vm)
         }
@@ -194,22 +193,23 @@ internal fun NfcSpotLink(vm: SeedTagViewModel) {
 private fun TagCheckResult(c: TagCheck, otherMakerAnswer: Boolean?, unlocked: Boolean) {
     val (title, hint) = when {
         !c.supported -> "This tag can't be used" to
-            "It can't store data the way SeedTag needs. Use another tag (an NTAG215, for example)."
-        !c.writable -> "This tag can't be used" to "It's read-only, so nothing can be written to it. Use another tag."
+            "This tag can't store data the way SeedTag needs. Use another tag (an NTAG215, for example)."
+        !c.writable -> "This tag can't be used" to "This tag is read-only, so the tag can't take a backup. Use another tag."
         c.replaceable && unlocked -> "Password checked" to
-            "The new backup will replace the one on this tag (SeedTag asks once more first), and the tag is protected " +
+            "The new backup will replace the old backup on this tag (SeedTag asks once more first), and the tag is protected " +
             "again with the new password."
         c.replaceable -> "This tag holds a protected backup" to
-            "Nobody can change it without its password. To write a new backup over it, tap **$TYPE_OLD_PASSWORD** and " +
-            "type that backup's password – SeedTag then removes the protection as it writes. If you don't know that password, use another tag."
+            "Nobody can change this tag without the backup's password. To write a new backup over the old backup, tap " +
+            "**$TYPE_OLD_PASSWORD** and type the old backup's password – SeedTag then removes the protection while writing. " +
+            "If you don't know the old backup's password, use another tag."
         c.protected -> "This tag can't be used" to
-            "It's protected against changes with a password SeedTag can't work out, so nothing can be written to it. Use " +
-            "another tag."
+            "This tag is protected against changes with a password SeedTag can't work out, so the tag can't take a backup. " +
+            "Use another tag."
         c.tooSmall -> "This tag is too small" to "Use a bigger tag (an NTAG215, for example)."
         c.classic -> "Another tag would be better" to
-            "This is a MIFARE Classic tag. Many phones can't read MIFARE Classic at all, so a backup on it may not be " +
-            "readable on the phone you have when you need it. Use another tag (an NTAG213 or NTAG215, the chips SeedTag " +
-            "has been tested with, for example), or use this one only to practise."
+            "This is a MIFARE Classic tag. Many phones can't read MIFARE Classic at all, so when you need the backup, your " +
+            "phone may not be able to read this tag. Use another tag (an NTAG213 or NTAG215, the chips SeedTag has been " +
+            "tested with, for example), or use this tag only to practise."
         else -> "This tag works" to null
     }
     val good = (c.usable && !c.classic) || (c.replaceable && unlocked)
@@ -228,7 +228,7 @@ private fun TagCheckResult(c: TagCheck, otherMakerAnswer: Boolean?, unlocked: Bo
                     add(
                         Fact(
                             "Room",
-                            c.capacity?.let { roomText(it) } ?: "Not known yet – it's checked again when the backup is written",
+                            c.capacity?.let { roomText(it) } ?: "Not known yet – SeedTag checks again when writing the backup",
                             if (c.tooSmall) Tone.Caution else null,
                         ),
                     )
@@ -237,12 +237,14 @@ private fun TagCheckResult(c: TagCheck, otherMakerAnswer: Boolean?, unlocked: Bo
                     add(Fact("State", if (c.ndef) "NDEF-formatted, read without problems" else "Blank – formatted when the backup is written", technical = true))
                     add(readOnlyFact(c))
                     when (c.content) {
-                        TagContent.Backup -> add(Fact("Holds", "A SeedTag backup. A new backup would replace it (SeedTag asks first).", Tone.Caution))
+                        TagContent.Backup -> add(Fact("Holds", "A SeedTag backup. A new backup would replace the old backup " +
+                            "(SeedTag asks first).", Tone.Caution))
                         TagContent.NewerBackup -> add(
                             Fact(
                                 "Holds",
-                                "A backup from a newer version of SeedTag, which this version can't read. A new backup " +
-                                    "would replace it (SeedTag asks first). Update SeedTag to read it.",
+                                "A backup from a newer version of SeedTag, which this version can't read. A new backup would " +
+                                    "replace the backup on the tag (SeedTag asks first). To read the newer backup, update " +
+                                    "SeedTag.",
                                 Tone.Caution,
                             ),
                         )
@@ -277,11 +279,11 @@ private fun protectionFact(c: TagCheck, otherMakerAnswer: Boolean?): Fact {
         c.protected -> Fact(PROTECTION, "Already on", Tone.Caution)
         chip.settingsLocked -> Fact(PROTECTION, "Not possible – this tag's settings are frozen for good", Tone.Caution)
         !id.genuine -> when (otherMakerAnswer) {
-            true -> Fact(PROTECTION, "Yes, as you chose, though it isn't an original chip", Tone.Caution)
+            true -> Fact(PROTECTION, "Yes, as you chose, though the chip isn't original", Tone.Caution)
             false -> Fact(PROTECTION, "No, as you chose – anyone could change or erase the backup", Tone.Caution)
-            null -> Fact(PROTECTION, "Not an original chip – SeedTag asks before it protects it", Tone.Caution)
+            null -> Fact(PROTECTION, "Not an original chip – SeedTag asks before protecting the tag", Tone.Caution)
         }
-        else -> Fact(PROTECTION, "Yes – SeedTag protects it right after writing")
+        else -> Fact(PROTECTION, "Yes – SeedTag protects the tag right after writing")
     }
 }
 
@@ -332,10 +334,10 @@ private fun LengthStep(vm: SeedTagViewModel) {
         Notice(
             Tone.Caution,
             "Only the words are stored",
-            "If your wallet also uses a passphrase of its own (a \"25th word\", set in the wallet), SeedTag doesn't store it – " +
-                "back it up separately, or the words alone won't restore your funds. SeedTag's own password, set later, is " +
-                "something else. Only the usual English seed phrases of 12 to 24 words work, not Electrum, Shamir (SLIP-39) " +
-                "or Monero phrases.",
+            "If your wallet also uses a passphrase of its own (a \"25th word\", set in the wallet), SeedTag doesn't store " +
+                "that wallet passphrase – back up the wallet passphrase separately, or the words alone won't restore your " +
+                "funds. SeedTag's own password, set later, is something else. Only the usual English seed phrases of 12 to " +
+                "24 words work, not Electrum, Shamir (SLIP-39) or Monero phrases.",
         )
     }
 }
@@ -389,7 +391,8 @@ private fun WordsStep(vm: SeedTagViewModel) {
     ) {
         StepHeader(
             3, BACKUP_STEPS, "Enter your ${vm.wordCount} words",
-            "Type on the keypad and tap the matching word, or type it out in full. The system keyboard and clipboard are never used.",
+            "Type on the keypad and tap the matching word, or type the word out in full. The system keyboard and clipboard " +
+                "are never used.",
             compact = true,
         ) {
             Link(if (vm.hideWords) "Show words" else "Hide words") { vm.hideWords = !vm.hideWords }
@@ -399,7 +402,7 @@ private fun WordsStep(vm: SeedTagViewModel) {
         WordGrid(vm.words, current = current, hidden = vm.hideWords, max = vm.wordCount, retyping = vm.retyping, onTap = vm::retypeWord)
         if (vm.words.isNotEmpty() && vm.retyping == null) {
             Text(
-                "A wrong word? Tap it to type it again.",
+                "A wrong word? Tap the wrong word to type that word again.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -418,7 +421,7 @@ private fun WordStatus(vm: SeedTagViewModel) {
     val status = vm.mnemonicStatus
     val colors = MaterialTheme.colorScheme
     val (text, color) = when {
-        vm.wordNeedsTap -> "That's already a word. If it's yours, tap it below; if not, go on typing." to colors.primary
+        vm.wordNeedsTap -> "That's already a word. If that's your word, tap the word below; if not, go on typing." to colors.primary
         again != null -> "Typing word ${again + 1} again" to colors.primary
         status is MnemonicStatus.Invalid -> status.reason to colors.error
         status is MnemonicStatus.Valid -> "Valid ${status.count}-word phrase" to LocalExtra.current.success
@@ -431,7 +434,7 @@ private fun WordStatus(vm: SeedTagViewModel) {
             color = color,
             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
         )
-        if (again != null) Link("Keep it", onClick = vm::keepWord)
+        if (again != null) Link("Keep the word", onClick = vm::keepWord)
     }
 }
 
@@ -448,14 +451,14 @@ private fun ReviewStep(vm: SeedTagViewModel) {
                 TextButton(onClick = vm::backToWords) { Text("Fix a word") }
                 Spacer(Modifier.weight(1f))
                 Button(onClick = vm::toPasswordStep, enabled = !vm.hideWords, modifier = Modifier.height(48.dp)) {
-                    Text("They match")
+                    Text("All words match")
                 }
             }
         },
     ) {
         StepHeader(
             4, BACKUP_STEPS, "Check your words",
-            "Compare every word with your written seed, one by one and in order, before it's encrypted.",
+            "Compare every word with your written seed, one by one and in order, before SeedTag encrypts the phrase.",
             compact = true,
         ) {
             Link(if (vm.hideWords) "Show words" else "Hide words") { vm.hideWords = !vm.hideWords }
@@ -463,19 +466,21 @@ private fun ReviewStep(vm: SeedTagViewModel) {
         WordGrid(vm.words, hidden = vm.hideWords, max = vm.wordCount, onTap = vm::fixWord)
         if (vm.hideWords) {
             Text(
-                marked("Tap **Show words** to compare them – **They match** works only while they're shown. Make sure nobody can see the screen."),
+                marked("Tap **Show words** to compare the words – **All words match** works only while the words are shown. " +
+                    "Make sure nobody can see the screen."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Notice(
             Tone.Info,
-            "Why check them?",
+            "Why check the words?",
             "SeedTag notices most typos, but not all – a wrong word that's also on the word list gets through about once in " +
                 "16 times with 12 words, once in 256 with 24.",
-            "If one does, the backup holds a different seed. Every check after this would still pass, because **Check a tag** " +
-                "and **Show the seed phrase on a tag** compare the tag with what you entered here, so you'd only find out when you need the seed. " +
-                "Tap a wrong word to type just that word again, or **Fix a word** to go back to the keypad with every word kept.",
+            "If a wrong word gets through, the backup holds a different seed. Every check after this would still pass, " +
+                "because **Check a tag** and **Show the seed phrase on a tag** compare the tag with what you entered here, " +
+                "so you'd only find out when you need the seed. Tap a wrong word to type just that word again, or " +
+                "**Fix a word** to go back to the keypad with every word kept.",
         )
     }
 }
@@ -502,8 +507,9 @@ internal fun Suggestions(words: List<String>, onPick: (String) -> Unit) {
 
 /** What a screen reader says for one cell of [WordGrid]: a hidden word or hidden letters only by count. */
 private fun wordCellSpoken(n: Int, shown: String, typing: Boolean, hidden: Boolean, current: String?, again: Boolean = false): String = when {
-    typing && again && hidden -> "Word $n, typing it again, " + hiddenLength(current.orEmpty().length).replace("character", "letter")
-    typing && again -> if (current.isNullOrEmpty()) "Word $n, typing it again, nothing typed yet" else "Word $n, typing it again: $current"
+    typing && again && hidden -> "Word $n, typing the word again, " + hiddenLength(current.orEmpty().length).replace("character", "letter")
+    typing && again -> if (current.isNullOrEmpty()) "Word $n, typing the word again, nothing typed yet" else "Word $n, typing the " +
+        "word again: $current"
     typing && hidden -> "Word $n, " + hiddenLength(current.orEmpty().length).replace("character", "letter")
     typing -> if (current.isNullOrEmpty()) "Word $n, nothing typed yet" else "Word $n, typed so far: $current"
     hidden -> "Word $n, hidden"
@@ -603,16 +609,17 @@ private fun PasswordStep(vm: SeedTagViewModel) {
             Tone.Caution,
             "This password is the only key",
             "Anyone who finds the tag can try passwords offline, without limit. And if you lose the password, nothing can " +
-                "open the tag – not this app, not the developer, nobody. And SeedTag couldn't change or erase the tag any " +
-                "more – its protection comes from this password.",
+                "open the tag – not SeedTag, not the developer, nobody. SeedTag couldn't change or erase the tag any more " +
+                "either – the tag's protection comes from this password.",
             (if (vm.adviceLevel?.has(SafetyStep.OwnPassphrase) == true) "A 7-word passphrase is strongly recommended – at " +
-                "this level, one you made yourself with coins or dice. " else "A generated 7-word passphrase is " +
+                "this level, a passphrase you made yourself with coins or dice. " else "A generated 7-word passphrase is " +
                 "strongly recommended. ") +
-                "Write it down twice, label it \"SeedTag password\" and keep the copies and the tag in different places" +
-                (if (vm.adviceLevel?.has(SafetyStep.CopiesApart) == true) " (at this level, each copy in its own place)" else "") +
+                "Write the password down twice, label both copies \"SeedTag password\" and keep the copies and the tag in " +
+                    "different places" +
+                (if (vm.adviceLevel?.has(SafetyStep.CopiesApart) == true) " (at this level, each copy in a separate place)" else "") +
                 ". There's no reset and no recovery – keep the copies safe, and keep another backup of the seed itself. If " +
-                "the copies go missing, treat them as found by someone – move the funds to a new seed, and destroy the old " +
-                "tags, which nothing can erase without the password.",
+                "the copies go missing, assume that someone found the copies – move the funds to a new seed, and destroy the " +
+                "old tags, which nothing can erase without the password.",
         )
         // Paranoid and Maximum (SAFETY-LEVELS.md): a passphrase no app had a hand in.
         if (vm.adviceLevel?.has(SafetyStep.OwnPassphrase) == true && !vm.generatedPassphrase) {
@@ -620,9 +627,9 @@ private fun PasswordStep(vm: SeedTagViewModel) {
                 Tone.Advice,
                 "At this level: your own passphrase",
                 "A passphrase SeedTag generates is only as trustworthy as this build of SeedTag. Make 7 words with coins or " +
-                    "dice instead, and type them here; SeedTag rates a password of words from the list as made that way. " +
-                    "If it isn't ready, close SeedTag, make it first and start again – what you typed is cleared after a " +
-                    "few idle minutes anyway.",
+                    "dice instead, and type your own words here; SeedTag rates a password of words from the list as made " +
+                    "that way. If your passphrase isn't ready, close SeedTag, make the passphrase first and start again – " +
+                    "SeedTag clears what you typed after a few idle minutes anyway.",
                 DICE_PASSPHRASE,
             )
         }
@@ -630,7 +637,7 @@ private fun PasswordStep(vm: SeedTagViewModel) {
             onClick = vm::generatePassphrase,
             modifier = Modifier.fillMaxWidth().height(48.dp),
         ) {
-            Text(if (vm.generatedPassphrase) "Generate a different one" else "Generate a 7-word passphrase")
+            Text(if (vm.generatedPassphrase) "Generate a different passphrase" else "Generate a 7-word passphrase")
         }
         // While Repeat is typed, the passphrase is hidden: it's typed back from the written copy, which
         // checks that copy.
@@ -640,17 +647,18 @@ private fun PasswordStep(vm: SeedTagViewModel) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val on = MaterialTheme.colorScheme.onPrimaryContainer
                     if (copying) {
-                        Text("Now type it from your written copy", style = MaterialTheme.typography.labelLarge, color = on)
+                        Text("Now type the passphrase from your written copy", style = MaterialTheme.typography.labelLarge, color = on)
                         Text(
-                            marked("The passphrase is hidden, so that **Repeat password** checks what you wrote down, not the screen. " +
-                                "If they don't match, your copy has a mistake – correct it before writing the tag. **Show it again** " +
-                                "clears what you've typed here, so you type it from your copy once more."),
+                            marked("The passphrase is hidden, so that **Repeat password** checks what you wrote down, not " +
+                                "the screen. If the two don't match, your written copy has a mistake – correct the copy " +
+                                "before writing the tag. **Show the passphrase again** clears what you've typed here, so you " +
+                                "type the passphrase from your copy once more."),
                             style = MaterialTheme.typography.bodySmall,
                             color = on.copy(alpha = 0.8f),
                         )
-                        Link("Show it again") { vm.showPassphraseAgain() }
+                        Link("Show the passphrase again") { vm.showPassphraseAgain() }
                     } else {
-                        Text("Write this down now and label it \"SeedTag password\"", style = MaterialTheme.typography.labelLarge, color = on)
+                        Text("Write this passphrase down now and label the paper \"SeedTag password\"", style = MaterialTheme.typography.labelLarge, color = on)
                         Text(
                             vm.revealPassword(PwField.Password),
                             fontFamily = FontFamily.Monospace,
@@ -659,13 +667,14 @@ private fun PasswordStep(vm: SeedTagViewModel) {
                             color = on,
                         )
                         Text(
-                            "It's made of the same kind of words as a seed phrase, but it isn't one. Label it so that no one – " +
-                                "neither you nor your heirs – mistakes one for the other, and keep it in a different place from the tag and the seed.",
+                            "This passphrase is made of the same kind of words as a seed phrase, but isn't a seed phrase. " +
+                                "Label the passphrase so that nobody – neither you nor your heirs – mistakes the passphrase " +
+                                "for the seed, and keep the passphrase in a different place from the tag and the seed.",
                             style = MaterialTheme.typography.bodySmall,
                             color = on.copy(alpha = 0.8f),
                         )
                         Button(onClick = { vm.passwordField = PwField.Repeat }, modifier = Modifier.fillMaxWidth()) {
-                            Text("I've written it down")
+                            Text("I've written the passphrase down")
                         }
                     }
                     Link("Type my own password instead", color = on, onClick = vm::requestOwnPassword)
@@ -743,22 +752,22 @@ private fun StrengthMeter(bits: Int, generated: Boolean, dice: Boolean, words: B
         // Board B7: a generated passphrase retyped for another tag is as strong as it was.
         bits < 50 && words -> Triple(
             1,
-            "Weak if you chose these words yourself · ≈$bits bits. If SeedTag generated this passphrase earlier (for " +
-                "another tag of the same seed, say), it's as strong as it was then.",
+            "Weak if you chose these words yourself · ≈$bits bits. If SeedTag generated this passphrase earlier (for another " +
+                "tag of the same seed, say), the passphrase is as strong as before.",
             MaterialTheme.colorScheme.error,
         )
         bits < 50 -> Triple(1, "Weak · ≈$bits bits · can be cracked offline. Use a passphrase.", MaterialTheme.colorScheme.error)
         // Paranoid and Maximum: BIP39 words only, rated as chosen with coins or dice (SAFETY-LEVELS.md).
         dice -> Triple(
             2,
-            "≈$bits bits if you chose the words with coins or dice, as this level asks. SeedTag can't check how they were " +
-                "chosen – words you picked yourself are far weaker.",
+            "≈$bits bits if you chose the words with coins or dice, as this level asks. SeedTag can't check how the words " +
+                "were chosen – words you picked yourself are far weaker.",
             x.fair,
         )
         else -> Triple(
             2,
-            "≈$bits bits at most · SeedTag can't rate a password you chose – well-known phrases, quotes, names " +
-                "and dates are much weaker than they look. The generated passphrase is safer.",
+            "≈$bits bits at most · SeedTag can't rate a password you chose – well-known phrases, quotes, names and dates are " +
+                "much weaker than people think. The generated passphrase is safer.",
             x.fair,
         )
     }
@@ -787,16 +796,16 @@ private fun DoneStep(vm: SeedTagViewModel) {
             null -> Hero(
                 Tone.Caution,
                 "Backup written, not checked yet",
-                "It's on the tag and was read back, but the scans that check it again and protect it didn't happen. " +
-                    "Tap **$CHECK_BACKUP** and hold the same tag to the phone, as often as SeedTag asks.",
+                "The backup is on the tag and was read back, but the scans that check the backup again and protect the tag " +
+                    "didn't happen. Tap **$CHECK_BACKUP** and hold the same tag to the phone, as often as SeedTag asks.",
             )
             Guarded.Protected -> Hero(
                 Tone.Success,
                 "Backup done",
-                "Written, scanned again and checked, and protected against changes – nobody can change or erase it without " +
-                    "your password. Any phone with SeedTag can read it.",
+                "Written, scanned again and checked, and protected against changes – nobody can change or erase the backup " +
+                    "without your password. Any phone with SeedTag can read the tag.",
             )
-            else -> Hero(Tone.Success, "Backup done", "Written, scanned again and checked – your password opens it.")
+            else -> Hero(Tone.Success, "Backup done", "Written, scanned again and checked – your password opens the backup.")
         }
         guarded?.let { GuardedNotice(it) }
         when (vm.backupRest) {
@@ -804,8 +813,8 @@ private fun DoneStep(vm: SeedTagViewModel) {
                 Notice(
                     Tone.Caution,
                     "Old data may still be on the tag",
-                    "The backup is written and checked, but the tag moved away while SeedTag was clearing what it held " +
-                        "before, so some old data may still be on it. Tap **Clear old data** and hold the same tag still.",
+                    "The backup is written and checked, but the tag moved away while SeedTag was clearing older data, so " +
+                        "some old data may still be on the tag. Tap **Clear old data** and hold the same tag still.",
                 )
                 SecondaryButton("Clear old data", vm::clearRest)
             }
@@ -813,13 +822,13 @@ private fun DoneStep(vm: SeedTagViewModel) {
                 Notice(
                     Tone.Info,
                     "Old data may still be on the tag",
-                    "Whatever this tag held before may still be in its memory – SeedTag can clear old data only on some " +
-                        "kinds of tag, and this isn't one. If it ever held something nobody should read (a seed in plain " +
-                        "text, say), use a new tag instead.",
+                    "Older data may still be in this tag's memory – SeedTag can clear old data only on some kinds of tag, " +
+                        "and not on this kind. If this tag ever held something nobody should read (a seed in plain text, " +
+                        "say), use a new tag instead.",
                 )
                 TechNote(
                     "SeedTag zeroes the data area after the terminator TLV only on NFC Forum Type 2 tags (NTAG, MIFARE " +
-                        "Ultralight and compatible chips) whose memory layout it can be sure of.",
+                        "Ultralight and compatible chips) whose memory layout SeedTag can be sure of.",
                 )
             }
             Rest.Cleared, null -> Unit
@@ -835,11 +844,12 @@ private fun DoneStep(vm: SeedTagViewModel) {
                 )
                 val computer = vm.adviceLevel?.let { l -> l >= SafetyLevel.Paranoid } == true
                 Text(
-                    marked("Neither is secret. If the backup is intact, **Check a tag** shows the same seed ID. It's SeedTag's " +
-                        "own, not the fingerprint a wallet shows. Write the tag check code on the tag's label or with your " +
-                        "written password" +
-                        (if (computer) " – if someone ever types the tag's text into SeedTag on a computer, it shows the " +
-                            "code before asking for the password, and a different one means a typo, not a wrong password." else ".")),
+                    marked("Neither is secret. If the backup is intact, **Check a tag** shows the same seed ID. The seed ID " +
+                        "is SeedTag's own, not the fingerprint a wallet shows. Write the tag check code on the tag's label " +
+                        "or with your written password" +
+                        (if (computer) " – if someone ever types the tag's text into SeedTag's computer tool, the tool shows " +
+                            "the code before asking for the password, and a different code means a typo, not a wrong " +
+                            "password." else ".")),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -847,14 +857,14 @@ private fun DoneStep(vm: SeedTagViewModel) {
         }
         TechNote(
             "The tag holds one NDEF Text record (language \"en\") – the Base64 of 0x01 | salt | nonce | AES-256-GCM of the " +
-                "seed's entropy, the key from Argon2id (t=3, 64 MiB) of your password; salt and nonce are worked out " +
-                "from the seed and password. The write read it back and compared every byte, also raw page by page; the " +
-                "next tap did that again on a fresh read" +
+                "seed's entropy, the key from Argon2id (t=3, 64 MiB) of your password; salt and nonce are worked out from " +
+                "the seed and password. The write read the record back and compared every byte, also raw page by page; the " +
+                "next tap compared every byte again on a fresh read" +
                 (if (guarded == Guarded.Protected) {
                     " and set the write password: PWD and PACK from an HMAC of the AES key, PROT 0, AUTHLIM 0, AUTH0 02h. " +
-                        "The last tap, after the chip had restarted, checked that a spare page, the lock bytes' page and CFG0 " +
-                        "refuse a write (of their own bytes) without the password, and take it with it. The password goes to " +
-                        "the tag unencrypted whenever it's set, tested or removed."
+                        "The last tap, after the chip had restarted, checked that a spare page, the lock bytes' page and " +
+                        "CFG0 refuse a write (of their own bytes) without the password, and accept the write with the " +
+                        "password. The password goes to the tag unencrypted whenever it's set, tested or removed."
                 } else ".") +
                 " FORMAT.md has the details; python3 -I -S seedtag.py verify checks the text on a computer.",
         )
@@ -880,34 +890,34 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
     fun has(step: SafetyStep) = level.has(step)
     if (has(SafetyStep.RestoreAndCompare)) {
         add(
-            "Once, in **Show the seed phrase on a tag**, show the words and compare them with your written seed again – that proves the tag " +
-                "gives back exactly your seed.",
+            "Once, in **Show the seed phrase on a tag**, show the words and compare the words with your written seed again – " +
+                "a match proves that the tag gives back exactly your seed.",
         )
     }
     if (has(SafetyStep.GenuineNxp)) {
         add(
-            "Use an original NXP tag – this level asks for one. SeedTag says so when a tag isn't one " +
-                "(*$NOT_ORIGINAL*).",
+            "Use an original NXP tag – this level asks for an original. SeedTag says so when a tag isn't original (*$NOT_ORIGINAL*).",
         )
     }
     if (has(SafetyStep.SeedtagPyVerify)) {
         add(
-            "On an offline computer, check the tag's text with SeedTag's computer tool (README, " +
-                "*Recovering on a computer*) – it must show the same seed ID and say that nothing could be hidden in the text.",
+            "On an offline computer, check the tag's text with SeedTag's computer tool (README, *Recovering on a computer*) " +
+                "– the tool must show the same seed ID and say that nothing could be hidden in the text.",
         )
     }
     if (has(SafetyStep.DumpCheck)) {
         add(
             "Read the tag's whole memory with NFC Tools on any other phone, not the spare one (**OTHER › Read memory**, then " +
-                "**Export .nfc**), in airplane mode, and check it with " +
-                "SeedTag's computer tool – nothing else may be on the tag. Delete the export from the phone before it goes online.",
+                "**Export .nfc**), in airplane mode, and check the export with SeedTag's computer tool – nothing else may be " +
+                "on the tag. Delete the export from the phone before going back online.",
         )
     }
     if (has(SafetyStep.NoteCodes)) {
         add("Write the tag check code on the tag's label, and the tag check code and the seed ID on the heir sheet (HEIR-SHEET.md).")
     }
     if (has(SafetyStep.MakeReadOnly)) {
-        add("Only after all that, tap **Make tag read-only** in **Check a tag**. It's permanent, and needs no password that a radio receiver nearby could pick up.")
+        add("Only after all that, tap **Make tag read-only** in **Check a tag**. Read-only is permanent, and a read-only tag " +
+            "needs no password that a radio receiver nearby could pick up.")
     }
     when {
         has(SafetyStep.ThreeTags) -> add("Make two more tags with **$COPY_BUTTON**, and keep the three in three different places.")
@@ -915,16 +925,17 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
     }
     add(
         "Keep the tags and the two written copies of the password in different places" +
-            (if (has(SafetyStep.CopiesApart)) " (at this level, each copy in its own place)," else ",") +
-            " and a copy of the seed itself on metal or paper somewhere else again – NFC chips can fail. Anyone who finds that " +
-            "copy has your seed; the app Seedcoy can disguise it (see *$SEEDCOY_TITLE* in About).",
+            (if (has(SafetyStep.CopiesApart)) " (at this level, each copy in a separate place)," else ",") +
+            " and a copy of the seed itself on metal or paper somewhere else again – NFC chips can fail. Anyone who finds " +
+            "that copy has your seed; the app Seedcoy can disguise that copy (see *$SEEDCOY_TITLE* in About).",
     )
-    if (has(SafetyStep.Shielded)) add("Keep the tags in a metal box or shielding sleeve, and don't carry them around.")
-    if (has(SafetyStep.HeirSheet)) add("Fill in the heir sheet, so whoever has to recover this knows what it is and where the pieces are.")
+    if (has(SafetyStep.Shielded)) add("Keep the tags in a metal box or shielding sleeve, and don't carry the tags around.")
+    if (has(SafetyStep.HeirSheet)) add("Fill in the heir sheet, so whoever has to recover the seed knows what the tag is and " +
+        "where the pieces are.")
     if (has(SafetyStep.ToolOnTwoMedia)) {
         add(
             "Keep SeedTag's computer tool on two media (printed, and on a USB stick), with its SHA-256 on the heir sheet – " +
-                "with Python, it's all anyone needs to recover the tag, even if SeedTag and its website are gone.",
+                "with Python, that tool is all anyone needs to recover the tag, even if the SeedTag app and website are gone.",
         )
     }
     if (has(SafetyStep.YearlyVerify)) add("Check every tag again once a year, in **Check a tag**.")
@@ -932,7 +943,8 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
     if (has(SafetyStep.RecoveryDrill)) {
         add(
             "Rehearse the recovery once. On an offline computer, open a tag's text with SeedTag's computer tool and your " +
-                "written password, and check that it gives the words of your written seed. Then close the terminal window.",
+                "written password, and check that the tool gives the words of your written seed. Then close the terminal " +
+                "window.",
         )
     }
 }
@@ -955,12 +967,12 @@ private fun GuardedNotice(g: Guarded) {
 internal const val CHECK_BACKUP = "Check the tag"
 
 /** Back up's first step, for a protected backup on the tag: its password lets the new backup replace it. */
-internal const val TYPE_OLD_PASSWORD = "Type its password"
+internal const val TYPE_OLD_PASSWORD = "Type the old backup's password"
 
 /** What a tag left unprotected means. Said only where the user chose that ([Guarded.Declined], the two questions). */
 internal const val UNPROTECTED_MEANS =
-    "Anyone who holds a phone to the tag can change or erase your backup, or put their own password on the tag so that " +
-        "you can't change it any more. Reading it still works."
+    "Anyone who holds a phone to the tag can change or erase your backup, or put another password on the tag so that you " +
+        "can't change the tag any more. Reading the tag still works."
 
 internal const val READ_ONLY_WAY_OUT = "To rule that out for good, make the tag read-only: in **Check a tag**, tap **Make tag read-only**."
 
@@ -971,8 +983,8 @@ internal const val PROTECTION_FAILED = "The protection didn't work on this tag"
 internal const val NOT_ENFORCED =
     "The tag accepted a change without your password, so SeedTag switched the protection off again. The backup is fine. This " +
         "can also happen when the tag wasn't far enough from the phone between scans. To try again, open **Check a tag**, " +
-        "type your password and tap **$PROTECT_BUTTON**, and take the tag a hand's width away each time. If it says this " +
-        "again, this tag can't be protected – keep it somewhere safe, or use another tag."
+        "type your password and tap **$PROTECT_BUTTON**, and take the tag a hand's width away each time. If SeedTag says " +
+        "this again, this tag can't be protected – keep the tag somewhere safe, or use another tag."
 
 internal const val NOT_ENFORCED_ON =
     "The tag accepted a change without the password, and SeedTag couldn't switch the protection off again. The backup is " +
@@ -981,23 +993,23 @@ internal const val NOT_ENFORCED_ON =
 internal const val PARTLY_PROTECTED = "Only partly protected"
 
 internal const val PARTLY =
-    "Nobody can change or erase the backup without your password, but the tag lets anyone change some of its settings. So " +
-        "someone holding a phone to it could make it read-only, or switch the protection off. The backup is fine. Keep the tag " +
-        "somewhere safe, or use another tag."
+    "Nobody can change or erase the backup without your password, but the tag lets anyone change some of the tag's settings. " +
+        "So someone holding a phone to the tag could make the tag read-only, or switch the protection off. The backup is " +
+        "fine. Keep the tag somewhere safe, or use another tag."
 
 /** The scans ended before the test ([Guarded.Untested]). */
 internal const val UNTESTED =
-    "The protection against changes is on, but SeedTag hasn't tested yet that the tag refuses them. You can do it any time – " +
-        "open **Check a tag**, type your password and tap **$TEST_PROTECTION**."
+    "The protection against changes is on, but SeedTag hasn't tested yet that the tag refuses changes. You can test the " +
+        "protection any time – open **Check a tag**, type your password and tap **$TEST_PROTECTION**."
 
 /** The test itself couldn't tell. */
 internal const val CANT_TEST =
-    "The protection is on, with your password, but SeedTag can't tell on this phone and tag whether changes are refused " +
-        "without it. The backup is fine. Keep the tag somewhere safe."
+    "The protection is on, with your password, but SeedTag can't tell on this phone and tag whether the tag refuses changes " +
+        "without your password. The backup is fine. Keep the tag somewhere safe."
 
 internal const val NOT_YET =
-    "SeedTag cleared the password it needed before the tag was scanned again (you left SeedTag or Back up, or it sat idle). " +
-        "Open **Check a tag**, type your password and tap **$PROTECT_BUTTON**."
+    "SeedTag cleared the password before the tag was scanned again (you left SeedTag or Back up, or didn't touch the phone " +
+        "for a while). Open **Check a tag**, type your password and tap **$PROTECT_BUTTON**."
 
 /** Close SeedTag where a procedure ends: Done, and the Verify and Restore results. */
 @Composable
@@ -1005,7 +1017,7 @@ internal fun CloseSection(vm: SeedTagViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionLabel("When you're done")
         Text(
-            marked("**Close SeedTag** clears everything and ends SeedTag. Then restart the phone before it goes back online."),
+            marked("**Close SeedTag** clears everything and ends SeedTag. Then restart the phone before going back online."),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

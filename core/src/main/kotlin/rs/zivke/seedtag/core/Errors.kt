@@ -16,15 +16,16 @@ sealed class SeedTagException(message: String, val detail: String? = null) : Exc
 
     class BadChecksum :
         SeedTagException(
-            "These words don't make a valid seed phrase – one or more are wrong or in the wrong order. If every word " +
-                "is right, it's another kind of seed phrase (an Electrum one, for example), and SeedTag can't store it.",
+            "These words don't make a valid seed phrase – one or more words are wrong or in the wrong order. If every word " +
+                "is right, the words are another kind of seed phrase (an Electrum phrase, for example), which SeedTag can't " +
+                "store.",
             "BIP39 checksum mismatch", // technical
         )
 
     class UnsupportedVersion(version: Int) : SeedTagException(
         if (version in SeedBox.VERSION + 1..SeedBox.MAX_FUTURE_VERSION) {
             "This tag was written by a newer version of SeedTag. Update the app, or use the current SeedTag computer tool. " +
-                "If you've never used a newer SeedTag, someone may have changed this tag – don't trust it."
+                "If you've never used a newer SeedTag, someone may have changed this tag – don't trust the tag."
         } else {
             "The tag data isn't a SeedTag backup."
         },
@@ -42,16 +43,16 @@ sealed class SeedTagException(message: String, val detail: String? = null) : Exc
 
     /** [SeedBox.selfTest] failed: this phone's Argon2id or AES doesn't give the known answer. */
     class SelfTestFailed : SeedTagException(
-        "This phone's encryption doesn't give the known answer to SeedTag's self-test, so a backup made here might " +
-            "open nowhere else. Nothing was written to a tag. Don't make backups on this phone – use another one, or " +
-            "SeedTag's computer tool.",
+        "This phone's encryption doesn't give the known answer to SeedTag's self-test, so a backup made here might open " +
+            "nowhere else. Nothing was written to a tag. Don't make backups on this phone – use another phone, or SeedTag's " +
+            "computer tool.",
         "SeedBox.selfTest: Argon2id or AES-GCM known-answer test failed", // technical
     )
 
     /** The platform's AES failed, not the password. [type] is the exception's class, never its message. */
     class CryptoFailure(type: String) : SeedTagException(
-        "This phone's encryption failed, so SeedTag couldn't encrypt or decrypt here. Nothing was written to " +
-            "a tag. If it keeps failing, use another phone, or SeedTag's computer tool.",
+        "This phone's encryption failed, so SeedTag couldn't encrypt or decrypt here. Nothing was written to a tag. If " +
+            "encryption keeps failing, use another phone, or SeedTag's computer tool.",
         type,
     )
 }

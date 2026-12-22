@@ -235,7 +235,7 @@ fun SeedTagApp(
             Notice(
                 Tone.Info,
                 "SeedTag is in the background",
-                "Another window is in front of SeedTag, so its screen is hidden and it doesn't read tags. Go back to " +
+                "Another window is in front of SeedTag, so SeedTag hides the screen and doesn't read tags. Go back to " +
                     "SeedTag to continue. If nothing is touched, what you entered is cleared after a few minutes.",
             )
         }
@@ -375,7 +375,8 @@ private fun Banners(
             Banner(
                 Tone.Caution,
                 if (nfcState == NfcState.Missing) "This device has no NFC" else "NFC is turned off",
-                if (nfcState == NfcState.Missing) "SeedTag can't read or write tags on it." else "SeedTag needs it to read and write tags.",
+                if (nfcState == NfcState.Missing) "SeedTag can't read or write tags on this phone." else "SeedTag needs NFC to read " +
+                    "and write tags.",
                 links = if (nfcState == NfcState.Disabled) listOf("Turn on NFC" to openNfcSettings) else emptyList(),
             )
         }
@@ -384,9 +385,9 @@ private fun Banners(
                 Tone.Caution,
                 "Another app is covering SeedTag",
                 // All of it always visible: a tap on Learn more would be ignored too (board F7).
-                "Close that app before you go on. If you don't know which one it is, don't enter your seed.",
-                "SeedTag ignores your taps while another app covers it. Screen dimmers, blue-light filters and chat " +
-                    "bubbles do this too – turn them off.",
+                "Close that app before you go on. If you don't know which app that is, don't enter your seed.",
+                "SeedTag ignores your taps while another app covers SeedTag. Screen dimmers, blue-light filters and chat " +
+                    "bubbles cover SeedTag too – turn off all of those.",
             )
         }
         // Board C27: the other app may get a tag held to the phone; SeedTag writes nothing until it has the screen.
@@ -394,21 +395,21 @@ private fun Banners(
             Banner(
                 Tone.Caution,
                 "SeedTag shares the screen",
-                "Make SeedTag fill the screen. Until then it only checks tags.",
+                "Make SeedTag fill the screen. Until then SeedTag only checks tags.",
                 "Another app on screen could also get a tag you hold to the phone, so SeedTag doesn't write, erase or " +
-                    "protect one here.",
+                    "protect tags here.",
             )
         }
         if (debugging) {
             Banner(
                 Tone.Caution,
                 "USB or wireless debugging is on",
-                "Don't use this phone for a real seed while it's on.",
+                "Don't use this phone for a real seed while debugging is on.",
                 "A computer this phone was ever allowed to debug can silently replace SeedTag with a look-alike, " +
                     "read everything on the screen as text (the words included), tap for you, or turn on an accessibility " +
                     "service" +
-                    (if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) ", and on this Android version it can also " +
-                        "mirror the screen, SeedTag's included" else "") +
+                    (if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) ", and on this Android version that computer can " +
+                        "also mirror the screen, SeedTag's included" else "") +
                     ".\n\nIn **Developer options**, turn off **USB debugging** and **Wireless debugging**, and tap " +
                     "**Revoke USB debugging authorizations**.",
                 links = listOf("Open Developer options" to openDeveloperSettings),
@@ -430,9 +431,9 @@ private fun Banners(
             Banner(
                 Tone.Info,
                 "Accessibility is on",
-                "If you don't need it now, turn it off before you enter or restore a seed.",
-                "A screen reader or another accessibility feature of this phone is on (TalkBack or Select to Speak, " +
-                    "say). It may read aloud the words, or each key of a password, and passes what it reads to a " +
+                "If you don't need the accessibility feature now, turn the feature off before you enter or restore a seed.",
+                "A screen reader or another accessibility feature of this phone is on (TalkBack or Select to Speak, say). A " +
+                    "screen reader may read aloud the words, or each key of a password, and passes everything on to a " +
                     "text-to-speech app.",
                 links = listOf("Open settings" to openAccessibilitySettings, "Hide" to hideSpeaking),
             )
@@ -490,16 +491,17 @@ private fun AccessibilityBanner(apps: List<AccessApp>, openSettings: () -> Unit,
     val one = apps.size == 1
     // "Calling itself": the name is all a beginner sees of it, and malware picks a trustworthy one (board F8).
     val text = (if (one) "An app calling itself " else "Apps calling themselves ") + Marks.escape(AppLabel.quoted(apps.map { it.name })) +
-        " can read this screen. Turn " + (if (one) "it" else "every one") +
+        " can read this screen. Turn " + (if (one) "that app" else "all of those apps") +
         " off in **Settings › Accessibility** before you type or show anything secret."
     val details = "Accessibility access lets an app read the screen and see what you tap. " +
-        (if (one) "It isn't part of Android, whatever its name says – it was" else "None of them is part of Android, " +
-            "whatever the names say – they were") + " installed on this phone, and malware often names itself after " +
+        (if (one) "That app isn't part of Android, whatever the name says – the app was" else "None of those apps is " +
+            "part of Android, whatever the names say – the apps were") + " installed on this phone, and malware often names itself after " +
         "TalkBack or Google." +
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            " SeedTag hides its screen from apps that aren't accessibility tools, but a malicious app can pretend to be one."
+            " SeedTag hides the screen from apps that aren't accessibility tools, but a malicious app can pretend to be an " +
+                "accessibility tool."
         } else {
-            " On this Android version, SeedTag can't hide its screen from them."
+            " On this Android version, SeedTag can't hide the screen from such apps."
         }
     Banner(
         Tone.Caution,
