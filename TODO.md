@@ -61,7 +61,7 @@
     (2024.12.01 → 2026.09.00), activity (→ 1.13.0) and lifecycle (→ 2.11.0); compileSdk 37, targetSdk 36
     (Play requires 36 for new apps and updates since 2026-08-31). Platform and build-tools in the
     Dockerfile updated, so a container rebuild. Still to test on the phone (test plan 1.34–1.35).
-  - [ ] Bouncy Castle 1.86 → 1.87 (out 2026-11-11), once it has matured: not before mid-December 2026,
+  - [x] (2026-12-22, all but the phone: test plan 7.206) Bouncy Castle 1.86 → 1.87 (out 2026-11-11), once it has matured: not before mid-December 2026,
     and only if no problem has been reported against it. The Argon2 code zeroes its working memory
     after each run in 1.87; output is unchanged (checked by reading the 1.86 → 1.87 source diff of
     the classes the app uses). After updating: `make test` (the vectors decide), `make deps-metadata`,

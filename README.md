@@ -1020,7 +1020,8 @@ The safest setup is a spare phone that was factory-reset, has nothing else insta
   - copies of the AES key inside Android's crypto code. SeedTag keeps Android's AES on purpose: it's
     hardware-accelerated and resistant to timing attacks, unlike a pure-Java AES whose key could be wiped;
   - text Compose has already drawn on screen;
-  - the 64 MiB Argon2id works in, which the Bouncy Castle version SeedTag uses doesn't clear afterwards.
+  - the short value Argon2id starts from (a hash of the password and the salt, from which the key can be worked out),
+    which Bouncy Castle doesn't clear. The 64 MiB it works in are cleared after every run.
 
   When the app is backgrounded, it drops every reference to what was typed or decrypted, but Android usually keeps
   the app's process in memory for a while (minutes to days), and the copies above stay in it until they're

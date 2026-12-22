@@ -6,7 +6,7 @@ kotlin = "2.4.21"
 composeBom = "2026.09.00"
 activityCompose = "1.13.0"
 lifecycle = "2.11.0"
-bouncycastle = "1.86"
+bouncycastle = "1.87"
 # The version the Compose and lifecycle libraries already bring: declared because the app uses it directly (board I9).
 coroutines = "1.9.0"
 junit = "4.13.2"

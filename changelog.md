@@ -162,6 +162,8 @@ All notable user-visible changes to SeedTag. The format follows
   `seedtag.py` with the `cryptography` package on the runner's Python and the newest one it has, with `-W error`.
 
 ### Changed
+- Bouncy Castle, used only for Argon2id, updated from 1.86 to 1.87. The key derivation is unchanged: the test vectors
+  still match byte for byte. It now also clears Argon2id's 64 MiB of working memory when a run fails.
 - The [heir sheet](HEIR-SHEET.md) starts with checking both files against SHA-256s on paper, which releases now list and
   whose files they attach (`seedtag.py` too); it says what an heir sees at each step, what to do if Android refuses the
   app, and warns of fake wallet apps (boards F9 to F12). A password that doesn't open a tag now shows the tag check
