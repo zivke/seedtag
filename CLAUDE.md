@@ -192,6 +192,9 @@ Two Gradle modules plus the Python tool:
   - `ChipTest.kt`: debug builds only (`src/debug`; `src/release` has a stub without commands): the
     NFC-spot page's chip test, one raw command per tap (GET_VERSION, READs, PWD_AUTH with the factory
     password), to see how an unknown chip answers. Nothing is written.
+  - `RestartTest.kt`: debug builds only, a stub in release, on the same page: device test DT-11, whether
+    `NfcAdapter.ignore` restarts a chip that isn't moved. It writes the factory password and AUTH0 to a spare tag, and
+    takes AUTH0 off again.
   - The UI, one file per part, all in one package (helpers other files use are `internal`):
     `Ui.kt` (`SeedTagApp`, the header with ← and ✕, banners, `IdleWatch`, haptics, `LocalTechnical`), `Theme.kt`,
     `HomeScreen.kt` (the start page), `Components.kt` (notices, buttons, facts (`Fact.technical`, shown only with

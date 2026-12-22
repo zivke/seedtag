@@ -129,6 +129,7 @@ internal fun NfcFinder(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings
             }
         }
         if (ChipTest.AVAILABLE) ChipTestSection(vm)
+        if (RestartTest.AVAILABLE) RestartTestSection(vm)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionLabel("Tips")
             Steps(
@@ -165,6 +166,30 @@ private fun ChipTestSection(vm: SeedTagViewModel) {
                 Text(line, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
             }
             SecondaryButton("Stop chip test", vm::stopChipTest)
+        }
+    }
+}
+
+/** Debug builds only ([RestartTest]). */
+@Composable
+private fun RestartTestSection(vm: SeedTagViewModel) {
+    val context = LocalContext.current.applicationContext
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionLabel("Restart test (debug build only)")
+        Text(
+            // technical: debug builds only
+            "WRITES to the tag: use a spare one that isn't protected. Hold the tag and don't move it: the test switches AUTH0 on, lets " +
+                "go of the tag, and tries page 2 again when Android finds it. \"refused\" the second time: the chip restarted. " +
+                "If nothing more happens within 10 seconds, lift the tag and hold it again. Stop only after \"off again\".",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        val lines = vm.restartLines
+        if (lines == null) {
+            SecondaryButton("Start restart test", onClick = { vm.startRestartTest { tag -> RestartTest.run(context, tag) } })
+        } else {
+            lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace) }
+            SecondaryButton("Stop restart test", vm::stopRestartTest)
         }
     }
 }

@@ -511,7 +511,21 @@ class SeedTagViewModel : ViewModel() {
         private set
 
     fun startProbe() { probe = null; probing.set(true) }
-    fun stopProbe() { probing.set(false); probe = null; stopChipTest() }
+    fun stopProbe() { probing.set(false); probe = null; stopChipTest(); stopRestartTest() }
+
+    /** Debug builds only ([RestartTest]): what to do with a tag while that test runs, on the NFC thread; null when it doesn't. */
+    private val restartTest = AtomicReference<((Tag) -> String)?>(null)
+    /** Its results; null when it isn't running. */
+    var restartLines by mutableStateOf<List<String>?>(null)
+        private set
+
+    fun startRestartTest(run: (Tag) -> String) {
+        if (!RestartTest.AVAILABLE) return
+        stopChipTest()
+        restartLines = emptyList(); restartTest.set(run)
+    }
+
+    fun stopRestartTest() { restartTest.set(null); restartLines = null }
 
     /** Debug builds only ([ChipTest]): the NFC-spot finder sends one raw command per tap instead of counting. */
     private val chipTesting = AtomicBoolean(false)
@@ -523,6 +537,7 @@ class SeedTagViewModel : ViewModel() {
 
     fun startChipTest() {
         if (!ChipTest.AVAILABLE) return
+        stopRestartTest()
         chipTestNext.set(0); chipTestLines = emptyList(); chipTestNextLabel = ChipTest.labels.first(); chipTesting.set(true)
     }
 
@@ -1157,7 +1172,11 @@ class SeedTagViewModel : ViewModel() {
         }
         val p = synchronized(scanLock) { pending.getAndSet(null)?.also { inFlight = it } }
         if (p == null) {
-            if (ChipTest.AVAILABLE && chipTesting.get()) chipTested(tag) else if (probing.get()) probed(tag)
+            val restart = restartTest.get()?.takeIf { RestartTest.AVAILABLE }
+            if (restart != null) {
+                val line = restart(tag)
+                viewModelScope.launch { restartLines = restartLines?.let { it + "${it.size + 1}. $line" } }
+            } else if (ChipTest.AVAILABLE && chipTesting.get()) chipTested(tag) else if (probing.get()) probed(tag)
             return
         }
         // Posted to the main thread in order: the claim first, then the steps, the result last.
