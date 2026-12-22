@@ -75,7 +75,8 @@ other apps with accessibility access) show at every level: a level never hides t
       down is checked too.
 - [ ] The tag checked and protected against changes: SeedTag does both after writing the backup, with two more taps.
       Nothing else to check by hand.
-- [ ] A copy of the seed itself on metal or paper, kept somewhere other than the tag.
+- [ ] A copy of the seed itself on metal or paper, kept somewhere other than the tag. Optional, at any level: disguise
+      that copy with Seedcoy, under another password than the tags' (README, *Hiding the seed's own copy: Seedcoy*).
 
 ## 2. Careful
 

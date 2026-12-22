@@ -223,6 +223,10 @@ private fun Detector(found: Boolean) {
 /** Where the source code lives, and where to donate. Opened in the browser, only when tapped. */
 internal const val REPO_URL = "https://github.com/zivke/seedtag"
 
+/** Seedcoy, by the same author: disguises the seed's own copy on paper or metal (README, "Hiding the seed's own copy"). */
+private const val SEEDCOY_URL = "https://github.com/zivke/seedcoy"
+internal const val SEEDCOY_TITLE = "Hiding your seed's own copy"
+
 /** SAFETY-LEVELS.md on GitHub: each safety advice level in detail, linked from Before you start. */
 internal const val SAFETY_LEVELS_URL = "$REPO_URL/blob/main/SAFETY-LEVELS.md"
 private const val DONATE_URL = "https://github.com/zivke/.github/blob/main/DONATE.md"
@@ -245,6 +249,17 @@ internal fun AboutPage() {
         }
         Column {
             AboutSection(SPARE_PHONE_TITLE, SPARE_PHONE_SUMMARY + "\n\n" + SPARE_PHONE_DETAILS)
+            AboutSection(
+                SEEDCOY_TITLE,
+                "Always keep a copy of your seed phrase on paper or metal. Anyone who finds it has your seed, so you can " +
+                    "disguise it with Seedcoy, another free, offline app by SeedTag's author, also in beta. With a password, it turns " +
+                    "your seed phrase into another valid one, and the same password turns it back. You keep the disguised " +
+                    "words instead of the real ones.\n\n" +
+                    "That copy then needs its password too. Use a different one than for your tags – with the same one, losing " +
+                    "it loses everything at once. Try it from your written copies before you destroy the real words, and make sure " +
+                    "your heirs know – to them, the disguised words look like an almost empty wallet.",
+                "github.com/zivke/seedcoy" to SEEDCOY_URL,
+            )
             AboutSection(
                 "Open source",
                 "SeedTag's full source code, its computer tool included, is public on GitHub, so anyone can check what it " +

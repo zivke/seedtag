@@ -916,7 +916,8 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
     add(
         "Keep the tags and the two written copies of the password in different places" +
             (if (has(SafetyStep.CopiesApart)) " (at this level, each copy in its own place)," else ",") +
-            " and a copy of the seed itself on metal or paper somewhere else again – NFC chips can fail.",
+            " and a copy of the seed itself on metal or paper somewhere else again – NFC chips can fail. Anyone who finds that " +
+            "copy has your seed; the app Seedcoy can disguise it (see *$SEEDCOY_TITLE* in About).",
     )
     if (has(SafetyStep.Shielded)) add("Keep the tags in a metal box or shielding sleeve, and don't carry them around.")
     if (has(SafetyStep.HeirSheet)) add("Fill in the heir sheet, so whoever has to recover this knows what it is and where the pieces are.")

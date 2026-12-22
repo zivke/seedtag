@@ -393,7 +393,8 @@ The safest way to use SeedTag, from start to finish:
    [Using it](#using-it), step 5. Then tap **Close SeedTag** and restart the phone.
 7. **Make at least two tags** this way and keep them in different places, out of strangers' reach (a metal box or
    shielding sleeve), cool and dry, and away from wireless chargers and induction hobs ([Storing a
-   tag](#choosing-a-tag)). Keep your paper or metal copy of the seed too, somewhere else again. Keep the written
+   tag](#choosing-a-tag)). Keep your paper or metal copy of the seed too, somewhere else again ([Seedcoy](#hiding-the-seeds-own-copy-seedcoy)
+   can disguise it). Keep the written
    password and the tags in different places, the password together with a copy of `seedtag.py` (printed or on a
    USB stick).
 8. **Keep the phone** offline in a drawer, with SeedTag on it, for the yearly check: that means typing the password
@@ -406,6 +407,7 @@ The safest way to use SeedTag, from start to finish:
 A tag holds your seed, encrypted. **The tag and its password are two halves:** either alone gives nothing, both
 together are the seed, for you or for whoever has them. A tag isn't a replacement for your seed's own copy on paper
 or metal; it's a second way to get the seed back, one that a thief can't use without the password.
+That copy is the one anyone who finds it can use: [Seedcoy](#hiding-the-seeds-own-copy-seedcoy) can disguise it.
 
 | If this is lost or destroyed | What happens | What to do |
 |---|---|---|
@@ -425,6 +427,26 @@ keep it where your heirs will find it and strangers won't: with your will, or wi
 
 **What it doesn't do:** nothing here helps against someone who forces you to open the tag. SeedTag has no decoy
 or duress password.
+
+### Hiding the seed's own copy: Seedcoy
+
+Whoever finds your seed's paper or metal copy has your seed. [Seedcoy](https://github.com/zivke/seedcoy), another free,
+open-source, offline app by SeedTag's author, can help with that: with a password, it turns your seed phrase into
+another valid seed phrase of the same length, and the same password turns it back. You keep the disguised words on
+paper or metal instead of the real ones. Whoever finds them sees an ordinary wallet, which can hold a small decoy amount.
+
+It's optional, and has a price: **that copy then needs a password too**, so it no longer saves you if you lose
+everything but the words. If you use it:
+- **Use another password than the tags'.** With the same one, losing it loses the tags and the disguised copy at once,
+  and with them the seed. Keep Seedcoy's password written down twice, never with the disguised words or a tag.
+- **Back up the real phrase with SeedTag**, not the disguised one, and compare the tag with your real written seed
+  first.
+- **Unmask it once from what you wrote down**, and compare every word, before you destroy the real copy.
+- **Tell your heirs.** To them the disguised words look like the real seed, with an almost empty wallet. Don't write
+  them down as the seed's words on SeedTag's heir sheet: fill in Seedcoy's own heir sheet, and keep it where it says.
+
+Seedcoy is in beta, as SeedTag is. Read [its README](https://github.com/zivke/seedcoy#readme) first; it also says how
+to get it and what it doesn't protect against.
 
 ## Using it
 

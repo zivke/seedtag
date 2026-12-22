@@ -7,6 +7,9 @@ All notable user-visible changes to SeedTag. The format follows
 ## [Unreleased]
 
 ### Added
+- An optional tip for the copy of your seed on paper or metal, which anyone who finds it can use: Seedcoy, another app by
+  SeedTag's author, can disguise it as another valid seed phrase, with a password of its own. In the README (*Hiding the
+  seed's own copy: Seedcoy*), `SAFETY-LEVELS.md`, *Backup done* and About, with what to watch for.
 - A wrong seed word can be fixed on its own: tap it, in *Enter your words* or *Check your words*, and type just that
   word again. Tapping it again, or **Keep it**, keeps the old word.
 - `seedtag.py apk-cert seedtag.apk` checks an app file before it's installed, with Python's standard library alone:
