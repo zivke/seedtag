@@ -189,13 +189,7 @@ The pushed tag starts the workflow. Read this section from the release clone, no
 - **Event:** the header says *Triggered via push*. Not *pull request*, *manually* or anything else. If it was re-run,
   choose attempt #1 next to the run's name and read it there.
 - **Commit, all 40 characters:** the 7 the header shows can be forged. Click them, copy the address of the page that
-  opens, and compare it in the release clone:
-
-  ```sh
-  [ '<address>' = "https://github.com/zivke/seedtag/commit/$(git rev-parse 'vX.Y.Z^{commit}')" ] \
-      && echo SAME || echo "DIFFERENT: stop"
-  ```
-
+  opens, and give it to `sign-release.sh --run-commit` (section 5), which refuses any other commit or repository.
   Don't compare by eye, and don't use the summary's text or the artifact's name: the build writes those itself.
 - **One run:** exactly one run for the tag. Several, or none, means stop.
 - **GitHub's own machine:** Settings › Actions › Runners lists no self-hosted runner. Look before you push the tag and
@@ -212,11 +206,13 @@ the diff. A build of the tag on another machine, passed to `--expect`, removes G
 
 ```sh
 git describe --exact-match HEAD          # vX.Y.Z: the new tag
-tools/sign-release.sh --expect <SHA-256 from the run> /path/to/release-key.jks
+tools/sign-release.sh --expect <SHA-256 from the run> --run-commit '<address of its commit>' /path/to/release-key.jks
 ```
 
-It checks the APK's SHA-256, the clone, the tag (signed with your key, unchanged on GitHub), the commit the APK was
-built from and its permissions, all before `apksigner` asks for the keystore password. Then it signs with the
+Leave `--run-commit` out only if the APK and its hash come from your own build on another machine; it then warns.
+
+It checks the APK's SHA-256, the clone, the tag (signed with your key, unchanged on GitHub), the CI run's commit, the
+commit the APK was built from and its permissions, all before `apksigner` asks for the keystore password. Then it signs with the
 signature schemes named explicitly (v2 and v3; no v1, no v4 file), checks with `apksigner verify --min-sdk-version 26`
 that the result has exactly those and one signer, refuses any certificate but the release one, runs
 `seedtag.py apk-cert` on it (what the heir sheet has people run: it must say *OK*), and writes `seedtag.apk` and
@@ -306,6 +302,8 @@ Tags up to `v0.3.0` aren't signed; 0.4.0 and 0.4.1 were never tagged or publishe
 ## If something goes wrong
 
 - **CI's hash differs from the container's:** don't sign. Compare the two APKs and find out why first.
+- **`sign-release.sh` says the CI run's commit isn't the tag's:** first make sure you copied the address from the run
+  page's header. If you did, that run built other code: don't use its APK, and find out who started it.
 - **A wrong commit was tagged and pushed, or a release was published with a problem:** don't move, delete or reuse a
   tag that was pushed. Fix it on `main` and release the next PATCH version.
 - **A script stops or is interrupted:** its message says what exists at that point (for example a local tag that

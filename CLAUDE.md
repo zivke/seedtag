@@ -61,13 +61,13 @@ container. Everything goes through the `Makefile` (`make help` lists targets).
   SDK, cleartext traffic or an unknown native library. `make` checks the
   verification metadata's `<configuration>` block before every Gradle build
   (`check-deps.py --config`).
-- `tools/sign-release.sh (--expect <sha256> | --no-expect) [--no-verify-tag] [--no-remote-check] [--remote <name>] <keystore>`
+- `tools/sign-release.sh (--expect <sha256> | --no-expect) [--run-commit <address>] [--no-verify-tag] [--no-remote-check] [--remote <name>] <keystore>`
   runs outside the container, in the release clone at the release tag: refuses an
   unsigned APK that doesn't match the independent build (`--expect`, the
   SHA-256 from the GitHub Actions run of the tag), a clone with uncommitted
   changes, a HEAD that isn't the tag `v<versionName>` signed with the key in
   the clone's `user.signingkey` (by fingerprint), a tag that differs on
-  `origin`, and an APK whose recorded commit isn't HEAD. It signs `seedtag-unsigned.apk` into
+  `origin`, a CI run of another commit (`--run-commit`, the address from the run page's header), and an APK whose recorded commit isn't HEAD. It signs `seedtag-unsigned.apk` into
   `seedtag.apk`, refuses any certificate but the one in
   `tools/release-cert.sha256`, and writes `seedtag.apk.sha256`.
   `tools/release-tag.sh [--dry-run] [--commit <rev>] [--remote <name>] [--bootstrap <vX.Y.Z | commit>]` also

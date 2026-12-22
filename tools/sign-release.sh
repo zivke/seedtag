@@ -6,14 +6,13 @@
 # tag: the key and its password never enter the container, and the script that handles them isn't
 # one the container could edit.
 #
-#   tools/sign-release.sh (--expect <sha256> | --no-expect) [--no-verify-tag] [--no-remote-check]
-#                         [--remote <name>] <keystore> [key alias]
+#   tools/sign-release.sh (--expect <sha256> | --no-expect) [--run-commit <address>] [--no-verify-tag]
+#                         [--no-remote-check] [--remote <name>] <keystore> [key alias]
 #
 # Before anything touches the key, it checks:
 # - --expect: seedtag-unsigned.apk has this SHA-256. Usually the APK and the hash both come from the
 #   GitHub Actions run of the release tag, so this only proves you have the file that run built; what
-#   ties that run to your tag is you checking, on GitHub's run page, that it is the push of the tag at
-#   the commit release-tag.sh printed. A hash from a second, independent build (`make build` in a fresh
+#   ties that run to your tag is GitHub's run page: the push of the tag, at this commit (--run-commit). A hash from a second, independent build (`make build` in a fresh
 #   clone on another machine) proves more. It's required; --no-expect skips it, with a warning.
 # - The clone has no uncommitted changes, and HEAD is exactly the tag v<versionName>. The tag is
 #   signed with the key in this clone's user.signingkey (compared by fingerprint, not just "a key
@@ -23,6 +22,10 @@
 #   that was moved or deleted and not put back; it can't see one moved, built and restored.
 #   --no-remote-check skips it, with a warning, e.g. offline.
 # - The APK says it was built from HEAD (META-INF/version-control-info.textproto).
+# - --run-commit: the address of the CI run's commit, copied from the page that opens when you click the commit in the
+#   run page's header, is this repository's commit HEAD, all 40 characters. Not from the run's summary, which the
+#   build writes itself. Without it there's a warning: right only if --expect is from your own independent build. It
+#   can't see that you copied it from the right run, nor that the run was a push (RELEASING.md, section 4).
 # - The permissions (check-apk.sh).
 #
 # Reads seedtag-unsigned.apk (downloaded from the tag's CI run), writes seedtag.apk and its checksum in
@@ -35,9 +38,10 @@
 # git diff <previous tag>..<this tag> (the source, and this script, check-apk.sh and the CI workflow).
 set -eu
 
-usage="usage: tools/sign-release.sh (--expect <sha256> | --no-expect) [--no-verify-tag] [--no-remote-check] [--remote <name>] <keystore> [key alias]"
+usage="usage: tools/sign-release.sh (--expect <sha256> | --no-expect) [--run-commit <address>] [--no-verify-tag] [--no-remote-check] [--remote <name>] <keystore> [key alias]"
 EXPECT=""
 NO_EXPECT=0
+RUN_COMMIT=""
 VERIFY_TAG=1
 REMOTE_CHECK=1
 REMOTE=origin
@@ -45,6 +49,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --expect) EXPECT="$(printf '%s' "${2:?--expect needs the SHA-256 from the CI run, or of an independent build}" | tr 'A-F' 'a-f')"; shift 2 ;;
         --no-expect) NO_EXPECT=1; shift ;;
+        --run-commit) RUN_COMMIT="${2:?--run-commit needs the address of the CI run's commit}"; shift 2 ;;
         --no-verify-tag) VERIFY_TAG=0; shift ;;
         --no-remote-check) REMOTE_CHECK=0; shift ;;
         --remote) REMOTE="${2:?--remote needs a name}"; shift 2 ;;
@@ -162,7 +167,28 @@ else
     echo "!! --no-remote-check: $TAG on $REMOTE wasn't compared with this one." >&2
 fi
 
-# 3. The APK was built from this commit.
+# 3. The CI run was of this commit (board F2). The commit recorded in the APK (below) is written by that build, so it
+# can't show that.
+if [ -n "$RUN_COMMIT" ]; then
+    url="$(git -C "$REPO" remote get-url "$REMOTE" 2>/dev/null || true)"
+    slug="$(printf '%s\n' "$url" | sed -nE 's#^(https://github\.com/|git@github\.com:|ssh://git@github\.com/)([^/]+/[^/]+)/?$#\2#p' | sed 's/\.git$//')"
+    if [ -z "$slug" ]; then
+        echo "!! --run-commit: $REMOTE isn't a GitHub address this script knows (${url:-no such remote}). Not signing." >&2
+        exit 1
+    fi
+    if [ "$RUN_COMMIT" != "https://github.com/$slug/commit/$HEAD_SHA" ]; then
+        echo "!! The CI run's commit is $RUN_COMMIT," >&2
+        echo "!! but $TAG is https://github.com/$slug/commit/$HEAD_SHA. Not signing." >&2
+        echo "!! Give the whole address of the page that opens when you click the commit in the run page's header. If it is" >&2
+        echo "!! that, the run built other code: don't use its APK." >&2
+        exit 1
+    fi
+    echo ">> The CI run's commit is $TAG's, all 40 characters"
+else
+    echo "!! No --run-commit: if $IN is from a CI run, nothing here checked that the run was of $TAG (RELEASING.md, section 4)." >&2
+fi
+
+# 4. The APK was built from this commit.
 built="$(unzip -p "$IN" META-INF/version-control-info.textproto 2>/dev/null | sed -n 's/^ *revision: "\([0-9a-f]*\)".*/\1/p')"
 if [ "$built" != "$HEAD_SHA" ]; then
     echo "!! $IN was built from commit ${built:-(unknown)}, but $TAG is $HEAD_SHA. Not signing." >&2
@@ -171,7 +197,7 @@ if [ "$built" != "$HEAD_SHA" ]; then
 fi
 echo ">> $IN was built from $TAG ($HEAD_SHA)"
 
-# 4. Permissions.
+# 5. Permissions.
 "$HERE/check-apk.sh" --unsigned "$IN" >/dev/null
 
 rm -f "$OUT" "$OUT.sha256"

@@ -23,6 +23,9 @@ The Bouncy Castle notice, as its jar ships it: "Copyright (c) 2000-2026 The Legi
 section says: "This BIP falls under the MIT License." The wordlist is byte for byte the one in
 `bitcoin/bips`, `bip-0039/english.txt` (SHA-256 `2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda`).
 
+The app's colours, the style of its line icons and the start page's layout follow Seedcoy, another project by SeedTag's
+author, so they need no licence from anyone else.
+
 None of the libraries above ships a `NOTICE` file in the artifacts SeedTag uses (checked 2026-11-28).
 
 ## In the repository only

@@ -304,6 +304,8 @@ All notable user-visible changes to SeedTag. The format follows
 - Dev container: the Gradle cache volume is per project (`gradle-cache-${devcontainerId}`), so another project's
   container can't put an init script or a patched Gradle into SeedTag's builds; no GitHub CLI (only needed on the
   host); the two Android SDK files the compiler reads are checked by SHA-256.
+- Releasing: `sign-release.sh --run-commit <address>` refuses to sign unless the CI run's commit, copied from GitHub's
+  run page, is the tag's, in this repository and in all 40 characters (board F2). Without it, it warns.
 - Releasing: `sign-release.sh` names the signature schemes instead of leaving them to `apksigner`'s defaults (v2 and
   v3, no v1, no v4 file) and refuses a signed APK that doesn't have exactly those and one signer
   (`apksigner verify --min-sdk-version 26`). RELEASING.md says what its refusal means. It stays plain POSIX `sh`,

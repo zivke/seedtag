@@ -592,11 +592,11 @@ say "Wait for the run of $TAG, and use it only if GitHub's own run page (not the
 build writes) says all of this (RELEASING.md, section 4):
   - Triggered via push. If it was re-run, look at attempt #1.
   - Its commit, all 40 characters: click it in the header and compare the address of the page that opens,
-    by pasting both into a [ '…' = '…' ] test, not by eye. It must be exactly
+    not by eye: sign-release.sh --run-commit does it. It must be exactly
       https://github.com/${repo:-<owner>/<repo>}/commit/$sha
   - It's the only run for $TAG. Several, or none: stop. A missing run proves nothing.
   - Settings, Actions, Runners lists no self-hosted runner.
-That check is the only link between your tag and the APK: no script can make it for you. Copy the SHA-256 from the run's summary and download its seedtag-unsigned.apk into $ROOT. Then:"
+That page is the only link between your tag and the APK: no script can read it for you. Copy the SHA-256 from the run's summary and download its seedtag-unsigned.apk into $ROOT. Then:"
 say "  git checkout $TAG   # if not done above"
 if [ "$REMOTE" = origin ]; then rarg=""; else rarg=" --remote $REMOTE"; fi
-say "  tools/sign-release.sh$rarg --expect <SHA-256 from the CI run> /path/to/your-key.jks"
+say "  tools/sign-release.sh$rarg --expect <SHA-256 from the CI run> --run-commit <address of its commit> /path/to/your-key.jks"

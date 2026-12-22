@@ -96,8 +96,8 @@ Both scripts take `--remote <name>` if the GitHub remote isn't `origin`.
 **The run page is the only link between your tag and the APK.** The APK and the SHA-256 for `--expect` come from
 the same CI run, and the commit recorded in the APK is written by that build, so no script can tell a run of your
 tag from one the container started on other code. Before downloading, check GitHub's own run header (not the summary,
-which the build writes): *Triggered via push*, and the full address of its commit, all 40 characters, compared with a
-pasted command. If there are several runs for the tag, or none, or a self-hosted runner in the settings, stop: a missing
+which the build writes): *Triggered via push*, and the full address of its commit, all 40 characters, which
+`sign-release.sh --run-commit` compares with your tag. If there are several runs for the tag, or none, or a self-hosted runner in the settings, stop: a missing
 run proves nothing ([RELEASING.md](RELEASING.md), section 4). For more than that, build the tag yourself in a fresh
 clone on another machine and pass that hash to `--expect` instead.
 
@@ -172,6 +172,8 @@ the clone only reviews, tags and signs, so the only code of the repository it ru
 - the tag on `origin` isn't this same tag right now, so CI may have built something else (`--no-remote-check`
   skips that, with a warning, e.g. offline). A tag moved, built and moved back passes this; only the run page shows
   that;
+- the CI run's commit, given with `--run-commit`, isn't this repository's commit at the tag. Without it, there's a
+  warning: leave it out only for an APK you built yourself;
 - the APK says it was built from a different commit (`META-INF/version-control-info.textproto`);
 - the APK asks for any other permission, or fails the manifest checks (`check-apk.sh`).
 

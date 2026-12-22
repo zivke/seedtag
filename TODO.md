@@ -550,7 +550,7 @@ the test plan. Owner, 2026-12-21: fix them as recommended, on `develop`.
 
 - [x] **F1, F27** (E1): `apk-cert` accepts only a release's layout, and checks the signatures.
 - [x] **F2, F13** (C1, E2): the CI run checked by all 40 characters, *push* and no self-hosted runner.
-- [ ] **F2, later:** `sign-release.sh --run-commit <address>`, which refuses if it isn't HEAD. The owner's decision.
+- [x] **F2, later** (owner, 2026-12-22: yes): `sign-release.sh --run-commit <address>`, which refuses if it isn't HEAD.
 - [x] **F3, F35** (E3, E4, E5, E10, E15): the last tap redesigned. *(device: DT-16; DT-11 may save the third tap)*
 - [x] **F4, F22, F25** (E12, E17): a copy's last tap always says how it ended; a closed question decides nothing.
 - [x] **F5** (C18, E6): erasing or writing over a protected tag, if it takes a second tap, says why. *(device: DT-12)*
