@@ -164,9 +164,8 @@ services. That's fine for a test phone, and the reason a phone that holds real s
   update` in `postStartCommand` on every container start, and a fresh install on
   rebuild. `CLAUDE_CHANNEL` (`latest` or `stable`) sets the auto-update channel.
   `claude doctor` shows the last update attempt. Don't set `DISABLE_AUTOUPDATER`.
-- **Permissions** are in `.claude/settings.json`: `Bash(*)` allowed, with
-  key files, `.env` and `git push` denied. The container is the real boundary,
-  which is why the release key isn't in it.
+- **Permissions**: `.claude/settings.json` only denies `git push`. The rest comes
+  from each developer's own Claude Code settings.
 
 ## Troubleshooting
 
