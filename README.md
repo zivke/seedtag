@@ -454,7 +454,7 @@ computer (`seedtag.py`) only from Paranoid on.
 hold it while you read or type: the app only reads or writes the tag while it's held there. When asked, hold it
 flat against the back of the phone, over its NFC spot (usually near the middle or the top), and keep it still until
 the app says it's done. As soon as the phone finds the tag, it buzzes once and *Ready to scan* turns into *Tag
-found*, with what's being done and, for writing, erasing or making a tag read-only, the step it's on (Erase takes five). While a tag is
+found*, with what's being done and, for writing, erasing or making a tag read-only, the step it's on (Erase takes six). While a tag is
 being written there's no Cancel: the write can't be stopped halfway, and moving the tag away is what would leave the
 job half-done (Cancel comes back if a step hangs for 15 seconds). If it moves away too early, just hold it there again. A thick or metal case can block it.
 Small tags and rings have a small NFC symbol on them: put that side right against the spot. Not sure where the spot
@@ -470,7 +470,7 @@ worked, a "rejected" buzz when something went wrong (it follows the phone's touc
    like one (an NTAG21x lookalike), SeedTag says so right here, *This isn't an original chip*: protecting it
    against changes, which SeedTag does to every tag that can take it, may ruin such a chip. **Protect it** keeps
    the protection (use it only if you have another copy of your seed); **I understand, leave it unprotected**
-   explains first what that means and asks again. If the tag holds a SeedTag backup that's protected against
+   explains what that means before you choose. If the tag holds a SeedTag backup that's protected against
    changes, **Type its password** lets the new backup replace it: that backup's password removes the protection as
    the new one is written. Without it, use another tag.
    Then choose how many words your phrase has (12, 15, 18,

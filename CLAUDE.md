@@ -95,7 +95,7 @@ Two Gradle modules plus the Python tool:
 
 - **`core/`**: pure Kotlin/JVM, no Android imports, Bouncy Castle only.
   - `Bip39.kt`: wordlist (resource `bip39-english.txt`, the official list,
-    SHA-256 `2f5eed53…dbda`), words ↔ entropy, checksum, `suggest(prefix)`.
+    SHA-256 `2f5eed53…dbda`), words ↔ entropy, checksum, `suggest(prefix)`, `typedOut` (a word that needs no tap).
   - `SeedBox.kt`: the blob format (below), `seal` / `open`, Base64, `fingerprint`.
     `openForgiving` retries a wrong password with spaces collapsed, then
     lower-cased (`passwordVariants`); `seedtag.py` has the same rules, checked

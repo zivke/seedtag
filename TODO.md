@@ -471,7 +471,7 @@ left is around the blob, where nothing checks it:
   - [x] For chips it can't do, say so: *Backup written* and the README. The Erase intro ("You don't have to erase
     an old backup to write a new one") stays true.
   - [x] Test plan rows (7.17-7.20).
-  - [ ] Interrupted clearing, retried, on a tag whose capability container claims more memory than the chip has:
+  - [x] (F16) Interrupted clearing, retried, on a tag whose capability container claims more memory than the chip has:
     the writes past the end fail every time. Rare (a corrupt CC); Cancel ends it, and the backup is fine. On
     `develop` (2026-12-04): `clearRest` reads page 0 again and, if pages 0-3 show up inside the data area (READ
     wrapped: `Type2Memory.wrapsInside`, tested), clears nothing and says so (`Rest.NotPossible`); device row 7.121.
@@ -566,7 +566,7 @@ the test plan. Owner, 2026-12-21: fix them as recommended, on `develop`.
 - [x] **F24** (E24): radios watched while SeedTag is open.
 - [x] **F29–F32** (E20, E23, E25): `verify --old-tag`, hand-made dumps, `gradle.properties`, the release review's docs.
 - [x] **F28, F33, F34:** the smaller ones in the app.
-- [ ] **F37** (E21, E22): docs that fell behind the code.
+- [x] **F37** (E21, E22): docs that fell behind the code.
 - [x] **E11:** no per-tag write password (owner, 2026-12-21). Copies share one, so the app says to do it at home.
 
 ## Possibly later (second expert board, [2026-12-06](reports/2026-12-06-expert-board-review.md))

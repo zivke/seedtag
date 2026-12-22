@@ -84,6 +84,7 @@ variants, in this order, and say which one worked:
 
 1. *Spaces*: whitespace (the set above) trimmed at both ends and collapsed to single U+0020 spaces;
 2. *SpacesAndCase*: that, lower-cased code point by code point (simple lower case); U+0130 `İ` is left as it is.
+   If the first variant changed nothing, so only the case differs, this one is called *Case*.
 
 A variant equal to an earlier one isn't tried. `password-variants.tsv` holds the exact results. Only the typed
 password changes, never the format: the key is always derived as in section 2.
@@ -227,7 +228,7 @@ AES-256-GCM(key, nonce, entropy, AAD 01)
   ciphertext        57f3bc14a93a87376735923b464a9fc528b0ac95a87f3752
   GCM tag           93bbf2b3480d4c7ce39cd3b9780b6aa9
 
-blob                01 | salt | nonce | ciphertext | GCM tag   (77 bytes)
+blob                01 | salt | nonce | ciphertext | GCM tag   (69 bytes)
 text                AQtqwedgjEA6ic0cIxXqJMeXep//1hQJyO9u/MVX87wUqTqHN2c1kjtGSp/FKLCslah/N1KTu/KzSA1MfOOc07l4C2qp
 NDEF message        d1 01 5f 54 02 656e 4151747177…   (D1, type length 1, payload 95 = 3 + 92, "T", 02 "en", text)
 seed ID             ac8f7e7d   (SHA-256("seedtag-fp" ‖ entropy), first 4 bytes)
