@@ -20,7 +20,7 @@ other apps with accessibility access) show at every level: a level never hides t
 |---|---|---|
 | **1. Basic** (the app's default) | A lost or found tag, a tag someone rewrote, a forgotten password, a dead phone | Your phone and the SeedTag app are trustworthy |
 | **2. Careful** | Also: snooping apps on your phone, people around you | The app is genuine |
-| **3. Paranoid** | Also: a fake or tampered SeedTag build, data hidden on the tag, a stranger locking the tag | Your computer can be kept offline |
+| **3. Paranoid** | Also: a fake or tampered SeedTag build, data hidden on the tag, a radio receiver nearby picking up the password that protects the tag | Your computer can be kept offline |
 | **4. Maximum** | Also: losing a whole place (fire, flood), the app or Android disappearing, mistakes noticed only years later | You'll rehearse the recovery |
 
 ## At a glance
@@ -108,9 +108,10 @@ Everything in **Careful**, plus, and with two changes:
 - [ ] `python3 -I -S seedtag.py verify` on an offline computer, with the tag's text: *OK (derived)* (salt and nonce
       *worked out from the seed and password*), the same seed ID, and the text exactly as SeedTag writes it.
 - [ ] A full memory dump of the tag (NFC Tools: **OTHER › Read memory**, then **Export .nfc**; README, *Recovering
-      on a computer*), and `seedtag.py check` on it says nothing else is on the tag.
+      on a computer*), taken with airplane mode on, and `seedtag.py check` on it says nothing else is on the tag. Delete
+      the export from the phone before it goes online.
 - [ ] **Instead of the protection against changes:** **Make tag read-only** in **Check a tag**, after all of the above.
-      It's permanent, and it freezes the tag's settings, so nobody can put a password on it later.
+      It's permanent, freezes the tag's settings, and needs no password that a radio receiver nearby could pick up.
 - [ ] `seedtag.py` kept on two media (a printout, a USB stick), its SHA-256 on the heir sheet.
 - [ ] Every tag checked again every year (**Check a tag**).
 

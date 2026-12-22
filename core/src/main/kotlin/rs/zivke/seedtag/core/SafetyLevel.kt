@@ -21,8 +21,8 @@ enum class SafetyLevel(val title: String, val summary: String) {
     ),
     Paranoid(
         "Paranoid",
-        "Its advice also guards against a fake or tampered SeedTag build, data hidden on the tag and a stranger locking it. " +
-            "Assumes your computer can be kept offline.",
+        "Its advice also guards against a fake or tampered SeedTag build, data hidden on the tag and " +
+            "a radio receiver nearby picking up the password that protects the tag. Assumes your computer can be kept offline.",
     ),
     Maximum(
         "Maximum",

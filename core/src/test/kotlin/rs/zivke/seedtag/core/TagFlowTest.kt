@@ -41,6 +41,29 @@ class TagFlowTest {
         return p to flow.claimed(p).flow.working(p, reading).flow
     }
 
+    /** Another app on the screen (board F23): refused in the prompt, and the scan stays as it was. */
+    @Test
+    fun aSharedScreenIsRefusedInThePrompt() {
+        val armed = TagFlow().scanToCheck().tap(TagResult.Checked(usable)).flow.write(sealed, guard)
+        assertTrue(armed.flow.waitsToWrite)
+        val refused = armed.flow.notShared("Not now.")
+        assertEquals("Not now.", refused.flow.prompt!!.error)
+        assertEquals(armed.flow.prompt!!.title, refused.flow.prompt!!.title)
+        assertSame(armed.flow.pending, refused.flow.pending)
+        assertEquals(listOf(Haptic.Failure), refused.buzzes)
+        // The same scan then writes, and nothing of the refusal is left.
+        val written = refused.tap(TagResult.Written(text, Rest.Cleared))
+        assertNull(written.flow.prompt!!.error)
+        assertTrue(TagEffect.BackupWritten in written.effects)
+        // A scan that only reads isn't refused, and with no scan waiting (canceled meanwhile) nothing happens.
+        for (f in listOf(TagFlow().scanToCheck().flow, TagFlow())) {
+            assertFalse(f.waitsToWrite)
+            val same = f.notShared("Not now.")
+            assertEquals(f, same.flow)
+            assertTrue(same.effects.isEmpty())
+        }
+    }
+
     @Test
     fun checkFindsAUsableTag() {
         val armed = TagFlow().scanToCheck()

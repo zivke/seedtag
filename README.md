@@ -327,7 +327,7 @@ list says.
 |---|---|---|
 | **1. Basic** (the app's default) | A lost or found tag, a tag someone rewrote, a forgotten password, a dead phone | Your phone and the SeedTag app are trustworthy |
 | **2. Careful** | Also: snooping apps on your phone, people around you | The app is genuine |
-| **3. Paranoid** | Also: a fake or tampered SeedTag build, data hidden on the tag, a stranger locking the tag | Your computer can be kept offline |
+| **3. Paranoid** | Also: a fake or tampered SeedTag build, data hidden on the tag, a radio receiver nearby picking up the password that protects the tag | Your computer can be kept offline |
 | **4. Maximum** | Also: losing a whole place (fire, flood), the app or Android disappearing, mistakes noticed only years later | You'll rehearse the recovery |
 
 Two things change on the way up: from **Paranoid** on, you make your own passphrase with coins or dice instead of
@@ -904,6 +904,9 @@ backup. Take the dump with NFC Tools, best as a Flipper Zero `.nfc` file:
 2. Tap **Read memory**, then hold the tag to the phone's NFC spot.
 3. Open the three-dots menu at the top right and choose **Export .nfc**.
 4. Choose the file name and location, and tap **SAVE**.
+
+Keep airplane mode on while you do this, and delete the file from the phone once it's on the computer: it holds the
+encrypted backup, and anything else the tag's memory had.
 
 `check` also reads the memory as NFC Tools saves it in text form, a `.txt` file whose lines look like
 `[ 04:8D:B4:B5 ] Addr. 00 : DATA`. That holds only the pages, not the chip's version, so `check` then can't tell a

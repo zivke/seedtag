@@ -1,7 +1,7 @@
 # Board setup
 
-This file sets up the `expert-board` skill for this repository. `HOW-TO-RUN-AN-EXPERT-BOARD.md` is the same
-procedure written out for SeedTag; where the two differ, this file is the setup to use.
+This file sets up the `expert-board` skill for this repository. `HOW-TO-RUN-AN-EXPERT-BOARD.md`
+says where to find the procedure without the skill.
 
 - **Project:** SeedTag, an Android app (plus `tools/seedtag.py`) that stores a password-encrypted BIP39 seed phrase
   on an NFC tag. Its owners, and their heirs years later, rely on it to get their seed back.

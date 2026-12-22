@@ -322,6 +322,9 @@ All notable user-visible changes to SeedTag. The format follows
   `~/.ssh`. It shows the pager and runs from any folder of the clone.
 
 ### Fixed
+- The memory-dump step says to take it in airplane mode and to delete the export afterwards, and *Paranoid* gives the
+  reason that still holds for making the tag read-only: a radio receiver nearby could pick up the password that
+  protects it.
 - Typing words (boards F19 to F21): SeedTag says when the letters are already a word that a longer one starts with, an
   ignored letter no longer buzzes, **⌫** never removes another word while one is typed again, and where you are is said
   right above the keypad, always in view.

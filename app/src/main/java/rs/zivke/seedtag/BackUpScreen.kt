@@ -899,15 +899,15 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
     if (has(SafetyStep.DumpCheck)) {
         add(
             "Read the tag's whole memory with NFC Tools on any other phone, not the spare one (**OTHER › Read memory**, then " +
-                "**Export .nfc**), and check it with " +
-                "SeedTag's computer tool – nothing else may be on the tag.",
+                "**Export .nfc**), in airplane mode, and check it with " +
+                "SeedTag's computer tool – nothing else may be on the tag. Delete the export from the phone before it goes online.",
         )
     }
     if (has(SafetyStep.NoteCodes)) {
         add("Write the tag check code on the tag's label, and the tag check code and the seed ID on the heir sheet (HEIR-SHEET.md).")
     }
     if (has(SafetyStep.MakeReadOnly)) {
-        add("Only after all that, tap **Make tag read-only** in **Check a tag**. It's permanent, and nobody can put a password on the tag later.")
+        add("Only after all that, tap **Make tag read-only** in **Check a tag**. It's permanent, and needs no password that a radio receiver nearby could pick up.")
     }
     when {
         has(SafetyStep.ThreeTags) -> add("Make two more tags with **$COPY_BUTTON**, and keep the three in three different places.")
