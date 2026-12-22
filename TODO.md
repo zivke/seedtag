@@ -601,3 +601,6 @@ Kept for the future on the owner's word (2026-12-07); none of them is planned ye
     photographed), a QR code, or a file the user saves with Android's own *Save as* screen (no permission, but it
     breaks "store nothing on disk", so ask first). Not the clipboard: other apps can read it;
   - `check-apk.sh` still passes: no new permission, no crash reporting library.
+- [ ] **SeedTag on iPhones** (owner's question, 2026-12-22): possible, with most of the code shared, but *No internet*
+  and checking the app would be lost, and Apple may accept such an app only from an organization. Settle the
+  organization question first, then a small NFC test app: [the analysis](reports/2026-12-22-iphone-port-feasibility.md).
