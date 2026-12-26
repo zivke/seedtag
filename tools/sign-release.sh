@@ -49,7 +49,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --expect) EXPECT="$(printf '%s' "${2:?--expect needs the SHA-256 from the CI run, or of an independent build}" | tr 'A-F' 'a-f')"; shift 2 ;;
         --no-expect) NO_EXPECT=1; shift ;;
-        --run-commit) RUN_COMMIT="${2:?--run-commit needs the address of the CI run's commit}"; shift 2 ;;
+        --run-commit) RUN_COMMIT="${2:?--run-commit needs the address of the commit the CI run built}"; shift 2 ;;
         --no-verify-tag) VERIFY_TAG=0; shift ;;
         --no-remote-check) REMOTE_CHECK=0; shift ;;
         --remote) REMOTE="${2:?--remote needs a name}"; shift 2 ;;
