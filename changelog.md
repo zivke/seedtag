@@ -163,6 +163,8 @@ All notable user-visible changes to SeedTag. The format follows
   every five years or so.
 - A tests-only GitHub Actions workflow (`test.yml`) on every branch push: `make test`, `make test-cross`, and
   `seedtag.py` with the `cryptography` package on the runner's Python and the newest one it has, with `-W error`.
+- `make format` and `make lint` (ktlint, ruff, shfmt, ShellCheck), pinned by SHA-256; `make check` and `test.yml` run the
+  linters. The release workflow builds in an image without them.
 
 ### Changed
 - The app's texts, the README, the safety levels and the heir sheet name the thing they talk about instead of saying

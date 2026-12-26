@@ -47,6 +47,8 @@ make build                        # seedtag-unsigned.apk: release (R8), not sign
 make build-test                   # the release build signed with the debug key, for testing
 make connect DEVICE_IP=<phone ip> # adb over Wi-Fi
 make run-debug                    # install the debug APK and open it
+make format                       # format the Kotlin, shell and Python code
+make check                        # linters, tests and the other checks
 make help                         # all targets
 ```
 
@@ -221,29 +223,32 @@ Everything the build downloads is checked against a pinned checksum, so a tamper
   downloads to show library code, aren't checked: those jars are never compiled into the app.
 - **Dev container:** the base image is pinned by digest, and the Android command-line tools zip is checked against
   the SHA-256 Google publishes; `sdkmanager` checks the SDK packages itself, and the two SDK files the compiler
-  reads (`android.jar`, `core-lambda-stubs.jar`) are checked against SHA-256s in the Dockerfile.
+  reads (`android.jar`, `core-lambda-stubs.jar`) are checked against SHA-256s in the Dockerfile. So are the formatters
+  and linters (ktlint in the Dockerfile, the others in `.devcontainer/lint-tools.txt`), which only the dev container
+  and the test workflow have: the release build runs in an image without them.
 
 - **Independent build:** the release build is reproducible: two clones of the same commit build byte-identical
   unsigned APKs, wherever checked out, as long as both are built in the dev container's image (Linux, with Docker):
   the image's JDK, Android SDK and pinned aapt2 are part of what makes the bytes. `.gitattributes` keeps line endings
   LF on every checkout, and the libraries' `.so` files are packaged unstripped, so an NDK on the building machine
   changes nothing. The GitHub Actions workflow (`.github/workflows/build.yml`) runs `make test build` for every pushed
-  `v*` tag, or when started by hand (the Actions tab's "Run workflow", or `gh workflow run build.yml --ref
-  <branch-or-tag>`), in an image built from the same `.devcontainer/Dockerfile`, and shows the APK's SHA-256 in the
-  run's summary (the APK is attached too). Pass that hash to `sign-release.sh --expect`. A second workflow,
-  `.github/workflows/test.yml`, runs only the tests (`make test`, `make test-cross`, and `seedtag.py` with the
-  `cryptography` package, on the runner's Python and on the newest Python there) for every branch push that changes
-  more than Markdown files or `reports/` (`SAFETY-LEVELS.md` counts, since a test reads it), and once a week on
-  `main`, so a pinned download that stops matching shows up before a release needs the download; `test.yml` builds
-  nothing and uploads nothing. Both workflows' actions are pinned by commit SHA, which `make check-workflows` (part of
-  `make check`) enforces. `make check-workflows` can't tell offline whether a SHA is the release named in its comment,
-  so check that when updating an action: `git ls-remote https://github.com/actions/checkout refs/tags/v7.0.1` must
-  print the pinned SHA (for an annotated tag, the `^{}` line). Both current pins were checked this way on 2026-11-11.
-  You can also run `make build` in a fresh `git clone` on another machine. Build from a real clone, not a `git
-  worktree` or a source archive: the APK records the commit (`META-INF/version-control-info.textproto`), and without a
-  `.git` directory that file differs. The image's Ubuntu packages (the JDK among them) aren't pinned, so a JDK update
-  between two image builds could in principle change the output; if the hashes differ, unzip both APKs and `diff -r`
-  them to see why before signing anything.
+  `v*` tag, or when started by hand (the Actions tab's "Run workflow", or
+  `gh workflow run build.yml --ref <branch-or-tag>`), in an image built from the same `.devcontainer/Dockerfile`
+  (without the formatters and linters), and shows the APK's SHA-256 in the run's summary (the APK is attached too).
+  Pass that hash to `sign-release.sh --expect`. A second workflow, `.github/workflows/test.yml`, runs only the linters
+  and tests (`make lint`, `make test`, `make test-cross`, and `seedtag.py` with the `cryptography` package, on the
+  runner's Python and on the newest Python there) for every branch push that changes more than Markdown files or
+  `reports/` (`SAFETY-LEVELS.md` counts, since a test reads it), and once a week on `main`, so a pinned download that
+  stops matching shows up before a release needs the download; `test.yml` builds nothing and uploads nothing. Both
+  workflows' actions are pinned by commit SHA, which `make check-workflows` (part of `make check`) enforces.
+  `make check-workflows` can't tell offline whether a SHA is the release named in its comment, so check that when
+  updating an action: `git ls-remote https://github.com/actions/checkout refs/tags/v7.0.1` must print the pinned SHA
+  (for an annotated tag, the `^{}` line). Both current pins were checked this way on 2026-11-11. You can also run
+  `make build` in a fresh `git clone` on another machine. Build from a real clone, not a `git worktree` or a source
+  archive: the APK records the commit (`META-INF/version-control-info.textproto`), and without a `.git` directory that
+  file differs. The image's Ubuntu packages (the JDK among them) aren't pinned, so a JDK update between two image
+  builds could in principle change the output; if the hashes differ, unzip both APKs and `diff -r` them to see why
+  before signing anything.
 
 Not pinned: Claude Code's installer (`curl | bash` from claude.ai in `post-create.sh`) and Ubuntu's packages
 (signed by Ubuntu's apt keys). Neither is part of the app, and the release key isn't in the container.

@@ -80,10 +80,10 @@ container. Everything goes through the `Makefile` (`make help` lists targets).
   The release build is reproducible; keep it that way (no timestamps, paths or
   other machine-specific data in the APK). `make install` / `make run` install that
   signed `seedtag.apk`; they never build or sign.
-- `make connect DEVICE_IP=… [ADB_PORT=…]`, `make run-test` / `make run-debug`,
-  `make logcat`, `make stop`, `make uninstall`, `make clean`, `make check` (+ lint, +
-  `make check-workflows`: the workflows parse, declare `permissions` and pin
-  every action by commit SHA; there's no way to run them in the container).
+- `make connect DEVICE_IP=… [ADB_PORT=…]`, `make run-test` / `make run-debug`, `make logcat`,
+  `make stop`, `make uninstall`, `make clean`, `make format`, `make check` (`make test`, +
+  `make lint`, + Android's lint, + `make check-workflows`: the workflows parse, declare
+  `permissions` and pin every action by commit SHA; there's no way to run them in the container).
 
 There is no emulator and no instrumented tests: NFC needs a real phone and a
 real tag. Anything beyond `make test` and a successful build has to be checked
@@ -286,6 +286,12 @@ is a **new version byte**, with `open` still accepting v1, matching changes in
   dependency, run `make deps-metadata` (records, from an empty Gradle home, and cross-checks the checksums;
   Gradle drops the XML's comment, so put it back) and commit the XML.
   Never hand-edit checksums or turn verification off to get a build through.
+- Style is settled by tools: ktlint for Kotlin, shfmt and ShellCheck for shell, ruff for Python (Python 3.8, the
+  oldest `seedtag.py` supports). Run `make format` before a commit; `make lint` is part of `make check`. ktlint is pinned
+  in `.devcontainer/Dockerfile`, the others in `.devcontainer/lint-tools.txt`. They're in the image's `dev` stage only:
+  the release workflow builds with the `build` stage, so none of them runs next to a release APK. Keep it that way.
+- A long text is split between words, never inside a `**mark**`, and `// technical` stays on the literal's own line
+  (`check-marks.py`, `check-plain.py`).
 - Four-space indent for Kotlin, XML, shell and Python (`.editorconfig`).
 - The app's text comes in three layers: what to do or what happened (plain, always shown), why (plain, behind
   *Learn more*), and technical (only with **Show technical details** on: `TechNote`, `Fact(technical = true)`,

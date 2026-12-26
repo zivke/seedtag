@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 zivke
 #
-# Tests and builds the unsigned release APK in the dev container's own image (same pinned base image,
-# Android SDK and JDK), on a machine that has nothing to do with the dev container. Its SHA-256 is the
+# Tests and builds the unsigned release APK in the dev container's own image without its formatters and linters (same
+# pinned base image, Android SDK and JDK), on a machine that has nothing to do with the dev container. Its SHA-256 is the
 # independent build that tools/sign-release.sh --expect compares against before signing.
 # No secrets are used: nothing here can sign anything.
 # It runs only for release tags (vX.Y.Z) and when started by hand (Actions tab, or
@@ -26,9 +26,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build the dev container image
+      - name: Build the dev container image, without the formatters and linters
         id: image
-        run: docker build -t seedtag-dev .devcontainer
+        run: docker build --target build -t seedtag-dev .devcontainer
 
       - name: Test and build the unsigned release APK
         run: |

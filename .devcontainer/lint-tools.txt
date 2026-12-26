@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 zivke
+#
+# Formatters and linters for `make format` and `make lint` (ktlint is in the Dockerfile), pinned by hash. To update one,
+# change its version and take the SHA-256 of the manylinux x86_64 file from its page on pypi.org.
+ruff==0.17.8 --hash=sha256:c7bd5ecaa7d7546b337e0219be60a935b1bb9ef390fa337c7879b691bc022824
+shfmt-py==4.3.0 --hash=sha256:030c3cb46b7ed3a03245b926d39b1bd481ae47e88596619c60708c0cf4fdcda8
+shellcheck-py==0.12.0.1 --hash=sha256:31ffd1104e3855bcb4801325d499bc132128830dd45d32cb867885123b9aa0ef

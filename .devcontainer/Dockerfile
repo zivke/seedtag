@@ -5,7 +5,11 @@
 # Pinned by digest, so a changed tag can't slip in a different image. To update:
 #   curl -fsSI -H "Accept: application/vnd.oci.image.index.v1+json" \
 #     https://mcr.microsoft.com/v2/devcontainers/base/manifests/ubuntu-24.04 | grep -i docker-content-digest
-FROM mcr.microsoft.com/devcontainers/base:ubuntu-24.04@sha256:d94c97dd9cacf183d0a6fd12a8e87b526e9e928307674ae9c94139139c0c6eae
+#
+# Two stages: `build` is all that tests and builds the app, and the only one the release workflow uses (build.yml,
+# --target build). `dev`, the last and so the default one, adds the formatters and linters for the dev container and
+# test.yml.
+FROM mcr.microsoft.com/devcontainers/base:ubuntu-24.04@sha256:d94c97dd9cacf183d0a6fd12a8e87b526e9e928307674ae9c94139139c0c6eae AS build
 
 ARG DEBIAN_FRONTEND=noninteractive
 
@@ -73,4 +77,23 @@ RUN mkdir -p ${ANDROID_HOME}/cmdline-tools \
        | sha256sum -c - \
     && chown -R vscode:vscode ${ANDROID_HOME}
 
+USER vscode
+
+# Formatters and linters for `make format` and `make lint`: Python and shell from PyPI, Kotlin from ktlint's release page
+# (a program for the command line, so Gradle and its verified dependencies aren't involved). Not in the release build's
+# image, so none of them runs next to a release APK. To update ktlint, change both lines:
+# https://github.com/pinterest/ktlint/releases
+FROM build AS dev
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends python3-pip \
+    && rm -rf /var/lib/apt/lists/*
+COPY lint-tools.txt /tmp/lint-tools.txt
+RUN pip3 install --break-system-packages --require-hashes --only-binary :all: -r /tmp/lint-tools.txt \
+    && rm /tmp/lint-tools.txt
+ARG KTLINT_VERSION=2.0.0
+ARG KTLINT_SHA256=863fb449dff3d682a28eef9d00efec86e7da80228a413a11d235eda7472478e5
+RUN curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o /usr/local/bin/ktlint \
+         https://github.com/pinterest/ktlint/releases/download/${KTLINT_VERSION}/ktlint \
+    && echo "${KTLINT_SHA256}  /usr/local/bin/ktlint" | sha256sum -c - \
+    && chmod 755 /usr/local/bin/ktlint
 USER vscode

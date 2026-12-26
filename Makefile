@@ -30,8 +30,13 @@ GRADLE_RUN := ./gradlew --console=plain
 GRADLE    := $(GRADLE_RUN) --dependency-verification=strict
 OUT       := app/build/outputs/apk
 
+# Files to format and lint, with new ones that aren't committed yet and without deleted ones (wildcard drops those).
+FILES      = $(wildcard $(shell git ls-files --cached --others --exclude-standard $(1)))
+KOTLIN_SRC = $(call FILES,'*.kt' '*.kts')
+SHELL_SRC  = $(call FILES,'*.sh')
+
 .DEFAULT_GOAL := build
-.PHONY: build build-test debug test test-core test-py test-cross check check-shell check-workflows deps-metadata check-deps wrapper-check \
+.PHONY: build build-test debug test test-core test-py test-cross format lint check check-shell check-workflows deps-metadata check-deps wrapper-check \
         connect install install-test install-debug run run-test run-debug stop uninstall logcat clean help
 
 # Every Gradle run first checks the wrapper jar against its pinned SHA-256 (the official wrapper
@@ -89,8 +94,25 @@ test-cross: wrapper-check
 	SEEDTAG_CROSS_DIR=$(CURDIR)/build/cross $(GRADLE) :core:test --tests '*CrossTest*'
 	python3 -W error tools/cross_test.py open build/cross/kt.tsv
 
-## check: tests, the workflow and shell checks, plus lint on the app
-check: test check-workflows check-shell
+## format: format all Kotlin, shell and Python code
+format:
+	@git rev-parse --is-inside-work-tree >/dev/null
+	ruff check --fix --select I tools
+	ruff format tools
+	shfmt -w $(SHELL_SRC)
+	ktlint --format $(KOTLIN_SRC)
+
+## lint: check the formatting and look for mistakes, without changing anything (Android's own lint is in check)
+lint:
+	@git rev-parse --is-inside-work-tree >/dev/null
+	ruff format --check tools
+	ruff check tools
+	shfmt -d $(SHELL_SRC)
+	shellcheck $(SHELL_SRC)
+	ktlint --relative $(KOTLIN_SRC)
+
+## check: lint and the tests, the workflow and shell checks, plus Android's lint on the app
+check: lint test check-workflows check-shell
 	python3 tools/check-licenses.py
 	python3 -W error tools/check-marks.py
 	python3 -W error tools/check-plain.py

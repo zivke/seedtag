@@ -175,12 +175,12 @@ them, so check them yourself:
   `git show <rev>:gradle/verification-metadata.xml | sed -n '/<configuration>/,/<\/configuration>/p'` for the last
   release tag and for the release commit. Today it holds `verify-metadata` true, `verify-signatures` false, and
   trusts only `-javadoc` and `-sources` jars, which are never built into the APK.
-- **`.devcontainer/Dockerfile`**: a changed base image digest (`FROM …@sha256:`), or a changed
-  `CMDLINE_TOOLS_SHA256`, `ANDROID_JAR_SHA256`, `LAMBDA_STUBS_SHA256`, `AAPT2_SHA256`, `APKSIGNER_SHA256` or
-  `APKSIGNER_JAR_SHA256`. The commit that changed one should say
-  where the new value came from; check that it does. A new tools checksum should come with a new
-  `CMDLINE_TOOLS_BUILD`, `ANDROID_PLATFORM` or `ANDROID_BUILD_TOOLS`: a checksum that changed on its own is a red
-  flag.
+- **`.devcontainer/Dockerfile` and `.devcontainer/lint-tools.txt`**: a changed base image digest
+  (`FROM …@sha256:`), or a changed `CMDLINE_TOOLS_SHA256`, `ANDROID_JAR_SHA256`, `LAMBDA_STUBS_SHA256`,
+  `AAPT2_SHA256`, `APKSIGNER_SHA256`, `APKSIGNER_JAR_SHA256`, `KTLINT_SHA256` or a hash in `lint-tools.txt`. The
+  commit that changed one should say where the new value came from; check that it does. A new tools checksum should
+  come with a new `CMDLINE_TOOLS_BUILD`, `ANDROID_PLATFORM`, `ANDROID_BUILD_TOOLS`, `KTLINT_VERSION` or tool
+  version: a checksum that changed on its own is a red flag.
 
 ## 4. The tag's CI run
 
