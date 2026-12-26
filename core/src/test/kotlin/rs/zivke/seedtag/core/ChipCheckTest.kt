@@ -3,13 +3,13 @@
 
 package rs.zivke.seedtag.core
 
-import java.io.IOException
-import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import rs.zivke.seedtag.core.ChipCheck.Found
+import java.io.IOException
+import kotlin.random.Random
 
 /** [ChipCheck] on simulated chips that lose commands, or have them damaged, at every point and at random (board F6, F17). */
 class ChipCheckTest {
@@ -22,8 +22,12 @@ class ChipCheckTest {
     private enum class Version { Ntag, Refuses, Silent, SilentAndEnds, Another }
 
     private class Chip(
-        maker: Int = 0x04, val version: Version = Version.Ntag, val ccSize: Int = 0x12, val layout: Boolean = true,
-        val readableTo: Int = 0x2C, val fate: (Int) -> Fate = { Fate.Fine },
+        maker: Int = 0x04,
+        val version: Version = Version.Ntag,
+        val ccSize: Int = 0x12,
+        val layout: Boolean = true,
+        val readableTo: Int = 0x2C,
+        val fate: (Int) -> Fate = { Fate.Fine },
     ) : ChipReader {
         val uid = "%02X112233445566".format(maker)
         private val memory = ByteArray(45 * 4)
@@ -42,25 +46,54 @@ class ChipCheckTest {
             if (ended) throw Gone()
             when (fate(commands++)) {
                 Fate.Fine -> Unit
-                Fate.Lost -> { ended = true; throw Gone() }
-                Fate.Damaged -> { ended = true; throw ChipRefused("damaged") }
+
+                Fate.Lost -> {
+                    ended = true
+                    throw Gone()
+                }
+
+                Fate.Damaged -> {
+                    ended = true
+                    throw ChipRefused("damaged")
+                }
             }
         }
 
         override fun read(page: Int): ByteArray {
             command()
-            if (page > readableTo) { ended = true; throw ChipRefused("page $page") }
+            if (page > readableTo) {
+                ended = true
+                throw ChipRefused("page $page")
+            }
             return ByteArray(16) { memory[(page * 4 + it) % memory.size] }
         }
 
         override fun version(): ByteArray? {
-            try { command() } catch (e: ChipRefused) { return null }
+            try {
+                command()
+            } catch (e: ChipRefused) {
+                return null
+            }
             return when (version) {
                 Version.Ntag -> byteArrayOf(0, memory[0], 4, 2, 1, 0, 0x0F, 3)
+
                 Version.Another -> byteArrayOf(0, 4, 3, 1, 1, 0, 0x0B, 3)
-                Version.Refuses -> { ended = true; null }
-                Version.Silent -> { ended = true; throw Gone() }
-                Version.SilentAndEnds -> { ended = true; endedForGood = true; throw Gone() }
+
+                Version.Refuses -> {
+                    ended = true
+                    null
+                }
+
+                Version.Silent -> {
+                    ended = true
+                    throw Gone()
+                }
+
+                Version.SilentAndEnds -> {
+                    ended = true
+                    endedForGood = true
+                    throw Gone()
+                }
             }
         }
 
@@ -69,10 +102,16 @@ class ChipCheckTest {
             ended = false
         }
 
-        fun nextTap() { ended = false; endedForGood = false }
+        fun nextTap() {
+            ended = false
+            endedForGood = false
+        }
     }
 
-    private fun ChipCheck.of(chip: Chip): Found { chip.nextTap(); return check(chip.uid, chip) }
+    private fun ChipCheck.of(chip: Chip): Found {
+        chip.nextTap()
+        return check(chip.uid, chip)
+    }
     private val Found.genuine get() = (this as Found.Ntag).state.identity.genuine
 
     @Test
@@ -94,14 +133,22 @@ class ChipCheckTest {
 
     @Test
     fun oneLostOrDamagedCommandChangesNothing() {
-        for (fate in listOf(Fate.Lost, Fate.Damaged)) for (at in 0..4) {
-            assertTrue("$fate at $at", ChipCheck().of(Chip(fate = { if (it == at) fate else Fate.Fine })).genuine)
+        for (fate in listOf(Fate.Lost, Fate.Damaged)) {
+            for (at in 0..4) {
+                assertTrue("$fate at $at", ChipCheck().of(Chip(fate = { if (it == at) fate else Fate.Fine })).genuine)
+            }
         }
     }
 
     @Test
     fun aTagThatLeavesIsUnsureNotImpossible() {
-        for (from in 0..4) assertEquals("$from", Found.Unsure, ChipCheck().of(Chip(fate = { if (it >= from) Fate.Lost else Fate.Fine })))
+        for (from in 0..4) {
+            assertEquals(
+                "$from",
+                Found.Unsure,
+                ChipCheck().of(Chip(fate = { if (it >= from) Fate.Lost else Fate.Fine })),
+            )
+        }
     }
 
     @Test
@@ -139,7 +186,21 @@ class ChipCheckTest {
     fun aTagAtTheEdgeOfTheField() {
         val random = Random(1)
         val found = List(20_000) {
-            ChipCheck().of(Chip(fate = { random.nextInt(100).let { r -> if (r < 10) Fate.Lost else if (r < 13) Fate.Damaged else Fate.Fine } }))
+            ChipCheck().of(
+                Chip(
+                    fate = {
+                        random.nextInt(100).let { r ->
+                            if (r < 10) {
+                                Fate.Lost
+                            } else if (r < 13) {
+                                Fate.Damaged
+                            } else {
+                                Fate.Fine
+                            }
+                        }
+                    },
+                ),
+            )
         }
         val wrong = found.count { it is Found.Other || it is Found.Unreadable || (it is Found.Ntag && !it.genuine) }
         val unsure = found.count { it == Found.Unsure }

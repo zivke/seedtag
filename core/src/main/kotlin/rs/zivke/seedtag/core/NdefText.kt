@@ -14,8 +14,13 @@ object NdefText {
     const val OPENS_SOMETHING = "a record that opens a website, an app or a store on any phone that touches it"
 
     /** As "This tag has [list]": "a, b and c". */
-    fun listed(differences: List<String>): String =
-        if (differences.size == 1) differences[0] else differences.dropLast(1).joinToString(", ") + " and " + differences.last()
+    fun listed(differences: List<String>): String = if (differences.size ==
+        1
+    ) {
+        differences[0]
+    } else {
+        differences.dropLast(1).joinToString(", ") + " and " + differences.last()
+    }
 
     fun decodePayload(payload: ByteArray): String {
         if (payload.isEmpty()) throw SeedTagException.Malformed("empty text record")

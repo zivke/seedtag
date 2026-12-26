@@ -56,19 +56,25 @@ class MainActivity : ComponentActivity() {
     private val vm: SeedTagViewModel by viewModels()
     private var adapter: NfcAdapter? = null
     private val nfcState = mutableStateOf(NfcState.Ready)
+
     /** Airplane mode is on: a hint that the phone is offline, not proof (Wi-Fi and Bluetooth can be on). */
     private val radios = mutableStateOf(Radios())
 
     /** The task banner about [radios] was hidden for these settings; another change shows it again. */
     private val offlineHidden = mutableStateOf<Radios?>(null)
+
     /** USB or wireless debugging is on: whatever the phone was paired with can install or replace apps. */
     private val debugging = mutableStateOf(false)
+
     /** The last touch came through another app's overlay and was dropped. */
     private val overlayDetected = mutableStateOf(false)
+
     /** The current gesture is being dropped because an overlay covered it. */
     private var droppingGesture = false
+
     /** Names of the enabled accessibility services that aren't part of the system. */
     private val accessibilityApps = mutableStateOf<List<AccessApp>>(emptyList())
+
     /** The list the user tapped Hide on; the banner comes back if it changes. */
     private val accessibilityHidden = mutableStateOf<List<AccessApp>>(emptyList())
 
@@ -77,6 +83,7 @@ class MainActivity : ComponentActivity() {
      * (board B23): they may speak what's on screen, words included, through a text-to-speech app.
      */
     private val accessibilityOn = mutableStateOf(false)
+
     /** Hide was tapped on the *Accessibility is on* notice; it comes back after accessibility has been off, or in the next run. */
     private val accessibilityOnHidden = mutableStateOf(false)
 
@@ -119,7 +126,8 @@ class MainActivity : ComponentActivity() {
                     accessibilityApps = if (apps == accessibilityHidden.value) emptyList() else apps,
                     accessibilityOn = accessibilityOn.value,
                     // Hiding the apps banner hides this notice too: it would only take the banner's place.
-                    accessibilityNoticeHidden = accessibilityOnHidden.value || (apps.isNotEmpty() && apps == accessibilityHidden.value),
+                    accessibilityNoticeHidden =
+                    accessibilityOnHidden.value || (apps.isNotEmpty() && apps == accessibilityHidden.value),
                     hideAccessibilityNotice = { accessibilityOnHidden.value = true },
                     paused = paused.value,
                     splitScreen = splitScreen.value,
@@ -214,7 +222,11 @@ class MainActivity : ComponentActivity() {
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
         val action = ev.actionMasked
         // Any pointer: a mouse or a stylus moved over the screen is someone there too.
-        if ((action == MotionEvent.ACTION_HOVER_ENTER || action == MotionEvent.ACTION_HOVER_EXIT) && !ev.isObscured()) vm.touched()
+        if ((action == MotionEvent.ACTION_HOVER_ENTER || action == MotionEvent.ACTION_HOVER_EXIT) &&
+            !ev.isObscured()
+        ) {
+            vm.touched()
+        }
         return super.dispatchGenericMotionEvent(ev)
     }
 
@@ -246,7 +258,8 @@ class MainActivity : ComponentActivity() {
         if (!accessibilityOn.value) accessibilityOnHidden.value = false
     }
 
-    private val touchExplorationChanged = AccessibilityManager.TouchExplorationStateChangeListener { refreshAccessibility() }
+    private val touchExplorationChanged =
+        AccessibilityManager.TouchExplorationStateChangeListener { refreshAccessibility() }
 
     private val accessibilityChanged = AccessibilityManager.AccessibilityStateChangeListener {
         refreshAccessibility()
@@ -298,7 +311,9 @@ class MainActivity : ComponentActivity() {
         if (!on) return
         for (name in WATCHED_SETTINGS) {
             // A phone that refuses this still has the check on every resume and focus.
-            runCatching { contentResolver.registerContentObserver(Settings.Global.getUriFor(name), false, settingsChanged) }
+            runCatching {
+                contentResolver.registerContentObserver(Settings.Global.getUriFor(name), false, settingsChanged)
+            }
         }
     }
 
@@ -335,7 +350,8 @@ class MainActivity : ComponentActivity() {
         if (!nfcWasReady && nfcState.value == NfcState.Ready && !paused.value) enableReader()
     }
 
-    private fun global(name: String): Int = runCatching { Settings.Global.getInt(contentResolver, name, 0) }.getOrDefault(0)
+    private fun global(name: String): Int =
+        runCatching { Settings.Global.getInt(contentResolver, name, 0) }.getOrDefault(0)
 
     /** Full screen: no status or navigation bar. A swipe from the edge shows them briefly. */
     private fun hideSystemBars() {
@@ -412,7 +428,11 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val ADB_WIFI = "adb_wifi_enabled"
         val WATCHED_SETTINGS = listOf(
-            Settings.Global.AIRPLANE_MODE_ON, Settings.Global.WIFI_ON, Settings.Global.BLUETOOTH_ON, Settings.Global.ADB_ENABLED, ADB_WIFI,
+            Settings.Global.AIRPLANE_MODE_ON,
+            Settings.Global.WIFI_ON,
+            Settings.Global.BLUETOOTH_ON,
+            Settings.Global.ADB_ENABLED,
+            ADB_WIFI,
         )
     }
 }

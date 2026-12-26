@@ -25,8 +25,10 @@ interface ChipLink {
 
     enum class Reply {
         Accepted,
+
         /** The chip said no. */
         Refused,
+
         /** The phone passed on something that is neither. */
         Unclear,
     }
@@ -45,7 +47,10 @@ interface ChipLink {
  * whatever the chip does, and a tap cut short leaves nothing behind.
  */
 class Protector(
-    private val link: ChipLink, private val identity: NtagIdentity, private val pwd: ByteArray, private val pack: ByteArray,
+    private val link: ChipLink,
+    private val identity: NtagIdentity,
+    private val pwd: ByteArray,
+    private val pack: ByteArray,
     /** Called just before the first write of each kind, for the progress line. */
     private val report: (Doing) -> Unit = {},
 ) {
@@ -54,22 +59,31 @@ class Protector(
     enum class Step {
         /** The settings are on the chip. Whether it enforces them shows only after it was away: hold it again. */
         SwitchedOn,
+
         /** The test write went through: perhaps the tag hasn't been away. Count it, and hold it again. */
         HoldAgain,
+
         /** Writes are refused without the password and accepted with it. */
         Protected,
+
         /** On, with this password, but this phone and chip don't show whether it's enforced. */
         Untested,
+
         /** The chip takes writes without the password, however often it was away. Switched off again. */
         NotEnforced,
+
         /** As [NotEnforced], but switching it off didn't go through. */
         NotEnforcedOn,
+
         /** The backup's pages are refused without the password, but the lock bytes or the settings aren't. Left on. */
         Partly,
+
         /** This chip can't be protected: its settings are frozen, it shows its password, or it doesn't take the settings. */
         NotPossible,
+
         /** Protected with a password that isn't this one. Nothing was changed. */
         OtherPassword,
+
         /** The chip didn't accept the password just stored: the protection is off, and the next tap stores it again. */
         NotStored,
     }
@@ -100,7 +114,10 @@ class Protector(
         val data = dataArea()
         // The whole pages after the backup; none if it fills the data area.
         val spare = Type2Memory.freePages(data)?.toList() ?: emptyList()
-        val left = spare.filter { p -> Type2Memory.page(data, p).let { if (clearAll) !it.contentEquals(zeros) else it.contentEquals(PATTERN) } }
+        val left =
+            spare.filter { p ->
+                Type2Memory.page(data, p).let { if (clearAll) !it.contentEquals(zeros) else it.contentEquals(PATTERN) }
+            }
         if (left.isNotEmpty()) {
             if (!authenticate()) return Step.OtherPassword
             report(Doing.Clearing)
@@ -138,7 +155,11 @@ class Protector(
         val cfg1 = config.cfg1WritesOnly()
         repeat(2) {
             // Only if it differs (board F35): a torn write there could freeze the settings for good.
-            if (!settings().cfg1.contentEquals(cfg1)) link.write(chip.cfgPage + 1, cfg1).orReselect(authenticated = true)
+            if (!settings().cfg1.contentEquals(cfg1)) {
+                link.write(chip.cfgPage + 1, cfg1).orReselect(
+                    authenticated = true,
+                )
+            }
             link.write(chip.cfgPage, cfg0).orReselect(authenticated = true)
             if (settings().settingsAre(cfg0, cfg1)) return Step.SwitchedOn
         }
@@ -154,7 +175,14 @@ class Protector(
     /** The data area, as long as [chip]'s own: [identity] was recognised by where its memory ends. */
     private fun dataArea(): ByteArray {
         val data = ByteArray(chip.ccSize * 8)
-        for (o in data.indices step 16) link.read(Type2Memory.FIRST_DATA_PAGE + o / 4).copyInto(data, o, 0, minOf(16, data.size - o))
+        for (o in data.indices step 16) {
+            link.read(Type2Memory.FIRST_DATA_PAGE + o / 4).copyInto(
+                data,
+                o,
+                0,
+                minOf(16, data.size - o),
+            )
+        }
         return data
     }
 
@@ -168,8 +196,13 @@ class Protector(
         for (page in pages) {
             when (link.write(page, link.read(page).copyOf(4))) {
                 ChipLink.Reply.Accepted -> taken += page
+
                 ChipLink.Reply.Refused -> link.reselect()
-                ChipLink.Reply.Unclear -> { unclear = true; link.reselect() }
+
+                ChipLink.Reply.Unclear -> {
+                    unclear = true
+                    link.reselect()
+                }
             }
             if (taken.isNotEmpty()) break
         }
@@ -183,7 +216,11 @@ class Protector(
         // page that takes no writes, or a phone that hides the replies.
         if (!authenticate()) return Step.OtherPassword
         val control = spare ?: LOCK_PAGE
-        if (!unclear && link.write(control, link.read(control).copyOf(4)) == ChipLink.Reply.Accepted) return Step.Protected
+        if (!unclear &&
+            link.write(control, link.read(control).copyOf(4)) == ChipLink.Reply.Accepted
+        ) {
+            return Step.Protected
+        }
         link.reselect()
         return if (spare == null) Step.Untested else testByContent(config, spare, misses)
     }

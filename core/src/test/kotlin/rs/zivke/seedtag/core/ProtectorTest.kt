@@ -3,13 +3,13 @@
 
 package rs.zivke.seedtag.core
 
-import java.io.IOException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import rs.zivke.seedtag.core.Protector.Step
+import java.io.IOException
 
 /**
  * [Protector] against a simulated NTAG213: every kind of chip seen or feared, a tag pulled away at every write with
@@ -24,10 +24,13 @@ class ProtectorTest {
         /** Applies AUTH0 only when it restarts: the NXP NTAG213 and the NTAG215 lookalike tested. */
         Latched,
         AtOnce,
+
         /** Takes the password and AUTH0, and enforces nothing. */
         NeverEnforces,
+
         /** Acknowledges AUTH0 02h, and doesn't store it. */
         RejectsAuth0,
+
         /** Enforces the password for the data, not for the lock bytes' page (as with AUTH0 03h). */
         LeavesPage2Open,
     }
@@ -37,12 +40,18 @@ class ProtectorTest {
 
     private class Tear(val write: Int, val byte: Int)
 
-    private inner class Chip(val kind: Kind, val phone: Phone = Phone.PassesReplies, val tear: Tear? = null, message: ByteArray = this@ProtectorTest.message) : ChipLink {
+    private inner class Chip(
+        val kind: Kind,
+        val phone: Phone = Phone.PassesReplies,
+        val tear: Tear? = null,
+        message: ByteArray = this@ProtectorTest.message,
+    ) : ChipLink {
         val memory = ByteArray(45 * 4)
         private var auth0InForce = 0xFF
         private var authenticated = false
         private var dead = false // after a refusal, until reselect
         var writes = 0
+
         /** Every page written, in order. */
         val written = mutableListOf<Int>()
 
@@ -55,10 +64,16 @@ class ProtectorTest {
 
         var auth0: Int
             get() = memory[0x29 * 4 + 3].toInt() and 0xFF
-            set(v) { memory[0x29 * 4 + 3] = v.toByte() }
+            set(v) {
+                memory[0x29 * 4 + 3] = v.toByte()
+            }
 
         /** Away from the field long enough to restart. */
-        fun restart() { auth0InForce = auth0; authenticated = false; dead = false }
+        fun restart() {
+            auth0InForce = auth0
+            authenticated = false
+            dead = false
+        }
 
         private fun page(p: Int) = memory.copyOfRange(4 * p, 4 * p + 4)
         private fun limit() = when (kind) {
@@ -70,7 +85,10 @@ class ProtectorTest {
         override fun read(page: Int): ByteArray {
             if (dead) throw Gone()
             val out = ByteArray(16)
-            for (i in 0 until 4) { val p = (page + i) % 45; if (p != 0x2B && p != 0x2C) page(p).copyInto(out, 4 * i) }
+            for (i in 0 until 4) {
+                val p = (page + i) % 45
+                if (p != 0x2B && p != 0x2C) page(p).copyInto(out, 4 * i)
+            }
             return out
         }
 
@@ -87,10 +105,29 @@ class ProtectorTest {
             val torn = tear?.write == writes
             val now = page(page)
             // A tear can leave any byte that was changing; the others stay.
-            val to = if (torn) ByteArray(4) { if (now[it] == data[it]) now[it] else tear!!.byte.toByte() } else data.copyOf()
-            if (page == 2) for (i in 0 until 4) to[i] = if (i < 2) now[i] else (now[i].toInt() or data[i].toInt()).toByte()
+            val to = if (torn) {
+                ByteArray(4) {
+                    if (now[it] ==
+                        data[it]
+                    ) {
+                        now[it]
+                    } else {
+                        tear!!.byte.toByte()
+                    }
+                }
+            } else {
+                data.copyOf()
+            }
+            if (page ==
+                2
+            ) {
+                for (i in 0 until 4) to[i] = if (i < 2) now[i] else (now[i].toInt() or data[i].toInt()).toByte()
+            }
             if (!(kind == Kind.RejectsAuth0 && page == 0x29 && to[3] == 0x02.toByte())) to.copyInto(memory, 4 * page)
-            if (torn) { dead = true; throw Gone() }
+            if (torn) {
+                dead = true
+                throw Gone()
+            }
             return if (phone == Phone.PassesReplies) ChipLink.Reply.Accepted else ChipLink.Reply.Unclear
         }
 
@@ -101,12 +138,16 @@ class ProtectorTest {
             return if (authenticated) page(0x2C).copyOf(2) else null
         }
 
-        override fun reselect() { authenticated = false; dead = false }
+        override fun reselect() {
+            authenticated = false
+            dead = false
+        }
     }
 
     private val pwd = byteArrayOf(1, 2, 3, 4)
     private val pack = byteArrayOf(5, 6)
     private val identity = NtagIdentity(NtagChip.Ntag213, genuine = true)
+
     /** A 24-word backup's TLV and the terminator; the length is all that matters here. */
     private val message = byteArrayOf(0x03, 111) + ByteArray(111) { (it + 1).toByte() } + 0xFE.toByte()
     private val lastSpare = 0x27
@@ -114,15 +155,30 @@ class ProtectorTest {
     private fun protector(c: Chip) = Protector(c, identity, pwd, pack)
 
     private val ends = setOf(
-        Step.Protected, Step.Untested, Step.NotEnforced, Step.NotEnforcedOn, Step.Partly, Step.NotPossible, Step.OtherPassword,
+        Step.Protected,
+        Step.Untested,
+        Step.NotEnforced,
+        Step.NotEnforcedOn,
+        Step.Partly,
+        Step.NotPossible,
+        Step.OtherPassword,
     )
 
     /** Taps until something is decided; the first [short] lifts leave the chip powered. Fails after 12 taps. */
-    private fun run(c: Chip, short: Int = 0, clearAll: Boolean = true, taps: MutableList<Step?> = mutableListOf()): Step {
+    private fun run(
+        c: Chip,
+        short: Int = 0,
+        clearAll: Boolean = true,
+        taps: MutableList<Step?> = mutableListOf(),
+    ): Step {
         var misses = 0
         c.restart()
         for (tap in 1..12) {
-            val r = try { protector(c).tap(misses, clearAll) } catch (e: Gone) { null }
+            val r = try {
+                protector(c).tap(misses, clearAll)
+            } catch (e: Gone) {
+                null
+            }
             taps += r
             when (r) {
                 in ends -> return r!!
@@ -160,34 +216,47 @@ class ProtectorTest {
         c.restart()
         assertEquals(Step.SwitchedOn, protector(c).tap(0, true))
         // Not lifted at all: the test write goes through, and nothing else is written.
-        c.reselect(); c.written.clear()
+        c.reselect()
+        c.written.clear()
         assertEquals(Step.HoldAgain, protector(c).tap(0, true))
         assertEquals(listOf(lastSpare), c.written)
-        c.restart(); c.written.clear()
+        c.restart()
+        c.written.clear()
         assertEquals(Step.Protected, protector(c).tap(1, true))
         assertEquals(listOf(lastSpare), c.written) // only the control
     }
 
     @Test
     fun everyTearAndShortLiftEndsRight() {
-        for (kind in Kind.entries) for (phone in Phone.entries) {
-            val want = when (kind) {
-                Kind.Latched, Kind.AtOnce -> Step.Protected
-                Kind.NeverEnforces -> Step.NotEnforced
-                Kind.RejectsAuth0 -> Step.NotPossible
-                // A phone that hides the replies can't tell: the data is protected.
-                Kind.LeavesPage2Open -> if (phone == Phone.PassesReplies) Step.Partly else Step.Protected
-            }
-            val tears = listOf<Tear?>(null) + (1..14).flatMap { n ->
-                listOf(0, 1, 2, 3, 0x10, 0x29, 0x2C, 0x2D, 0x40, 0x80, 0xC0, 0xFE, 0xFF).map { Tear(n, it) }
-            }
-            for (tear in tears) for (short in 0..2) {
-                val what = "$kind, $phone, write ${tear?.write} torn to ${tear?.byte}, $short short lifts"
-                val c = Chip(kind, phone, tear)
-                val end = try { run(c, short) } catch (e: AssertionError) { throw AssertionError("$what: ${e.message}") }
-                assertEquals(what, want, end)
-                assertBackupUntouched(what, c)
-                assertEquals(what, if (want == Step.Protected || want == Step.Partly) 0x02 else 0xFF, c.auth0)
+        for (kind in Kind.entries) {
+            for (phone in Phone.entries) {
+                val want = when (kind) {
+                    Kind.Latched, Kind.AtOnce -> Step.Protected
+
+                    Kind.NeverEnforces -> Step.NotEnforced
+
+                    Kind.RejectsAuth0 -> Step.NotPossible
+
+                    // A phone that hides the replies can't tell: the data is protected.
+                    Kind.LeavesPage2Open -> if (phone == Phone.PassesReplies) Step.Partly else Step.Protected
+                }
+                val tears = listOf<Tear?>(null) + (1..14).flatMap { n ->
+                    listOf(0, 1, 2, 3, 0x10, 0x29, 0x2C, 0x2D, 0x40, 0x80, 0xC0, 0xFE, 0xFF).map { Tear(n, it) }
+                }
+                for (tear in tears) {
+                    for (short in 0..2) {
+                        val what = "$kind, $phone, write ${tear?.write} torn to ${tear?.byte}, $short short lifts"
+                        val c = Chip(kind, phone, tear)
+                        val end = try {
+                            run(c, short)
+                        } catch (e: AssertionError) {
+                            throw AssertionError("$what: ${e.message}")
+                        }
+                        assertEquals(what, want, end)
+                        assertBackupUntouched(what, c)
+                        assertEquals(what, if (want == Step.Protected || want == Step.Partly) 0x02 else 0xFF, c.auth0)
+                    }
+                }
             }
         }
     }
@@ -214,7 +283,8 @@ class ProtectorTest {
         c.memory[0x2B * 4] = 99
         for (auth0 in listOf(0x02, 0x10)) {
             c.auth0 = auth0
-            c.restart(); c.written.clear()
+            c.restart()
+            c.written.clear()
             assertEquals(Step.OtherPassword, protector(c).tap(0, true))
             assertTrue(c.written.isEmpty())
         }
@@ -224,7 +294,8 @@ class ProtectorTest {
         // On, not as SeedTag sets it, and frozen: nobody can put it right.
         val half = Chip(Kind.Latched)
         run(half)
-        half.auth0 = 0x10; half.memory[0x2A * 4] = 0x40
+        half.auth0 = 0x10
+        half.memory[0x2A * 4] = 0x40
         assertEquals(Step.Partly, run(half))
     }
 
@@ -245,8 +316,13 @@ class ProtectorTest {
         val c = object : ChipLink {
             val chip = Chip(Kind.NeverEnforces)
             override fun read(page: Int) = chip.read(page)
-            override fun write(page: Int, data: ByteArray) =
-                if (page in 4..lastSpare || page == 2 || page == 0x29 && data[3] == 2.toByte() && chip.auth0 == 2) ChipLink.Reply.Refused else chip.write(page, data)
+            override fun write(page: Int, data: ByteArray) = if (page in 4..lastSpare || page == 2 ||
+                page == 0x29 && data[3] == 2.toByte() && chip.auth0 == 2
+            ) {
+                ChipLink.Reply.Refused
+            } else {
+                chip.write(page, data)
+            }
             override fun auth(pwd: ByteArray) = chip.auth(pwd)
             override fun reselect() = chip.reselect()
         }

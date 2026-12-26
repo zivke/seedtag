@@ -12,7 +12,8 @@ package rs.zivke.seedtag.core
 enum class NtagChip(val label: String, val ccSize: Int, val versionSize: Int, val cfgPage: Int, val lastPage: Int) {
     Ntag213("NTAG213", 0x12, 0x0F, 0x29, 0x2C),
     Ntag215("NTAG215", 0x3E, 0x11, 0x83, 0x86),
-    Ntag216("NTAG216", 0x6D, 0x13, 0xE3, 0xE6);
+    Ntag216("NTAG216", 0x6D, 0x13, 0xE3, 0xE6),
+    ;
 
     val dynLockPage: Int get() = cfgPage - 1
     val pwdPage: Int get() = cfgPage + 2
@@ -52,8 +53,10 @@ enum class NtagChip(val label: String, val ccSize: Int, val versionSize: Int, va
 /** Whether the tag's write password is in force, and for what. */
 enum class Protection {
     Off,
+
     /** Writes need the password, reads don't: what SeedTag sets. */
     Write,
+
     /** Reads need it too. SeedTag never sets this. */
     ReadWrite,
 }
@@ -117,7 +120,8 @@ class NtagConfig(private val lastPage: Int, bytes: ByteArray) {
     val packReadable: Boolean get() = (12 until 14).any { u(it) != 0 }
 
     /** Whether the PACK that reads back is [pack]. */
-    fun packIs(pack: ByteArray): Boolean = pack.size == 2 && u(12) == (pack[0].toInt() and 0xFF) && u(13) == (pack[1].toInt() and 0xFF)
+    fun packIs(pack: ByteArray): Boolean =
+        pack.size == 2 && u(12) == (pack[0].toInt() and 0xFF) && u(13) == (pack[1].toInt() and 0xFF)
 
     /** The same page of the same chip, read again. */
     fun reread(bytes: ByteArray): NtagConfig = NtagConfig(lastPage, bytes)
@@ -139,7 +143,8 @@ class NtagConfig(private val lastPage: Int, bytes: ByteArray) {
     }
 
     /** Whether CFG0 and CFG1 are exactly [cfg0] and [cfg1]: what was written, nothing torn. */
-    fun settingsAre(cfg0: ByteArray, cfg1: ByteArray): Boolean = this.cfg0.contentEquals(cfg0) && this.cfg1.contentEquals(cfg1)
+    fun settingsAre(cfg0: ByteArray, cfg1: ByteArray): Boolean =
+        this.cfg0.contentEquals(cfg0) && this.cfg1.contentEquals(cfg1)
 
     companion object {
         /**
@@ -150,6 +155,7 @@ class NtagConfig(private val lastPage: Int, bytes: ByteArray) {
          * read-only unchanged.
          */
         const val AUTH0_ON = 0x02
+
         /** AUTH0 for protection off: past the last page. */
         const val AUTH0_OFF = 0xFF
 
@@ -183,7 +189,8 @@ data class NtagIdentity(val chip: NtagChip, val genuine: Boolean, val extraPage:
             val chip = NtagChip.forCcSize(head[14].toInt() and 0xFF) ?: return null
             if (!NtagChip.versionMatches(chip, version)) return null
             return NtagIdentity(
-                chip, genuine = (head[0].toInt() and 0xFF) == NtagChip.NXP && (version[1].toInt() and 0xFF) == NtagChip.NXP,
+                chip,
+                genuine = (head[0].toInt() and 0xFF) == NtagChip.NXP && (version[1].toInt() and 0xFF) == NtagChip.NXP,
             )
         }
 
@@ -204,7 +211,13 @@ data class NtagIdentity(val chip: NtagChip, val genuine: Boolean, val extraPage:
             if (last.size < 16) return null
             return when {
                 last.copyOfRange(4, 16).contentEquals(head.copyOfRange(0, 12)) -> NtagIdentity(chip, genuine = false)
-                last.copyOfRange(8, 16).contentEquals(head.copyOfRange(0, 8)) -> NtagIdentity(chip, genuine = false, extraPage = true)
+
+                last.copyOfRange(8, 16).contentEquals(head.copyOfRange(0, 8)) -> NtagIdentity(
+                    chip,
+                    genuine = false,
+                    extraPage = true,
+                )
+
                 else -> null
             }
         }
@@ -231,12 +244,21 @@ data class NtagIdentity(val chip: NtagChip, val genuine: Boolean, val extraPage:
  * [identity] then, though the chip may well take a password): check it again. [unreadable]: the chip refuses to show part
  * of its memory (no [identity] either): another app's password for reading, most likely (board F36).
  */
-data class TagInfo(val identity: NtagIdentity?, val protection: Protection = Protection.Off, val settingsLocked: Boolean = false,
-                   val mirrorOn: Boolean = false, val readOnly: Boolean = false, val auth0: Int = NtagConfig.AUTH0_OFF,
-                   val writesOnly: Boolean = true, val proven: Boolean = false, val checked: Boolean = true,
-                   val unreadable: Boolean = false) {
+data class TagInfo(
+    val identity: NtagIdentity?,
+    val protection: Protection = Protection.Off,
+    val settingsLocked: Boolean = false,
+    val mirrorOn: Boolean = false,
+    val readOnly: Boolean = false,
+    val auth0: Int = NtagConfig.AUTH0_OFF,
+    val writesOnly: Boolean = true,
+    val proven: Boolean = false,
+    val checked: Boolean = true,
+    val unreadable: Boolean = false,
+) {
     /** As [NtagConfig.asSeedTagSets]. */
-    val asSeedTagSets: Boolean get() = protection == Protection.Write && auth0 == NtagConfig.AUTH0_ON && writesOnly && !mirrorOn
+    val asSeedTagSets: Boolean get() = protection == Protection.Write && auth0 == NtagConfig.AUTH0_ON && writesOnly &&
+        !mirrorOn
 }
 
 /**
@@ -253,10 +275,13 @@ class NtagLock(private val chip: NtagChip, head: ByteArray, dynLock: ByteArray, 
     enum class Part {
         /** CFGLCK, with AUTH0 FFh: nobody can ever set a password, for reading or writing. */
         Settings,
+
         /** The dynamic lock bytes: pages 16 on. */
         Data,
+
         /** The capability container's write access byte 0Fh: what NFC apps go by. Before [Static], which locks page 3. */
         Marked,
+
         /** The static lock bytes: pages 3-15. */
         Static,
     }
@@ -287,10 +312,16 @@ class NtagLock(private val chip: NtagChip, head: ByteArray, dynLock: ByteArray, 
     /** The page and the 4 bytes SeedTag writes for [part]. */
     fun write(part: Part): Pair<Int, ByteArray> = when (part) {
         Part.Settings -> chip.cfgPage + 1 to config.cfg1Frozen()
+
         Part.Data -> chip.dynLockPage to chip.dynamicLock + byteArrayOf(0)
+
         Part.Marked -> 3 to h.copyOfRange(12, 16).also { it[3] = CC_READ_ONLY.toByte() }
+
         // Page 2's bytes 0-1 (serial number check byte, internal) aren't changed by a WRITE.
-        Part.Static -> 2 to h.copyOfRange(8, 12).also { it[2] = 0xFF.toByte(); it[3] = 0xFF.toByte() }
+        Part.Static -> 2 to h.copyOfRange(8, 12).also {
+            it[2] = 0xFF.toByte()
+            it[3] = 0xFF.toByte()
+        }
     }
 
     companion object {

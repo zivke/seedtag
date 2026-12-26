@@ -17,6 +17,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -42,12 +45,9 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -75,11 +75,27 @@ import rs.zivke.seedtag.core.Marks
 private val Haptic.constant: Int
     get() = when (this) {
         Haptic.Tick -> HapticFeedbackConstants.KEYBOARD_TAP
+
         Haptic.Success ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS
+            if (Build.VERSION.SDK_INT >=
+                Build.VERSION_CODES.R
+            ) {
+                HapticFeedbackConstants.CONFIRM
+            } else {
+                HapticFeedbackConstants.LONG_PRESS
+            }
+
         Haptic.Failure ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
+            if (Build.VERSION.SDK_INT >=
+                Build.VERSION_CODES.R
+            ) {
+                HapticFeedbackConstants.REJECT
+            } else {
+                HapticFeedbackConstants.LONG_PRESS
+            }
+
         Haptic.Found -> HapticFeedbackConstants.LONG_PRESS
+
         Haptic.Detected -> HapticFeedbackConstants.KEYBOARD_TAP
     }
 
@@ -138,7 +154,9 @@ fun SeedTagApp(
     close: () -> Unit = {},
 ) {
     // Settings is another app: going there stops SeedTag, which wipes what was entered. Ask first.
-    val settings: (SettingsPage) -> Unit = { p -> if (vm.holdsSecrets) vm.dialog = Dialog.ConfirmSettings(p) else openSettings(p) }
+    val settings: (
+        SettingsPage,
+    ) -> Unit = { p -> if (vm.holdsSecrets) vm.dialog = Dialog.ConfirmSettings(p) else openSettings(p) }
     val openNfcSettings = { settings(SettingsPage.Nfc) }
     val view = LocalView.current
     LaunchedEffect(vm) { vm.haptics.collect { view.play(it) } }
@@ -160,7 +178,8 @@ fun SeedTagApp(
     val pausedVeil = paused && vm.holdsSecrets
     val veiled = pausedVeil || vm.busy != null || vm.scanPrompt != null ||
         vm.dialog.let {
-            it == Dialog.StillThere || it is Dialog.ConfirmBack || it is Dialog.ConfirmSettings || it is Dialog.ConfirmLink ||
+            it == Dialog.StillThere || it is Dialog.ConfirmBack || it is Dialog.ConfirmSettings ||
+                it is Dialog.ConfirmLink ||
                 it is Dialog.ConfirmLeaveTask ||
                 it is Dialog.ConfirmClearWords
         }
@@ -197,16 +216,30 @@ fun SeedTagApp(
                     val secretsOnScreen = wordsOnScreen || (
                         page == null && when (vm.tab) {
                             Screen.Verify -> true
-                            Screen.Backup -> vm.step == BackupStep.Password || (vm.step == BackupStep.Tag && vm.typingOldPassword)
+
+                            Screen.Backup ->
+                                vm.step == BackupStep.Password ||
+                                    (vm.step == BackupStep.Tag && vm.typingOldPassword)
+
                             Screen.Erase -> vm.typingErasePassword
+
                             else -> false
                         }
                         )
                     Banners(
-                        if (page == Page.Antenna) NfcState.Ready else nfcState, openNfcSettings, overlayDetected, accessibilityApps,
+                        if (page ==
+                            Page.Antenna
+                        ) {
+                            NfcState.Ready
+                        } else {
+                            nfcState
+                        },
+                        openNfcSettings, overlayDetected, accessibilityApps,
                         { settings(SettingsPage.Accessibility) }, hideAccessibilityBanner,
                         // Password screens too: a screen reader speaks every key (board C24).
-                        speaking = accessibilityOn && !accessibilityNoticeHidden && accessibilityApps.isEmpty() && secretsOnScreen,
+                        speaking =
+                        accessibilityOn && !accessibilityNoticeHidden && accessibilityApps.isEmpty() &&
+                            secretsOnScreen,
                         hideSpeaking = hideAccessibilityNotice,
                         debugging = debugging,
                         openDeveloperSettings = { settings(SettingsPage.Developer) },
@@ -216,7 +249,9 @@ fun SeedTagApp(
                     )
                     when (page) {
                         Page.Antenna -> AntennaPage(vm, nfcState, openNfcSettings)
+
                         Page.About -> AboutPage(vm)
+
                         null -> when (vm.tab) {
                             null -> HomeScreen(vm)
                             Screen.Backup -> BackupScreen(vm)
@@ -276,7 +311,9 @@ data class Radios(val airplane: Boolean = false, val wifi: Boolean = false, val 
     val offline: Boolean get() = airplane && !wifi && !bluetooth
 
     /** What's on although airplane mode is on, for the text ("Wi-Fi", "Wi-Fi and Bluetooth"); empty if nothing. */
-    val names: String get() = listOfNotNull("Wi-Fi".takeIf { wifi }, "Bluetooth".takeIf { bluetooth }).joinToString(" and ")
+    val names: String get() = listOfNotNull("Wi-Fi".takeIf { wifi }, "Bluetooth".takeIf { bluetooth }).joinToString(
+        " and ",
+    )
 
     /** [names] with its verb: "Wi-Fi is", "Wi-Fi and Bluetooth are". */
     val stillOn: String get() = names + if (wifi && bluetooth) " are" else " is"
@@ -342,7 +379,10 @@ private fun Header(
 /** The launcher icon at [size]: its foreground on the icon's own background, cropped like a launcher does. */
 @Composable
 internal fun AppIcon(size: Dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.27f)).background(Color(0xFF121418)), contentAlignment = Alignment.Center) {
+    Box(
+        Modifier.size(size).clip(RoundedCornerShape(size * 0.27f)).background(Color(0xFF121418)),
+        contentAlignment = Alignment.Center,
+    ) {
         Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(size).scale(1.45f))
     }
 }
@@ -367,16 +407,23 @@ private fun Banners(
     hideOnline: () -> Unit = {},
     splitScreen: Boolean = false,
 ) {
-    val any = nfcState != NfcState.Ready || overlayDetected || accessibilityApps.isNotEmpty() || speaking || debugging ||
-        online != null || splitScreen
+    val any =
+        nfcState != NfcState.Ready || overlayDetected || accessibilityApps.isNotEmpty() || speaking || debugging ||
+            online != null || splitScreen
     if (!any) return
     Column(Modifier.padding(horizontal = Gutter, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (nfcState != NfcState.Ready) {
             Banner(
                 Tone.Caution,
                 if (nfcState == NfcState.Missing) "This device has no NFC" else "NFC is turned off",
-                if (nfcState == NfcState.Missing) "SeedTag can't read or write tags on this phone." else "SeedTag needs NFC to read " +
-                    "and write tags.",
+                if (nfcState ==
+                    NfcState.Missing
+                ) {
+                    "SeedTag can't read or write tags on this phone."
+                } else {
+                    "SeedTag needs NFC to read " +
+                        "and write tags."
+                },
                 links = if (nfcState == NfcState.Disabled) listOf("Turn on NFC" to openNfcSettings) else emptyList(),
             )
         }
@@ -408,8 +455,16 @@ private fun Banners(
                 "A computer this phone was ever allowed to debug can silently replace SeedTag with a look-alike, " +
                     "read everything on the screen as text (the words included), tap for you, or turn on an accessibility " +
                     "service" +
-                    (if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) ", and on this Android version that computer can " +
-                        "also mirror the screen, SeedTag's included" else "") +
+                    (
+                        if (Build.VERSION.SDK_INT <=
+                            Build.VERSION_CODES.R
+                        ) {
+                            ", and on this Android version that computer can " +
+                                "also mirror the screen, SeedTag's included"
+                        } else {
+                            ""
+                        }
+                        ) +
                     ".\n\nIn **Developer options**, turn off **USB debugging** and **Wireless debugging**, and tap " +
                     "**Revoke USB debugging authorizations**.",
                 links = listOf("Open Developer options" to openDeveloperSettings),
@@ -420,12 +475,19 @@ private fun Banners(
             Banner(
                 Tone.Caution,
                 if (!online.airplane) "Airplane mode is off" else "${online.stillOn} still on",
-                (if (!online.airplane) "Turn airplane mode on" else "Turn off ${online.names}") + " before you go on. NFC keeps working.",
+                (if (!online.airplane) "Turn airplane mode on" else "Turn off ${online.names}") +
+                    " before you go on. NFC keeps working.",
                 "Another app on this phone could send out what you type or see here.",
                 links = listOf("Hide" to hideOnline),
             )
         }
-        if (accessibilityApps.isNotEmpty()) AccessibilityBanner(accessibilityApps, openAccessibilitySettings, hideAccessibilityBanner)
+        if (accessibilityApps.isNotEmpty()) {
+            AccessibilityBanner(
+                accessibilityApps,
+                openAccessibilitySettings,
+                hideAccessibilityBanner,
+            )
+        }
         // Preinstalled services the banner above leaves out: neutral, since they're the phone's own (board B23).
         if (speaking) {
             Banner(
@@ -465,12 +527,22 @@ private fun Banner(
                 Text(title, style = MaterialTheme.typography.titleSmall, color = t.content)
                 Text(marked(text), style = MaterialTheme.typography.bodyMedium, color = t.content.copy(alpha = 0.86f))
                 if (open) {
-                    details?.let { Text(marked(it), style = MaterialTheme.typography.bodyMedium, color = t.content.copy(alpha = 0.86f)) }
+                    details?.let {
+                        Text(
+                            marked(it),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = t.content.copy(alpha = 0.86f),
+                        )
+                    }
                     extra?.invoke()
                 }
                 if (details != null || extra != null || links.isNotEmpty()) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                        if (details != null || extra != null) Link(if (open) "Show less" else "Learn more", color = link) { open = !open }
+                        if (details != null ||
+                            extra != null
+                        ) {
+                            Link(if (open) "Show less" else "Learn more", color = link) { open = !open }
+                        }
                         for ((label, onClick) in links) Link(label, color = link, onClick = onClick)
                     }
                 }
@@ -490,12 +562,21 @@ data class AccessApp(val name: String, val pkg: String)
 private fun AccessibilityBanner(apps: List<AccessApp>, openSettings: () -> Unit, hide: () -> Unit) {
     val one = apps.size == 1
     // "Calling itself": the name is all a beginner sees of it, and malware picks a trustworthy one (board F8).
-    val text = (if (one) "An app calling itself " else "Apps calling themselves ") + Marks.escape(AppLabel.quoted(apps.map { it.name })) +
-        " can read this screen. Turn " + (if (one) "that app" else "all of those apps") +
-        " off in **Settings › Accessibility** before you type or show anything secret."
+    val text =
+        (if (one) "An app calling itself " else "Apps calling themselves ") +
+            Marks.escape(AppLabel.quoted(apps.map { it.name })) +
+            " can read this screen. Turn " + (if (one) "that app" else "all of those apps") +
+            " off in **Settings › Accessibility** before you type or show anything secret."
     val details = "Accessibility access lets an app read the screen and see what you tap. " +
-        (if (one) "That app isn't part of Android, whatever the name says – the app was" else "None of those apps is " +
-            "part of Android, whatever the names say – the apps were") + " installed on this phone, and malware often names itself after " +
+        (
+            if (one) {
+                "That app isn't part of Android, whatever the name says – the app was"
+            } else {
+                "None of those apps is " +
+                    "part of Android, whatever the names say – the apps were"
+            }
+            ) +
+        " installed on this phone, and malware often names itself after " +
         "TalkBack or Google." +
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             " SeedTag hides the screen from apps that aren't accessibility tools, but a malicious app can pretend to be an " +
@@ -510,7 +591,14 @@ private fun AccessibilityBanner(apps: List<AccessApp>, openSettings: () -> Unit,
         details,
         links = listOf("Open settings" to openSettings, "Hide" to hide),
         extra = if (LocalTechnical.current) {
-            { TechNote("Enabled accessibility services without FLAG_SYSTEM: " + Marks.escape(apps.joinToString(", ") { "${it.name} (${it.pkg})" })) } // technical
-        } else null,
+            {
+                TechNote(
+                    "Enabled accessibility services without FLAG_SYSTEM: " +
+                        Marks.escape(apps.joinToString(", ") { "${it.name} (${it.pkg})" }),
+                )
+            } // technical
+        } else {
+            null
+        },
     )
 }

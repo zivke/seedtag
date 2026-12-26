@@ -144,7 +144,10 @@ class PassphraseTest {
         assertFalse(Passphrase.hasStraySpaces("ab ".toCharArray(), 2))
         // Exactly the passwords that passwordVariants would offer a Spaces fix for.
         for (pw in listOf("a b", " a", "a  b", "a\tb", "Ab")) {
-            val spaces = SeedBox.passwordVariants(pw.toCharArray()).any { it.first == PasswordFix.Spaces || it.first == PasswordFix.SpacesAndCase }
+            val spaces =
+                SeedBox.passwordVariants(pw.toCharArray()).any {
+                    it.first == PasswordFix.Spaces || it.first == PasswordFix.SpacesAndCase
+                }
             assertEquals(pw, spaces, Passphrase.hasStraySpaces(pw.toCharArray()))
         }
     }

@@ -16,6 +16,7 @@ long diff (board B36): it must be exactly what's allowed below, and every artifa
 
 It reads the cache in $GRADLE_USER_HOME (default ~/.gradle), like Gradle.
 """
+
 import hashlib
 import json
 import os
@@ -65,7 +66,9 @@ def remote_name(folder, name):
 def check(job):
     group, module, version, name, want = job
     folder = os.path.join(CACHE, group, module, version)
-    path = f"{group.replace('.', '/')}/{module}/{version}/{remote_name(folder, name) if os.path.isdir(folder) else name}"
+    path = (
+        f"{group.replace('.', '/')}/{module}/{version}/{remote_name(folder, name) if os.path.isdir(folder) else name}"
+    )
     for repo in REPOS:
         sha1 = fetch(repo + path + ".sha1")
         if sha1 is not None:
@@ -93,10 +96,14 @@ def check(job):
 ALLOWED_CONFIG = [
     ("verify-metadata", (), "true"),
     ("verify-signatures", (), "false"),
-    ("trusted-artifacts", (
-        ("trust", (("file", ".*-javadoc[.]jar"), ("regex", "true"))),
-        ("trust", (("file", ".*-sources[.]jar"), ("regex", "true"))),
-    ), ""),
+    (
+        "trusted-artifacts",
+        (
+            ("trust", (("file", ".*-javadoc[.]jar"), ("regex", "true"))),
+            ("trust", (("file", ".*-sources[.]jar"), ("regex", "true"))),
+        ),
+        "",
+    ),
 ]
 
 
@@ -162,7 +169,9 @@ def main():
     jobs = []
     for c in root.iter(NS + "component"):
         for a in c.iter(NS + "artifact"):
-            jobs.append((c.get("group"), c.get("name"), c.get("version"), a.get("name"), a.find(NS + "sha256").get("value")))
+            jobs.append(
+                (c.get("group"), c.get("name"), c.get("version"), a.get("name"), a.find(NS + "sha256").get("value"))
+            )
     with ThreadPoolExecutor(6) as ex:
         results = list(ex.map(check, jobs))
     bad = [r for r in results if r[0] != "OK"]

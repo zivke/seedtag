@@ -60,7 +60,11 @@ class WordEntry(val words: MutableList<String>) {
     /** A tap on a suggestion. Only a word the letters begin: a second tap on one that's gone does nothing. */
     fun pick(word: String): Boolean {
         val i = retyping
-        if (!Bip39.isWord(word) || !letters.use { b, n -> n in 1..word.length && (0 until n).all { b[it] == word[it] } }) return false
+        if (!Bip39.isWord(word) ||
+            !letters.use { b, n -> n in 1..word.length && (0 until n).all { b[it] == word[it] } }
+        ) {
+            return false
+        }
         when {
             i != null && i in words.indices -> words[i] = word
             i == null && words.size < count -> words += word
@@ -75,9 +79,17 @@ class WordEntry(val words: MutableList<String>) {
      * the next ⌫ would remove the phrase's last word instead. [keep] ends that.
      */
     fun backspace(): Boolean = when {
-        !letters.isEmpty() -> { letters.removeLast(); true }
+        !letters.isEmpty() -> {
+            letters.removeLast()
+            true
+        }
+
         retyping != null || words.isEmpty() -> false
-        else -> { words.removeAt(words.lastIndex); true }
+
+        else -> {
+            words.removeAt(words.lastIndex)
+            true
+        }
     }
 
     /** One repeat of a held ⌫: letters only, so holding it can't wipe the whole phrase. */

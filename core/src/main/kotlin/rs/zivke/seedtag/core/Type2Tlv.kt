@@ -27,7 +27,10 @@ object Type2Tlv {
         var i = 0
         while (i < data.size) {
             val type = data[i].toInt() and 0xFF
-            if (type == NULL) { i++; continue }
+            if (type == NULL) {
+                i++
+                continue
+            }
             if (type == TERMINATOR) return 0
             if (i + 1 >= data.size) return null
             var length = data[i + 1].toInt() and 0xFF
@@ -55,7 +58,10 @@ object Type2Tlv {
         var i = 0
         while (i < data.size) {
             val type = data[i].toInt() and 0xFF
-            if (type == NULL) { i++; continue }
+            if (type == NULL) {
+                i++
+                continue
+            }
             if (type == TERMINATOR) return ByteArray(0)
             if (i + 1 >= data.size) return null
             var length = data[i + 1].toInt() and 0xFF
@@ -85,7 +91,8 @@ object Type2Tlv {
             val type = data[i].toInt() and 0xFF
             if (type == NULL) {
                 if (data.copyOfRange(i, data.size).all { it.toInt() == 0 }) break
-                i++; continue
+                i++
+                continue
             }
             if (type == TERMINATOR) break
             if (type != LOCK_CONTROL && type != MEMORY_CONTROL) return null
@@ -116,7 +123,10 @@ object Type2Tlv {
         var ndef = false
         while (i < data.size) {
             val type = data[i].toInt() and 0xFF
-            if (type == NULL) { i++; continue }
+            if (type == NULL) {
+                i++
+                continue
+            }
             if (type == TERMINATOR) {
                 return if (ndef) i + 1 else null
             }

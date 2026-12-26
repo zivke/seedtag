@@ -22,7 +22,11 @@ object AppLabel {
         while (i < label.length) {
             val code = label.codePointAt(i)
             i += Character.charCount(code)
-            if (visible(code)) out.appendCodePoint(code) else if (out.isNotEmpty() && out.last() != ' ') out.append(' ')
+            if (visible(code)) {
+                out.appendCodePoint(code)
+            } else if (out.isNotEmpty() && out.last() != ' ') {
+                out.append(' ')
+            }
         }
         val name = out.trim().toString()
         if (name.isEmpty()) return fallback
@@ -34,6 +38,7 @@ object AppLabel {
         Character.CONTROL, Character.FORMAT, Character.SURROGATE, Character.PRIVATE_USE, Character.UNASSIGNED,
         Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR, Character.SPACE_SEPARATOR,
         -> false
+
         // Letters that draw nothing (Hangul fillers, the Braille blank): a name of these alone would look like none.
         else -> code !in BLANK
     }

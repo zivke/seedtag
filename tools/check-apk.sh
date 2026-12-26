@@ -24,9 +24,15 @@ UNSIGNED=0
 DEBUG=0
 while [ $# -gt 0 ]; do
     case "$1" in
-        --unsigned) UNSIGNED=1; shift ;;
-        --debug) DEBUG=1; shift ;;
-        --*) echo "Unknown option $1. $usage" >&2; exit 2 ;;
+        --unsigned)
+            UNSIGNED=1; shift
+            ;;
+        --debug)
+            DEBUG=1; shift
+            ;;
+        --*)
+            echo "Unknown option $1. $usage" >&2; exit 2
+            ;;
         *) break ;;
     esac
 done
@@ -39,9 +45,12 @@ BUILD_TOOLS="${BUILD_TOOLS:-$(ls -d "$SDK"/build-tools/*/ 2>/dev/null | sort -V 
 BUILD_TOOLS="${BUILD_TOOLS%/}"
 # Outside the dev container (e.g. on the signing machine) the tools may only be on PATH.
 tool() {
-    if [ -x "$BUILD_TOOLS/$1" ]; then echo "$BUILD_TOOLS/$1"
-    elif command -v "$1" >/dev/null 2>&1; then command -v "$1"
-    else echo "Missing: $1 (set ANDROID_HOME, or put the Android build-tools on PATH)" >&2; exit 1
+    if [ -x "$BUILD_TOOLS/$1" ]; then
+        echo "$BUILD_TOOLS/$1"
+    elif command -v "$1" >/dev/null 2>&1; then
+        command -v "$1"
+    else
+        echo "Missing: $1 (set ANDROID_HOME, or put the Android build-tools on PATH)" >&2; exit 1
     fi
 }
 AAPT2="$(tool aapt2)"
@@ -63,9 +72,9 @@ fi
 # uses-permission-sdk-23 grants the same permissions, so it counts too.
 perms="$("$AAPT2" dump permissions "$APK")"
 pkg="$(printf '%s\n' "$perms" | sed -n 's/^package: //p')"
-extra="$(printf '%s\n' "$perms" \
-    | sed -nE "s/^uses-permission(-sdk-23)?: name='([^']*)'.*/\2/p" \
-    | grep -vxF -e 'android.permission.NFC' -e 'android.permission.HIDE_OVERLAY_WINDOWS' \
+extra="$(printf '%s\n' "$perms" |
+    sed -nE "s/^uses-permission(-sdk-23)?: name='([^']*)'.*/\2/p" |
+    grep -vxF -e 'android.permission.NFC' -e 'android.permission.HIDE_OVERLAY_WINDOWS' \
         -e 'android.permission.VIBRATE' \
         -e "$pkg.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" || true)"
 if [ -n "$extra" ]; then
@@ -170,10 +179,12 @@ MainActivity's android:launchMode isn't singleTask"; fi
 if ! printf '%s\n' "$components" | grep -qxF "activity rs.zivke.seedtag.MainActivity"; then problems="$problems
 no rs.zivke.seedtag.MainActivity (couldn't read the manifest?)"; fi
 # Native code: only androidx.graphics.path's small library (Compose's path drawing), for the four ABIs.
-if command -v unzip >/dev/null 2>&1; then entries="$(unzip -Z1 "$APK")"
+if command -v unzip >/dev/null 2>&1; then
+    entries="$(unzip -Z1 "$APK")"
 elif command -v python3 >/dev/null 2>&1; then
     entries="$(python3 -c 'import sys, zipfile; print("\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))' "$APK")"
-else echo "Missing: unzip or python3 (to list the APK's native libraries)" >&2; exit 1
+else
+    echo "Missing: unzip or python3 (to list the APK's native libraries)" >&2; exit 1
 fi
 allowed_so="lib/arm64-v8a/libandroidx.graphics.path.so
 lib/armeabi-v7a/libandroidx.graphics.path.so

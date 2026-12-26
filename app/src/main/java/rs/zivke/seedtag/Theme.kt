@@ -118,12 +118,22 @@ internal class ExtraColors(
 )
 
 private val DarkExtra = ExtraColors(
-    Color(0xFF7FD6A2), Color(0xFF15302A), Color(0xFFC8F0D7), Color(0xFFF2C46B), Color(0xFF332914), Color(0xFFF7E3BA),
+    Color(0xFF7FD6A2),
+    Color(0xFF15302A),
+    Color(0xFFC8F0D7),
+    Color(0xFFF2C46B),
+    Color(0xFF332914),
+    Color(0xFFF7E3BA),
     levels = listOf(Color(0xFFFF8F86), Color(0xFFE6D35C), Color(0xFFA8D97C), Color(0xFF7FD6A2), Color(0xFF8AB4F8)),
     onLevel = Color(0xFF0E1220),
 )
 private val LightExtra = ExtraColors(
-    Color(0xFF1A7342), Color(0xFFE0F2E7), Color(0xFF0A2E18), Color(0xFF8A5A00), Color(0xFFFCEFD5), Color(0xFF2E1D00),
+    Color(0xFF1A7342),
+    Color(0xFFE0F2E7),
+    Color(0xFF0A2E18),
+    Color(0xFF8A5A00),
+    Color(0xFFFCEFD5),
+    Color(0xFF2E1D00),
     levels = listOf(Color(0xFFB3261E), Color(0xFF7A6500), Color(0xFF3F7A12), Color(0xFF1A7342), Color(0xFF1A5FB4)),
     onLevel = Color.White,
 )
@@ -199,24 +209,47 @@ private fun PathBuilder.dot(x: Float, y: Float) {
 
 internal object LineIcons {
     /** › on a task card. */
-    val Forward by lazy { lineIcon("forward") { moveTo(9f, 6f); lineTo(15f, 12f); lineTo(9f, 18f) } }
+    val Forward by lazy {
+        lineIcon("forward") {
+            moveTo(9f, 6f)
+            lineTo(15f, 12f)
+            lineTo(9f, 18f)
+        }
+    }
 
     /** Back up: a padlock closing. */
     val Lock by lazy {
         lineIcon("lock") {
-            moveTo(6f, 11f); lineTo(18f, 11f); lineTo(18f, 20f); lineTo(6f, 20f); close()
-            moveTo(8.5f, 11f); lineTo(8.5f, 8f); arcTo(3.5f, 3.5f, 0f, false, true, 15.5f, 8f); lineTo(15.5f, 11f)
+            moveTo(6f, 11f)
+            lineTo(18f, 11f)
+            lineTo(18f, 20f)
+            lineTo(6f, 20f)
+            close()
+            moveTo(8.5f, 11f)
+            lineTo(8.5f, 8f)
+            arcTo(3.5f, 3.5f, 0f, false, true, 15.5f, 8f)
+            lineTo(15.5f, 11f)
             dot(12f, 15.5f)
         }
     }
 
     /** Check a tag: a tick in a circle. */
-    val Check by lazy { lineIcon("check") { circle(12f, 12f, 9.5f); moveTo(8f, 12.5f); lineTo(11f, 15.5f); lineTo(16.5f, 9.5f) } }
+    val Check by lazy {
+        lineIcon("check") {
+            circle(12f, 12f, 9.5f)
+            moveTo(8f, 12.5f)
+            lineTo(11f, 15.5f)
+            lineTo(16.5f, 9.5f)
+        }
+    }
 
     /** Show the seed phrase: an eye. */
     val Eye by lazy {
         lineIcon("eye") {
-            moveTo(2.5f, 12f); curveTo(5f, 6.5f, 19f, 6.5f, 21.5f, 12f); curveTo(19f, 17.5f, 5f, 17.5f, 2.5f, 12f); close()
+            moveTo(2.5f, 12f)
+            curveTo(5f, 6.5f, 19f, 6.5f, 21.5f, 12f)
+            curveTo(19f, 17.5f, 5f, 17.5f, 2.5f, 12f)
+            close()
             circle(12f, 12f, 3f)
         }
     }
@@ -224,22 +257,38 @@ internal object LineIcons {
     /** Erase a tag: a bin. */
     val Bin by lazy {
         lineIcon("bin") {
-            moveTo(4f, 7f); lineTo(20f, 7f)
-            moveTo(6.5f, 7f); lineTo(7.5f, 20f); lineTo(16.5f, 20f); lineTo(17.5f, 7f)
-            moveTo(9.5f, 7f); lineTo(9.5f, 4f); lineTo(14.5f, 4f); lineTo(14.5f, 7f)
-            moveTo(10.5f, 11f); lineTo(10.5f, 16f); moveTo(13.5f, 11f); lineTo(13.5f, 16f)
+            moveTo(4f, 7f)
+            lineTo(20f, 7f)
+            moveTo(6.5f, 7f)
+            lineTo(7.5f, 20f)
+            lineTo(16.5f, 20f)
+            lineTo(17.5f, 7f)
+            moveTo(9.5f, 7f)
+            lineTo(9.5f, 4f)
+            lineTo(14.5f, 4f)
+            lineTo(14.5f, 7f)
+            moveTo(10.5f, 11f)
+            lineTo(10.5f, 16f)
+            moveTo(13.5f, 11f)
+            lineTo(13.5f, 16f)
         }
     }
 
     /** The phone-spot finder: a phone. */
     val Phone by lazy {
         lineIcon("phone") {
-            moveTo(8f, 2.5f); lineTo(16f, 2.5f)
-            arcTo(2f, 2f, 0f, false, true, 18f, 4.5f); lineTo(18f, 19.5f)
-            arcTo(2f, 2f, 0f, false, true, 16f, 21.5f); lineTo(8f, 21.5f)
-            arcTo(2f, 2f, 0f, false, true, 6f, 19.5f); lineTo(6f, 4.5f)
-            arcTo(2f, 2f, 0f, false, true, 8f, 2.5f); close()
-            moveTo(11f, 18.5f); lineTo(13f, 18.5f)
+            moveTo(8f, 2.5f)
+            lineTo(16f, 2.5f)
+            arcTo(2f, 2f, 0f, false, true, 18f, 4.5f)
+            lineTo(18f, 19.5f)
+            arcTo(2f, 2f, 0f, false, true, 16f, 21.5f)
+            lineTo(8f, 21.5f)
+            arcTo(2f, 2f, 0f, false, true, 6f, 19.5f)
+            lineTo(6f, 4.5f)
+            arcTo(2f, 2f, 0f, false, true, 8f, 2.5f)
+            close()
+            moveTo(11f, 18.5f)
+            lineTo(13f, 18.5f)
         }
     }
 }

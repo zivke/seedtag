@@ -38,7 +38,10 @@ class NdefTextTest {
             NdefText.differences(NdefText.encodePayload(text.dropLast(1))),
         )
         assertEquals(
-            listOf("a language code other than en", "text that isn't exactly what SeedTag writes (spaces or line breaks in it, or a different ending)"),
+            listOf(
+                "a language code other than en",
+                "text that isn't exactly what SeedTag writes (spaces or line breaks in it, or a different ending)",
+            ),
             NdefText.differences(payload(2, "fr", (text.substring(0, 50) + "\n" + text.substring(50)).toByteArray())),
         )
     }

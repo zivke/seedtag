@@ -47,13 +47,27 @@ REMOTE_CHECK=1
 REMOTE=origin
 while [ $# -gt 0 ]; do
     case "$1" in
-        --expect) EXPECT="$(printf '%s' "${2:?--expect needs the SHA-256 from the CI run, or of an independent build}" | tr 'A-F' 'a-f')"; shift 2 ;;
-        --no-expect) NO_EXPECT=1; shift ;;
-        --run-commit) RUN_COMMIT="${2:?--run-commit needs the address of the commit the CI run built}"; shift 2 ;;
-        --no-verify-tag) VERIFY_TAG=0; shift ;;
-        --no-remote-check) REMOTE_CHECK=0; shift ;;
-        --remote) REMOTE="${2:?--remote needs a name}"; shift 2 ;;
-        --*) echo "Unknown option $1. $usage" >&2; exit 2 ;;
+        --expect)
+            EXPECT="$(printf '%s' "${2:?--expect needs the SHA-256 from the CI run, or of an independent build}" | tr 'A-F' 'a-f')"; shift 2
+            ;;
+        --no-expect)
+            NO_EXPECT=1; shift
+            ;;
+        --run-commit)
+            RUN_COMMIT="${2:?--run-commit needs the address of the commit the CI run built}"; shift 2
+            ;;
+        --no-verify-tag)
+            VERIFY_TAG=0; shift
+            ;;
+        --no-remote-check)
+            REMOTE_CHECK=0; shift
+            ;;
+        --remote)
+            REMOTE="${2:?--remote needs a name}"; shift 2
+            ;;
+        --*)
+            echo "Unknown option $1. $usage" >&2; exit 2
+            ;;
         *) break ;;
     esac
 done
@@ -75,19 +89,29 @@ git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 BUILD_TOOLS="${BUILD_TOOLS:-$(ls -d "$SDK"/build-tools/*/ 2>/dev/null | sort -V | tail -n 1)}"
 BUILD_TOOLS="${BUILD_TOOLS%/}"
-if [ -x "$BUILD_TOOLS/apksigner" ]; then APKSIGNER="$BUILD_TOOLS/apksigner"
-elif command -v apksigner >/dev/null 2>&1; then APKSIGNER="$(command -v apksigner)"
-else echo "Missing: apksigner (set ANDROID_HOME, or put the Android build-tools on PATH)" >&2; exit 1
+if [ -x "$BUILD_TOOLS/apksigner" ]; then
+    APKSIGNER="$BUILD_TOOLS/apksigner"
+elif command -v apksigner >/dev/null 2>&1; then
+    APKSIGNER="$(command -v apksigner)"
+else
+    echo "Missing: apksigner (set ANDROID_HOME, or put the Android build-tools on PATH)" >&2; exit 1
 fi
 for tool in git unzip ssh-keygen; do
-    command -v "$tool" >/dev/null 2>&1 || { echo "Missing: $tool" >&2; exit 1; }
+    command -v "$tool" >/dev/null 2>&1 || {
+        echo "Missing: $tool" >&2; exit 1
+    }
 done
-if command -v sha256sum >/dev/null 2>&1; then sha256() { sha256sum "$@"; }
-elif command -v shasum >/dev/null 2>&1; then sha256() { shasum -a 256 "$@"; }
-else echo "Missing: sha256sum or shasum" >&2; exit 1
+if command -v sha256sum >/dev/null 2>&1; then
+    sha256() { sha256sum "$@"; }
+elif command -v shasum >/dev/null 2>&1; then
+    sha256() { shasum -a 256 "$@"; }
+else
+    echo "Missing: sha256sum or shasum" >&2; exit 1
 fi
 
-[ -f "$IN" ] || { echo "Missing: $IN (download it from the tag's CI run into $(pwd))" >&2; exit 1; }
+[ -f "$IN" ] || {
+    echo "Missing: $IN (download it from the tag's CI run into $(pwd))" >&2; exit 1
+}
 
 # 1. The independent build.
 got="$(sha256 "$IN" | cut -d' ' -f1)"
@@ -127,7 +151,7 @@ if [ "$VERIFY_TAG" = 1 ]; then
     sk="$(git -C "$REPO" config --path user.signingkey || true)"
     case "$sk" in
         key::*) pub="${sk#key::}" ;;
-        "ssh-"*" "*|"ecdsa-"*" "*|"sk-"*" "*) pub="$sk" ;;
+        "ssh-"*" "* | "ecdsa-"*" "* | "sk-"*" "*) pub="$sk" ;;
         "") pub="" ;;
         *) pub="$(head -n 1 "$sk" 2>/dev/null || true)" ;;
     esac
@@ -213,8 +237,8 @@ fi
 rm -f "$OUT.idsig"
 
 # One signer, v2 and v3, and valid for every Android version SeedTag installs on (minSdk 26).
-schemes="$("$APKSIGNER" verify -v --min-sdk-version 26 "$OUT" \
-    | grep -E '^(Verified using v[1-4] scheme|Number of signers)' || true)"
+schemes="$("$APKSIGNER" verify -v --min-sdk-version 26 "$OUT" |
+    grep -E '^(Verified using v[1-4] scheme|Number of signers)' || true)"
 for want in 'v1 scheme (JAR signing): false' 'v2 scheme (APK Signature Scheme v2): true' \
     'v3 scheme (APK Signature Scheme v3): true' 'Number of signers: 1'; do
     if ! printf '%s\n' "$schemes" | grep -qF "$want"; then
@@ -224,7 +248,7 @@ for want in 'v1 scheme (JAR signing): false' 'v2 scheme (APK Signature Scheme v2
     fi
 done
 
-expected="$(tr -d ' \n' < "$HERE/release-cert.sha256")"
+expected="$(tr -d ' \n' <"$HERE/release-cert.sha256")"
 actual="$("$APKSIGNER" verify --print-certs "$OUT" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
 if [ "$actual" != "$expected" ]; then
     rm -f "$OUT"
@@ -243,5 +267,5 @@ else
     echo "!! No python3 here: before publishing, run python3 -I -S seedtag.py apk-cert $OUT somewhere. It must say OK." >&2
 fi
 "$HERE/check-apk.sh" "$OUT"
-sha256 "$OUT" > "$OUT.sha256"
+sha256 "$OUT" >"$OUT.sha256"
 echo ">> $OUT is signed with the release key. Publish $OUT.sha256 and the certificate digest with it."

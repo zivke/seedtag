@@ -16,9 +16,9 @@ sudo chown -R vscode:vscode /home/vscode/.claude /home/vscode/.android /home/vsc
 #   latest — every release as it ships (default)
 #   stable — roughly a week behind, skips releases with major regressions
 if command -v claude >/dev/null 2>&1; then
-  claude update || true
+    claude update || true
 else
-  curl -fsSL https://claude.ai/install.sh | bash -s "${CLAUDE_CHANNEL:-latest}"
+    curl -fsSL https://claude.ai/install.sh | bash -s "${CLAUDE_CHANNEL:-latest}"
 fi
 claude --version || true
 
@@ -28,7 +28,7 @@ claude --version || true
 # container can read the key. Warn if an old setup still names it.
 ENV_FILE="$(dirname "$0")/../.env"
 if [ -f "$ENV_FILE" ] && grep -qE '^(KEYSTORE|KEY_PASS|KEY_ALIAS)=' "$ENV_FILE"; then
-  cat <<'WARN'
+    cat <<'WARN'
 
 !! .env still sets KEYSTORE / KEY_PASS / KEY_ALIAS. Release signing no longer
 !! happens in the container: remove those lines (and the key from the
@@ -41,13 +41,13 @@ fi
 echo ">> Android SDK: $ANDROID_HOME"
 ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms" | sed 's/^/     /'
 adb version | head -n 1
-echo "sdk.dir=$ANDROID_HOME" > "$(dirname "$0")/../local.properties"
+echo "sdk.dir=$ANDROID_HOME" >"$(dirname "$0")/../local.properties"
 
 # Fetch the Gradle distribution and dependencies once, into the gradle-cache
 # volume, so the first `make` isn't a surprise download. Never fails the create.
-( cd "$(dirname "$0")/.." && ./gradlew --quiet help >/dev/null 2>&1 ) \
-  && echo ">> Gradle ready" \
-  || echo "!! Gradle warm-up failed (offline?). The first make will retry."
+(cd "$(dirname "$0")/.." && ./gradlew --quiet help >/dev/null 2>&1) &&
+    echo ">> Gradle ready" ||
+    echo "!! Gradle warm-up failed (offline?). The first make will retry."
 
 cat <<'EOF'
 >> Next:

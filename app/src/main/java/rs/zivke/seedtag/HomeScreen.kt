@@ -4,19 +4,16 @@
 package rs.zivke.seedtag
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,10 +23,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import rs.zivke.seedtag.core.SafetyLevel
 
@@ -47,7 +47,11 @@ internal fun HomeScreen(vm: SeedTagViewModel) {
         ) {
             Logo()
             Text("SeedTag", style = MaterialTheme.typography.displaySmall, modifier = Modifier.semantics { heading() })
-            Text("Keep your seed phrase safe", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            Text(
+                "Keep your seed phrase safe",
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+            )
             Text(
                 "SeedTag puts your seed phrase on an NFC tag, locked with a password only you know. Later, SeedTag on " +
                     "any phone can check the tag or show the words again.",
@@ -59,11 +63,20 @@ internal fun HomeScreen(vm: SeedTagViewModel) {
         Promises(LocalRadios.current, vm.adviceLevel)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionLabel("What do you want to do?")
-            TaskCard(Screen.Backup, LineIcons.Lock, "Put your seed phrase on a tag, protected by a password.", main = true) {
+            TaskCard(
+                Screen.Backup,
+                LineIcons.Lock,
+                "Put your seed phrase on a tag, protected by a password.",
+                main = true,
+            ) {
                 vm.openTask(Screen.Backup)
             }
-            TaskCard(Screen.Verify, LineIcons.Check, "Make sure a tag works and your password opens the backup. The words " +
-                "stay hidden.") {
+            TaskCard(
+                Screen.Verify,
+                LineIcons.Check,
+                "Make sure a tag works and your password opens the backup. The words " +
+                    "stay hidden.",
+            ) {
                 vm.openTask(Screen.Verify)
             }
             TaskCard(Screen.Restore, LineIcons.Eye, "Type the password and see the words.") {
@@ -72,7 +85,9 @@ internal fun HomeScreen(vm: SeedTagViewModel) {
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionLabel("Done with a tag?")
-            TaskCard(Screen.Erase, LineIcons.Bin, "Remove a backup from a tag for good.", danger = true) { vm.openTask(Screen.Erase) }
+            TaskCard(Screen.Erase, LineIcons.Bin, "Remove a backup from a tag for good.", danger = true) {
+                vm.openTask(Screen.Erase)
+            }
         }
         HomeChecklist(vm)
         FinderCard(vm)
@@ -96,10 +111,12 @@ private fun Promises(radios: Radios, level: SafetyLevel?) {
                 Tone.Success,
                 "Never opens by itself",
                 "Open SeedTag first, then hold the tag to the phone. If SeedTag ever opens by itself, DO NOT use it!",
-                ("SeedTag reads tags only while you have SeedTag open on the screen, and never asks Android to open SeedTag for a " +
-                    "tag. Any other app may ask to open when a tag touches the phone, and a fake app could look just like " +
-                    "SeedTag to catch your password. The password plus the tag is the seed, so never type your password into " +
-                    "an app that opened by itself. Close that app, find out which app opened, and uninstall that app.")
+                (
+                    "SeedTag reads tags only while you have SeedTag open on the screen, and never asks Android to open SeedTag for a " +
+                        "tag. Any other app may ask to open when a tag touches the phone, and a fake app could look just like " +
+                        "SeedTag to catch your password. The password plus the tag is the seed, so never type your password into " +
+                        "an app that opened by itself. Close that app, find out which app opened, and uninstall that app."
+                    )
                     .takeIf { level != null && level >= SafetyLevel.Paranoid },
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -111,8 +128,9 @@ private fun Promises(radios: Radios, level: SafetyLevel?) {
                 technical = CLOSE_DETAILS,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            val restart = "When you're done, close SeedTag (**✕**) and restart the phone before turning airplane mode off. " +
-                "Some malware doesn't survive a restart, so whatever that malware caught never gets out."
+            val restart =
+                "When you're done, close SeedTag (**✕**) and restart the phone before turning airplane mode off. " +
+                    "Some malware doesn't survive a restart, so whatever that malware caught never gets out."
             if (radios.offline) {
                 Promise(
                     Tone.Success,
@@ -155,7 +173,11 @@ private fun Promise(tone: Tone, title: String, text: String, details: String? = 
     Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(iconOf(tone), null, tint = t.accent, modifier = Modifier.size(22.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = if (tone == Tone.Caution) c.error else Color.Unspecified)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (tone == Tone.Caution) c.error else Color.Unspecified,
+            )
             Text(marked(text), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
             details?.let { Expandable(it, c.onSurfaceVariant, c.primary) }
             if (technical != null && LocalTechnical.current) TechNote(technical)
@@ -196,7 +218,10 @@ private fun TaskCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Box(
-                Modifier.size(44.dp).background(if (main) c.onPrimary.copy(alpha = 0.16f) else c.surfaceContainerHighest, CircleShape),
+                Modifier.size(44.dp).background(
+                    if (main) c.onPrimary.copy(alpha = 0.16f) else c.surfaceContainerHighest,
+                    CircleShape,
+                ),
                 contentAlignment = Alignment.Center,
             ) { Icon(icon, null, tint = accent, modifier = Modifier.size(22.dp)) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -233,7 +258,10 @@ private fun FinderCard(vm: SeedTagViewModel) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(Modifier.size(44.dp).background(c.surfaceContainerHighest, CircleShape), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(44.dp).background(c.surfaceContainerHighest, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
                 Icon(LineIcons.Phone, null, tint = c.primary, modifier = Modifier.size(22.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -263,9 +291,17 @@ private fun TechnicalSwitch(vm: SeedTagViewModel) {
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)),
     ) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(SHOW_TECHNICAL, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    SHOW_TECHNICAL,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
                 Text(
                     "For experts: the chip, the data on the tag, the encryption and every check SeedTag runs.",
                     style = MaterialTheme.typography.bodyMedium,

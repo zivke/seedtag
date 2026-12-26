@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 zivke
+line-length = 120
+# The oldest Python seedtag.py supports: nothing newer may slip in.
+target-version = "py38"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP"]

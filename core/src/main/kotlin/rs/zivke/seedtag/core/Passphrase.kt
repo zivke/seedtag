@@ -12,6 +12,7 @@ import java.security.SecureRandom
  */
 object Passphrase {
     const val DEFAULT_WORDS = 7
+
     /** Below this estimate the app asks for confirmation before writing a tag. */
     const val MIN_BITS = 60
 
@@ -38,6 +39,7 @@ object Passphrase {
 
     /** Bits per word of a passphrase from [generate]: one of 2048, picked at random. */
     const val RANDOM_WORD_BITS = 11
+
     /** Bits per word the user chose: people pick common words and natural phrases, far from random. */
     const val CHOSEN_WORD_BITS = 6
 
@@ -48,7 +50,8 @@ object Passphrase {
      */
     fun isWordPassphrase(password: CharArray, length: Int = password.size): Boolean {
         val tokens = tokens(password, length)
-        return tokens.size >= 4 && tokens.all { (start, end, kind) -> kind == LETTERS && Bip39.indexOf(password, start, end, true) >= 0 }
+        return tokens.size >= 4 &&
+            tokens.all { (start, end, kind) -> kind == LETTERS && Bip39.indexOf(password, start, end, true) >= 0 }
     }
 
     fun estimateBits(password: CharArray, avoid: Set<String> = emptySet(), random: Boolean = false): Int =
@@ -87,7 +90,10 @@ object Passphrase {
         val whole = period(password, 0, length)
         if (whole < length) return estimateBits(password, whole, avoid)
 
-        var lower = false; var upper = false; var digit = false; var other = false
+        var lower = false
+        var upper = false
+        var digit = false
+        var other = false
         for (i in 0 until length) {
             val c = password[i]
             when {
@@ -141,7 +147,10 @@ object Passphrase {
         val words = ArrayList<IntRange>()
         var i = 0
         while (i < length) {
-            if (password[i].isWhitespace()) { i++; continue }
+            if (password[i].isWhitespace()) {
+                i++
+                continue
+            }
             val start = i
             while (i < length && !password[i].isWhitespace()) i++
             words += start until i
@@ -161,7 +170,10 @@ object Passphrase {
         val out = ArrayList<Triple<Int, Int, Int>>()
         var i = 0
         while (i < length) {
-            if (chars[i].isWhitespace()) { i++; continue }
+            if (chars[i].isWhitespace()) {
+                i++
+                continue
+            }
             val k = kind(chars[i])
             val start = i++
             if (k != OTHER) while (i < length && !chars[i].isWhitespace() && kind(chars[i]) == k) i++

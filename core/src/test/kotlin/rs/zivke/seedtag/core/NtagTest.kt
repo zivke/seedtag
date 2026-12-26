@@ -12,12 +12,14 @@ import org.junit.Test
 
 class NtagTest {
 
-    private fun hex(s: String) = s.replace(" ", "").let { h -> ByteArray(h.length / 2) { h.substring(2 * it, 2 * it + 2).toInt(16).toByte() } }
+    private fun hex(s: String) =
+        s.replace(" ", "").let { h -> ByteArray(h.length / 2) { h.substring(2 * it, 2 * it + 2).toInt(16).toByte() } }
 
     // Pages 0-3 and the GET_VERSION reply from memory dumps of real tags (Flipper .nfc / NFC Tools).
     private val nxpHead = hex("04 8D B4 B5  B2 A5 1C 90  9B 48 00 00  E1 10 12 00")
     private val otherMakerHead = hex("53 5D F1 77  FB 93 00 01  69 48 00 00  E1 10 12 00")
     private val ntag213Version = hex("00 04 04 02 01 00 0F 03")
+
     /** NTAG213 pages 29h-2Ch at the factory defaults, as an NXP chip reads them. */
     private val factory = hex("04 00 00 FF  00 05 00 00  00 00 00 00  00 00 00 00")
 
@@ -32,8 +34,14 @@ class NtagTest {
         assertEquals(NtagIdentity(NtagChip.Ntag213, genuine = false), NtagIdentity.of(nxpHead, feijuVersion))
         // The size byte and the version must agree.
         assertNull(NtagIdentity.of(nxpHead, hex("00 04 04 02 01 00 11 03")))
-        assertEquals(NtagChip.Ntag215, NtagIdentity.of(nxpHead.copyOf().also { it[14] = 0x3E }, hex("00 04 04 02 01 00 11 03"))!!.chip)
-        assertEquals(NtagChip.Ntag216, NtagIdentity.of(nxpHead.copyOf().also { it[14] = 0x6D }, hex("00 04 04 02 01 00 13 03"))!!.chip)
+        assertEquals(
+            NtagChip.Ntag215,
+            NtagIdentity.of(nxpHead.copyOf().also { it[14] = 0x3E }, hex("00 04 04 02 01 00 11 03"))!!.chip,
+        )
+        assertEquals(
+            NtagChip.Ntag216,
+            NtagIdentity.of(nxpHead.copyOf().also { it[14] = 0x6D }, hex("00 04 04 02 01 00 13 03"))!!.chip,
+        )
         // No version (the chip didn't answer GET_VERSION), another chip's version, no NDEF, an unknown size.
         assertNull(NtagIdentity.of(nxpHead, null))
         assertNull(NtagIdentity.of(nxpHead, hex("00 04 03 01 01 00 0B 03"))) // MIFARE Ultralight EV1
@@ -110,9 +118,18 @@ class NtagTest {
 
     @Test
     fun pagesFollowTheDatasheet() {
-        assertEquals(listOf(0x28, 0x29, 0x2B, 0x2C), NtagChip.Ntag213.let { listOf(it.dynLockPage, it.cfgPage, it.pwdPage, it.packPage) })
-        assertEquals(listOf(0x82, 0x83, 0x85, 0x86), NtagChip.Ntag215.let { listOf(it.dynLockPage, it.cfgPage, it.pwdPage, it.packPage) })
-        assertEquals(listOf(0xE2, 0xE3, 0xE5, 0xE6), NtagChip.Ntag216.let { listOf(it.dynLockPage, it.cfgPage, it.pwdPage, it.packPage) })
+        assertEquals(
+            listOf(0x28, 0x29, 0x2B, 0x2C),
+            NtagChip.Ntag213.let { listOf(it.dynLockPage, it.cfgPage, it.pwdPage, it.packPage) },
+        )
+        assertEquals(
+            listOf(0x82, 0x83, 0x85, 0x86),
+            NtagChip.Ntag215.let { listOf(it.dynLockPage, it.cfgPage, it.pwdPage, it.packPage) },
+        )
+        assertEquals(
+            listOf(0xE2, 0xE3, 0xE5, 0xE6),
+            NtagChip.Ntag216.let { listOf(it.dynLockPage, it.cfgPage, it.pwdPage, it.packPage) },
+        )
     }
 
     @Test
@@ -197,12 +214,22 @@ class NtagTest {
         assertArrayEquals(hex("9B48FFFF"), fresh.write(NtagLock.Part.Static).second)
 
         // All four done: read-only for good.
-        val head = nxpHead.copyOf().also { it[10] = -1; it[11] = -1; it[15] = 0x0F }
+        val head = nxpHead.copyOf().also {
+            it[10] = -1
+            it[11] = -1
+            it[15] = 0x0F
+        }
         val frozen = NtagConfig(NtagChip.Ntag213, hex("04 00 00 FF  40 05 00 00  00 00 00 00  00 00 00 00"))
         val done = NtagLock(NtagChip.Ntag213, head, hex("FF0F3FBD"), frozen)
         assertTrue(done.complete)
         // Android's lock cut short (board B3): only the CC says read-only.
-        val marked = NtagLock(NtagChip.Ntag213, nxpHead.copyOf().also { it[15] = 0x0F }, dyn, NtagConfig(NtagChip.Ntag213, factory))
+        val marked =
+            NtagLock(
+                NtagChip.Ntag213,
+                nxpHead.copyOf().also { it[15] = 0x0F },
+                dyn,
+                NtagConfig(NtagChip.Ntag213, factory),
+            )
         assertEquals(listOf(NtagLock.Part.Settings, NtagLock.Part.Data, NtagLock.Part.Static), marked.missing)
         assertTrue(marked.started)
         // Settings frozen, but behind someone's password: not SeedTag's lock.
@@ -220,7 +247,9 @@ class NtagTest {
         assertEquals(listOf(NtagLock.Part.Settings, NtagLock.Part.Data), l.missing)
         assertArrayEquals(hex("FF000F00"), l.write(NtagLock.Part.Data).second)
         assertEquals(0x82, l.write(NtagLock.Part.Data).first)
-        assertTrue(NtagLock(NtagChip.Ntag215, head, hex("FF000FBD"), factory215).missing == listOf(NtagLock.Part.Settings))
+        assertTrue(
+            NtagLock(NtagChip.Ntag215, head, hex("FF000FBD"), factory215).missing == listOf(NtagLock.Part.Settings),
+        )
         // A lock byte set beyond the datasheet's bits (RFUI) still counts as locked.
         assertTrue(NtagLock(NtagChip.Ntag215, head, hex("FFFF0FBD"), factory215).dataLocked)
     }
@@ -228,7 +257,11 @@ class NtagTest {
     @Test
     fun aLookalikesLock() {
         // Unused NTAG-only settings bytes (00h): CFGLCK on its own, AUTH0 still FFh.
-        val cfg = NtagConfig(NtagIdentity(NtagChip.Ntag213, genuine = false, extraPage = true), hex("00 00 00 FF  00 00 00 00  00 00 00 00  00 00 00 00"))
+        val cfg =
+            NtagConfig(
+                NtagIdentity(NtagChip.Ntag213, genuine = false, extraPage = true),
+                hex("00 00 00 FF  00 00 00 00  00 00 00 00  00 00 00 00"),
+            )
         assertArrayEquals(hex("40000000"), cfg.cfg1Frozen())
         val l = NtagLock(NtagChip.Ntag213, counterHead, counter28, cfg)
         assertEquals(NtagLock.Part.entries, l.missing)

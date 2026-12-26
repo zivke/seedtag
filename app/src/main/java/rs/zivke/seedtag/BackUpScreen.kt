@@ -4,8 +4,8 @@
 package rs.zivke.seedtag
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,9 +46,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -143,42 +143,54 @@ internal fun TagStep(vm: SeedTagViewModel) {
         bottom = {
             when {
                 check == null -> PrimaryButton("Scan tag", vm::scanToCheck)
+
                 vm.typingOldPassword -> {
                     SecretField("The old backup's password", vm, PwField.Old, revealDefault = false, active = true) {}
                     PasswordKeyboard(vm, PwField.Old)
                     PrimaryButton("Check password", vm::checkOldPassword, enabled = vm.passwordLength(PwField.Old) > 0)
                     TextButton(onClick = vm::cancelOldPassword, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
                 }
+
                 check.replaceable && !vm.oldBackupUnlocked -> {
                     PrimaryButton(TYPE_OLD_PASSWORD, vm::typeOldPassword)
                     SecondaryButton("Check another tag", vm::scanToCheck)
                 }
+
                 check.replaceable -> {
                     PrimaryButton("Continue with this tag", vm::continueAfterCheck)
                     SecondaryButton("Check another tag", vm::scanToCheck)
                 }
+
                 check.usable && check.classic -> {
                     PrimaryButton("Check another tag", vm::scanToCheck)
                     SecondaryButton("Use this tag anyway", vm::continueAfterCheck)
                 }
+
                 check.usable -> {
                     PrimaryButton("Continue with this tag", vm::continueAfterCheck)
                     SecondaryButton("Check another tag", vm::scanToCheck)
                 }
+
                 else -> PrimaryButton("Check another tag", vm::scanToCheck)
             }
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             StepHeader(
-                1, BACKUP_STEPS, "Check your tag",
+                1,
+                BACKUP_STEPS,
+                "Check your tag",
                 "First, SeedTag scans your tag to check whether the tag works, whether there's already data on the tag, and " +
                     "how many words fit. This step only looks: nothing on the tag is changed or deleted. " +
                     "Tap **Scan tag**, then hold the tag to the phone.${vm.radioAdvice}",
             )
             NfcSpotLink(vm)
         }
-        if (check != null && !vm.typingOldPassword) ScrollToResult { TagCheckResult(check, vm.otherMakerAnswer, vm.oldBackupUnlocked) }
+        if (check != null &&
+            !vm.typingOldPassword
+        ) {
+            ScrollToResult { TagCheckResult(check, vm.otherMakerAnswer, vm.oldBackupUnlocked) }
+        }
     }
 }
 
@@ -192,24 +204,38 @@ internal fun NfcSpotLink(vm: SeedTagViewModel) {
 @Composable
 private fun TagCheckResult(c: TagCheck, otherMakerAnswer: Boolean?, unlocked: Boolean) {
     val (title, hint) = when {
-        !c.supported -> "This tag can't be used" to
-            "This tag can't store data the way SeedTag needs. Use another tag (an NTAG215, for example)."
-        !c.writable -> "This tag can't be used" to "This tag is read-only, so the tag can't take a backup. Use another tag."
-        c.replaceable && unlocked -> "Password checked" to
-            "The new backup will replace the old backup on this tag (SeedTag asks once more first), and the tag is protected " +
-            "again with the new password."
-        c.replaceable -> "This tag holds a protected backup" to
-            "Nobody can change this tag without the backup's password. To write a new backup over the old backup, tap " +
-            "**$TYPE_OLD_PASSWORD** and type the old backup's password – SeedTag then removes the protection while writing. " +
-            "If you don't know the old backup's password, use another tag."
-        c.protected -> "This tag can't be used" to
-            "This tag is protected against changes with a password SeedTag can't work out, so the tag can't take a backup. " +
-            "Use another tag."
+        !c.supported ->
+            "This tag can't be used" to
+                "This tag can't store data the way SeedTag needs. Use another tag (an NTAG215, for example)."
+
+        !c.writable ->
+            "This tag can't be used" to
+                "This tag is read-only, so the tag can't take a backup. Use another tag."
+
+        c.replaceable && unlocked ->
+            "Password checked" to
+                "The new backup will replace the old backup on this tag (SeedTag asks once more first), and the tag is protected " +
+                "again with the new password."
+
+        c.replaceable ->
+            "This tag holds a protected backup" to
+                "Nobody can change this tag without the backup's password. To write a new backup over the old backup, tap " +
+                "**$TYPE_OLD_PASSWORD** and type the old backup's password – SeedTag then removes the protection while writing. " +
+                "If you don't know the old backup's password, use another tag."
+
+        c.protected ->
+            "This tag can't be used" to
+                "This tag is protected against changes with a password SeedTag can't work out, so the tag can't take a backup. " +
+                "Use another tag."
+
         c.tooSmall -> "This tag is too small" to "Use a bigger tag (an NTAG215, for example)."
-        c.classic -> "Another tag would be better" to
-            "This is a MIFARE Classic tag. Many phones can't read MIFARE Classic at all, so when you need the backup, your " +
-            "phone may not be able to read this tag. Use another tag (an NTAG213 or NTAG215, the chips SeedTag has been " +
-            "tested with, for example), or use this tag only to practise."
+
+        c.classic ->
+            "Another tag would be better" to
+                "This is a MIFARE Classic tag. Many phones can't read MIFARE Classic at all, so when you need the backup, your " +
+                "phone may not be able to read this tag. Use another tag (an NTAG213 or NTAG215, the chips SeedTag has been " +
+                "tested with, for example), or use this tag only to practise."
+
         else -> "This tag works" to null
     }
     val good = (c.usable && !c.classic) || (c.replaceable && unlocked)
@@ -217,28 +243,53 @@ private fun TagCheckResult(c: TagCheck, otherMakerAnswer: Boolean?, unlocked: Bo
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val t = colorsOf(if (good) Tone.Success else Tone.Caution)
             Box(Modifier.size(40.dp).background(t.container, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(iconOf(if (good) Tone.Success else Tone.Caution), null, tint = t.accent, modifier = Modifier.size(22.dp))
+                Icon(
+                    iconOf(if (good) Tone.Success else Tone.Caution),
+                    null,
+                    tint = t.accent,
+                    modifier = Modifier.size(22.dp),
+                )
             }
             Text(title, style = MaterialTheme.typography.titleMedium)
         }
-        hint?.let { Text(marked(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        hint?.let {
+            Text(
+                marked(it),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (c.supported && c.writable) {
             Facts(
                 buildList {
                     add(
                         Fact(
                             "Room",
-                            c.capacity?.let { roomText(it) } ?: "Not known yet – SeedTag checks again when writing the backup",
+                            c.capacity?.let { roomText(it) }
+                                ?: "Not known yet – SeedTag checks again when writing the backup",
                             if (c.tooSmall) Tone.Caution else null,
                         ),
                     )
                     add(protectionFact(c, otherMakerAnswer))
                     c.capacity?.let { add(Fact("NDEF space", capacityText(it, c.estimated), technical = true)) }
-                    add(Fact("State", if (c.ndef) "NDEF-formatted, read without problems" else "Blank – formatted when the backup is written", technical = true))
+                    add(
+                        Fact(
+                            "State",
+                            if (c.ndef) "NDEF-formatted, read without problems" else "Blank – formatted when the backup is written",
+                            technical = true,
+                        ),
+                    )
                     add(readOnlyFact(c))
                     when (c.content) {
-                        TagContent.Backup -> add(Fact("Holds", "A SeedTag backup. A new backup would replace the old backup " +
-                            "(SeedTag asks first).", Tone.Caution))
+                        TagContent.Backup -> add(
+                            Fact(
+                                "Holds",
+                                "A SeedTag backup. A new backup would replace the old backup " +
+                                    "(SeedTag asks first).",
+                                Tone.Caution,
+                            ),
+                        )
+
                         TagContent.NewerBackup -> add(
                             Fact(
                                 "Holds",
@@ -248,7 +299,15 @@ private fun TagCheckResult(c: TagCheck, otherMakerAnswer: Boolean?, unlocked: Bo
                                 Tone.Caution,
                             ),
                         )
-                        TagContent.Other -> add(Fact("Holds", "Other data, which the backup would replace (SeedTag asks first).", Tone.Caution))
+
+                        TagContent.Other -> add(
+                            Fact(
+                                "Holds",
+                                "Other data, which the backup would replace (SeedTag asks first).",
+                                Tone.Caution,
+                            ),
+                        )
+
                         TagContent.Empty -> add(Fact("Holds", "Nothing yet"))
                     }
                 },
@@ -259,8 +318,14 @@ private fun TagCheckResult(c: TagCheck, otherMakerAnswer: Boolean?, unlocked: Bo
 
 /** Back up's tag check: whether the tag can be made read-only for good (in Check a tag). Technical. */
 private fun readOnlyFact(c: TagCheck): Fact = when (c.canMakeReadOnly) {
-    true -> Fact("Read-only", "Can be made read-only for good, in **Check a tag** once the backup is written", technical = true)
+    true -> Fact(
+        "Read-only",
+        "Can be made read-only for good, in **Check a tag** once the backup is written",
+        technical = true,
+    )
+
     false -> Fact("Read-only", "Can't be made read-only from this phone", technical = true)
+
     null -> Fact("Read-only", "Not known yet – the tag is blank", technical = true)
 }
 
@@ -273,16 +338,23 @@ private fun protectionFact(c: TagCheck, otherMakerAnswer: Boolean?): Fact {
     val id = chip?.identity
     return when {
         chip == null && !c.ndef -> Fact(PROTECTION, "Known once the backup is written – the tag is blank")
+
         chip == null -> Fact(PROTECTION, "Not known")
+
         chip.unreadable -> Fact(PROTECTION, "$UNREADABLE. Use another tag.", Tone.Caution)
+
         id == null -> Fact(PROTECTION, "Not possible on this tag. The backup still works; keep the tag somewhere safe.")
+
         c.protected -> Fact(PROTECTION, "Already on", Tone.Caution)
+
         chip.settingsLocked -> Fact(PROTECTION, "Not possible – this tag's settings are frozen for good", Tone.Caution)
+
         !id.genuine -> when (otherMakerAnswer) {
             true -> Fact(PROTECTION, "Yes, as you chose, though the chip isn't original", Tone.Caution)
             false -> Fact(PROTECTION, "No, as you chose – anyone could change or erase the backup", Tone.Caution)
             null -> Fact(PROTECTION, "Not an original chip – SeedTag asks before protecting the tag", Tone.Caution)
         }
+
         else -> Fact(PROTECTION, "Yes – SeedTag protects the tag right after writing")
     }
 }
@@ -311,7 +383,12 @@ internal fun capacityText(bytes: Int, estimated: Boolean): String {
 @Composable
 private fun LengthStep(vm: SeedTagViewModel) {
     StepScreen(bottom = { SecondaryButton("Use another tag", vm::checkAnotherTag) }) {
-        StepHeader(2, BACKUP_STEPS, "How many words?", "Choose the number of words in your seed phrase. The keypad stops once that many are entered.")
+        StepHeader(
+            2,
+            BACKUP_STEPS,
+            "How many words?",
+            "Choose the number of words in your seed phrase. The keypad stops once that many are entered.",
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Bip39.validWordCounts.sorted().forEach { n ->
                 // Can't pick fewer words than are already entered (after Back from the keypad), nor
@@ -357,7 +434,11 @@ private fun LengthTile(n: Int, enabled: Boolean, modifier: Modifier, onClick: ()
             verticalArrangement = Arrangement.Center,
         ) {
             Text("$n", style = MaterialTheme.typography.headlineSmall)
-            Text("words", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "words",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -390,7 +471,9 @@ private fun WordsStep(vm: SeedTagViewModel) {
         },
     ) {
         StepHeader(
-            3, BACKUP_STEPS, "Enter your ${vm.wordCount} words",
+            3,
+            BACKUP_STEPS,
+            "Enter your ${vm.wordCount} words",
             "Type on the keypad and tap the matching word, or type the word out in full. The system keyboard and clipboard " +
                 "are never used.",
             compact = true,
@@ -399,7 +482,14 @@ private fun WordsStep(vm: SeedTagViewModel) {
         }
         // While the words are hidden, so are the letters being typed (the suggestions show the candidates).
         val current = if (vm.hideWords) "•".repeat(vm.prefixLength) else vm.revealPrefix()
-        WordGrid(vm.words, current = current, hidden = vm.hideWords, max = vm.wordCount, retyping = vm.retyping, onTap = vm::retypeWord)
+        WordGrid(
+            vm.words,
+            current = current,
+            hidden = vm.hideWords,
+            max = vm.wordCount,
+            retyping = vm.retyping,
+            onTap = vm::retypeWord,
+        )
         if (vm.words.isNotEmpty() && vm.retyping == null) {
             Text(
                 "A wrong word? Tap the wrong word to type that word again.",
@@ -421,13 +511,23 @@ private fun WordStatus(vm: SeedTagViewModel) {
     val status = vm.mnemonicStatus
     val colors = MaterialTheme.colorScheme
     val (text, color) = when {
-        vm.wordNeedsTap -> "That's already a word. If that's your word, tap the word below; if not, go on typing." to colors.primary
+        vm.wordNeedsTap ->
+            "That's already a word. If that's your word, tap the word below; if not, go on typing." to
+                colors.primary
+
         again != null -> "Typing word ${again + 1} again" to colors.primary
+
         status is MnemonicStatus.Invalid -> status.reason to colors.error
+
         status is MnemonicStatus.Valid -> "Valid ${status.count}-word phrase" to LocalExtra.current.success
+
         else -> "${vm.words.size} of ${vm.wordCount} words" to colors.onSurfaceVariant
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium,
@@ -457,7 +557,9 @@ private fun ReviewStep(vm: SeedTagViewModel) {
         },
     ) {
         StepHeader(
-            4, BACKUP_STEPS, "Check your words",
+            4,
+            BACKUP_STEPS,
+            "Check your words",
             "Compare every word with your written seed, one by one and in order, before SeedTag encrypts the phrase.",
             compact = true,
         ) {
@@ -466,8 +568,10 @@ private fun ReviewStep(vm: SeedTagViewModel) {
         WordGrid(vm.words, hidden = vm.hideWords, max = vm.wordCount, onTap = vm::fixWord)
         if (vm.hideWords) {
             Text(
-                marked("Tap **Show words** to compare the words – **All words match** works only while the words are shown. " +
-                    "Make sure nobody can see the screen."),
+                marked(
+                    "Tap **Show words** to compare the words – **All words match** works only while the words are shown. " +
+                        "Make sure nobody can see the screen.",
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -498,7 +602,9 @@ internal fun Suggestions(words: List<String>, onPick: (String) -> Unit) {
                 onClick = { onPick(w) },
                 label = { Text(w, style = MaterialTheme.typography.bodyLarge) },
                 shape = MaterialTheme.shapes.small,
-                colors = SuggestionChipDefaults.suggestionChipColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                colors = SuggestionChipDefaults.suggestionChipColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ),
                 border = null,
             )
         }
@@ -506,13 +612,31 @@ internal fun Suggestions(words: List<String>, onPick: (String) -> Unit) {
 }
 
 /** What a screen reader says for one cell of [WordGrid]: a hidden word or hidden letters only by count. */
-private fun wordCellSpoken(n: Int, shown: String, typing: Boolean, hidden: Boolean, current: String?, again: Boolean = false): String = when {
-    typing && again && hidden -> "Word $n, typing the word again, " + hiddenLength(current.orEmpty().length).replace("character", "letter")
-    typing && again -> if (current.isNullOrEmpty()) "Word $n, typing the word again, nothing typed yet" else "Word $n, typing the " +
-        "word again: $current"
+private fun wordCellSpoken(
+    n: Int,
+    shown: String,
+    typing: Boolean,
+    hidden: Boolean,
+    current: String?,
+    again: Boolean = false,
+): String = when {
+    typing && again && hidden ->
+        "Word $n, typing the word again, " +
+            hiddenLength(current.orEmpty().length).replace("character", "letter")
+
+    typing && again -> if (current.isNullOrEmpty()) {
+        "Word $n, typing the word again, nothing typed yet"
+    } else {
+        "Word $n, typing the " +
+            "word again: $current"
+    }
+
     typing && hidden -> "Word $n, " + hiddenLength(current.orEmpty().length).replace("character", "letter")
+
     typing -> if (current.isNullOrEmpty()) "Word $n, nothing typed yet" else "Word $n, typed so far: $current"
+
     hidden -> "Word $n, hidden"
+
     else -> "Word $n, $shown"
 }
 
@@ -524,13 +648,30 @@ private fun wordCellSpoken(n: Int, shown: String, typing: Boolean, hidden: Boole
  */
 @Composable
 internal fun WordGrid(
-    words: List<String>, current: String? = null, hidden: Boolean = false, max: Int = 24,
-    retyping: Int? = null, onTap: ((Int) -> Unit)? = null,
+    words: List<String>,
+    current: String? = null,
+    hidden: Boolean = false,
+    max: Int = 24,
+    retyping: Int? = null,
+    onTap: ((Int) -> Unit)? = null,
 ) {
     // Same mask for every word, so it doesn't give away word lengths.
     val cells = words.mapIndexed { i, w ->
-        if (i == retyping && current != null) Triple(i + 1, "$current▏", true) else Triple(i + 1, if (hidden) "••••••" else w, false)
-    } + if (current != null && retyping == null && words.size < max) listOf(Triple(words.size + 1, "$current▏", true)) else emptyList()
+        if (i == retyping &&
+            current != null
+        ) {
+            Triple(i + 1, "$current▏", true)
+        } else {
+            Triple(i + 1, if (hidden) "••••••" else w, false)
+        }
+    } +
+        if (current != null && retyping == null &&
+            words.size < max
+        ) {
+            listOf(Triple(words.size + 1, "$current▏", true))
+        } else {
+            emptyList()
+        }
     val wordStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp)
     val numberStyle = MaterialTheme.typography.labelSmall
     val measurer = rememberTextMeasurer()
@@ -556,14 +697,27 @@ internal fun WordGrid(
                                 .heightIn(min = 44.dp)
                                 .clip(MaterialTheme.shapes.small)
                                 .background(MaterialTheme.colorScheme.surfaceContainer)
-                                .then(if (typing) Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small) else Modifier)
+                                .then(
+                                    if (typing) {
+                                        Modifier.border(
+                                            1.5.dp,
+                                            MaterialTheme.colorScheme.primary,
+                                            MaterialTheme.shapes.small,
+                                        )
+                                    } else {
+                                        Modifier
+                                    },
+                                )
                                 .then(if (tap != null) Modifier.clickable { tap(n - 1) } else Modifier)
                                 // Read as one, and only what's shown: a hidden word isn't spelled out by its dots (board B28).
                                 .clearAndSetSemantics {
                                     contentDescription = wordCellSpoken(n, w, typing, hidden, current, again)
                                     if (tap != null) {
                                         role = Role.Button
-                                        onClick(if (again) "keep word $n" else "type word $n again") { tap(n - 1); true }
+                                        onClick(if (again) "keep word $n" else "type word $n again") {
+                                            tap(n - 1)
+                                            true
+                                        }
                                     }
                                 }
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
@@ -611,12 +765,28 @@ private fun PasswordStep(vm: SeedTagViewModel) {
             "Anyone who finds the tag can try passwords offline, without limit. And if you lose the password, nothing can " +
                 "open the tag – not SeedTag, not the developer, nobody. SeedTag couldn't change or erase the tag any more " +
                 "either – the tag's protection comes from this password.",
-            (if (vm.adviceLevel?.has(SafetyStep.OwnPassphrase) == true) "A 7-word passphrase is strongly recommended – at " +
-                "this level, a passphrase you made yourself with coins or dice. " else "A generated 7-word passphrase is " +
-                "strongly recommended. ") +
+            (
+                if (vm.adviceLevel?.has(SafetyStep.OwnPassphrase) ==
+                    true
+                ) {
+                    "A 7-word passphrase is strongly recommended – at " +
+                        "this level, a passphrase you made yourself with coins or dice. "
+                } else {
+                    "A generated 7-word passphrase is " +
+                        "strongly recommended. "
+                }
+                ) +
                 "Write the password down twice, label both copies \"SeedTag password\" and keep the copies and the tag in " +
-                    "different places" +
-                (if (vm.adviceLevel?.has(SafetyStep.CopiesApart) == true) " (at this level, each copy in a separate place)" else "") +
+                "different places" +
+                (
+                    if (vm.adviceLevel?.has(SafetyStep.CopiesApart) ==
+                        true
+                    ) {
+                        " (at this level, each copy in a separate place)"
+                    } else {
+                        ""
+                    }
+                    ) +
                 ". There's no reset and no recovery – keep the copies safe, and keep another backup of the seed itself. If " +
                 "the copies go missing, assume that someone found the copies – move the funds to a new seed, and destroy the " +
                 "old tags, which nothing can erase without the password.",
@@ -647,18 +817,28 @@ private fun PasswordStep(vm: SeedTagViewModel) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val on = MaterialTheme.colorScheme.onPrimaryContainer
                     if (copying) {
-                        Text("Now type the passphrase from your written copy", style = MaterialTheme.typography.labelLarge, color = on)
                         Text(
-                            marked("The passphrase is hidden, so that **Repeat password** checks what you wrote down, not " +
-                                "the screen. If the two don't match, your written copy has a mistake – correct the copy " +
-                                "before writing the tag. **Show the passphrase again** clears what you've typed here, so you " +
-                                "type the passphrase from your copy once more."),
+                            "Now type the passphrase from your written copy",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = on,
+                        )
+                        Text(
+                            marked(
+                                "The passphrase is hidden, so that **Repeat password** checks what you wrote down, not " +
+                                    "the screen. If the two don't match, your written copy has a mistake – correct the copy " +
+                                    "before writing the tag. **Show the passphrase again** clears what you've typed here, so you " +
+                                    "type the passphrase from your copy once more.",
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = on.copy(alpha = 0.8f),
                         )
                         Link("Show the passphrase again") { vm.showPassphraseAgain() }
                     } else {
-                        Text("Write this passphrase down now and label the paper \"SeedTag password\"", style = MaterialTheme.typography.labelLarge, color = on)
+                        Text(
+                            "Write this passphrase down now and label the paper \"SeedTag password\"",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = on,
+                        )
                         Text(
                             vm.revealPassword(PwField.Password),
                             fontFamily = FontFamily.Monospace,
@@ -693,7 +873,11 @@ private fun PasswordStep(vm: SeedTagViewModel) {
         ) {
             if (!vm.generatedPassphrase) vm.passwordField = PwField.Password
         }
-        if (vm.passwordLength(PwField.Password) > 0) StrengthMeter(vm.passwordBits, vm.generatedPassphrase, vm.passwordCountsAsDice, vm.passwordIsWords)
+        if (vm.passwordLength(PwField.Password) >
+            0
+        ) {
+            StrengthMeter(vm.passwordBits, vm.generatedPassphrase, vm.passwordCountsAsDice, vm.passwordIsWords)
+        }
         if (vm.passwordHasStraySpaces) {
             Text(STRAY_SPACES, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }
@@ -707,10 +891,18 @@ private fun PasswordStep(vm: SeedTagViewModel) {
             vm.passwordField = PwField.Repeat
         }
         if (vm.passwordLength(PwField.Repeat) > 0 && !vm.passwordsMatch) {
-            Text("The passwords don't match", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            Text(
+                "The passwords don't match",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
         }
         if (vm.passwordLength(PwField.Password) > 0 && vm.passwordSharesSeedWords) {
-            Notice(Tone.Caution, "The password uses words from your seed", "Anyone who sees the password learns part of the seed. Choose different words.")
+            Notice(
+                Tone.Caution,
+                "The password uses words from your seed",
+                "Anyone who sees the password learns part of the seed. Choose different words.",
+            )
         }
         if (vm.showTechnical) ProtectSwitch(vm)
     }
@@ -720,7 +912,11 @@ private fun PasswordStep(vm: SeedTagViewModel) {
 @Composable
 private fun ProtectSwitch(vm: SeedTagViewModel) {
     Row(
-        Modifier.fillMaxWidth().toggleable(vm.protectBackup, role = Role.Switch, onValueChange = vm::switchProtectBackup),
+        Modifier.fillMaxWidth().toggleable(
+            vm.protectBackup,
+            role = Role.Switch,
+            onValueChange = vm::switchProtectBackup,
+        ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -749,6 +945,7 @@ private fun StrengthMeter(bits: Int, generated: Boolean, dice: Boolean, words: B
     val x = LocalExtra.current
     val (level, msg, color) = when {
         generated -> Triple(3, "Strong · ≈$bits bits · generated at random", x.success)
+
         // Board B7: a generated passphrase retyped for another tag is as strong as it was.
         bits < 50 && words -> Triple(
             1,
@@ -756,7 +953,13 @@ private fun StrengthMeter(bits: Int, generated: Boolean, dice: Boolean, words: B
                 "tag of the same seed, say), the passphrase is as strong as before.",
             MaterialTheme.colorScheme.error,
         )
-        bits < 50 -> Triple(1, "Weak · ≈$bits bits · can be cracked offline. Use a passphrase.", MaterialTheme.colorScheme.error)
+
+        bits < 50 -> Triple(
+            1,
+            "Weak · ≈$bits bits · can be cracked offline. Use a passphrase.",
+            MaterialTheme.colorScheme.error,
+        )
+
         // Paranoid and Maximum: BIP39 words only, rated as chosen with coins or dice (SAFETY-LEVELS.md).
         dice -> Triple(
             2,
@@ -764,6 +967,7 @@ private fun StrengthMeter(bits: Int, generated: Boolean, dice: Boolean, words: B
                 "were chosen – words you picked yourself are far weaker.",
             x.fair,
         )
+
         else -> Triple(
             2,
             "≈$bits bits at most · SeedTag can't rate a password you chose – well-known phrases, quotes, names and dates are " +
@@ -774,7 +978,12 @@ private fun StrengthMeter(bits: Int, generated: Boolean, dice: Boolean, words: B
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             repeat(3) { i ->
-                Box(Modifier.weight(1f).height(4.dp).background(if (i < level) color else MaterialTheme.colorScheme.outlineVariant, CircleShape))
+                Box(
+                    Modifier.weight(1f).height(4.dp).background(
+                        if (i < level) color else MaterialTheme.colorScheme.outlineVariant,
+                        CircleShape,
+                    ),
+                )
             }
         }
         Text(msg, style = MaterialTheme.typography.bodySmall, color = color)
@@ -787,7 +996,11 @@ private fun DoneStep(vm: SeedTagViewModel) {
     StepScreen(
         bottom = {
             // Not tested: the same button goes on where the scans ended, as long as the password is still there.
-            if (guarded == null || (guarded == Guarded.Untested && vm.canProtect)) PrimaryButton(CHECK_BACKUP, vm::checkBackup)
+            if (guarded == null ||
+                (guarded == Guarded.Untested && vm.canProtect)
+            ) {
+                PrimaryButton(CHECK_BACKUP, vm::checkBackup)
+            }
             SecondaryButton(COPY_BUTTON, vm::copyBackup, enabled = vm.writtenText != null)
             SecondaryButton("Back up another seed", vm::startOver)
         },
@@ -799,13 +1012,19 @@ private fun DoneStep(vm: SeedTagViewModel) {
                 "The backup is on the tag and was read back, but the scans that check the backup again and protect the tag " +
                     "didn't happen. Tap **$CHECK_BACKUP** and hold the same tag to the phone, as often as SeedTag asks.",
             )
+
             Guarded.Protected -> Hero(
                 Tone.Success,
                 "Backup done",
                 "Written, scanned again and checked, and protected against changes – nobody can change or erase the backup " +
                     "without your password. Any phone with SeedTag can read the tag.",
             )
-            else -> Hero(Tone.Success, "Backup done", "Written, scanned again and checked – your password opens the backup.")
+
+            else -> Hero(
+                Tone.Success,
+                "Backup done",
+                "Written, scanned again and checked – your password opens the backup.",
+            )
         }
         guarded?.let { GuardedNotice(it) }
         when (vm.backupRest) {
@@ -818,6 +1037,7 @@ private fun DoneStep(vm: SeedTagViewModel) {
                 )
                 SecondaryButton("Clear old data", vm::clearRest)
             }
+
             Rest.NotPossible -> {
                 Notice(
                     Tone.Info,
@@ -831,6 +1051,7 @@ private fun DoneStep(vm: SeedTagViewModel) {
                         "Ultralight and compatible chips) whose memory layout SeedTag can be sure of.",
                 )
             }
+
             Rest.Cleared, null -> Unit
         }
         val codes = idsShown(vm)
@@ -839,17 +1060,27 @@ private fun DoneStep(vm: SeedTagViewModel) {
                 Facts(
                     listOfNotNull(
                         Fact("Seed ID", it, mono = true),
-                        vm.writtenText?.let(SeedBox::checkCodeOf)?.let { code -> Fact("Tag check code", code, mono = true) },
+                        vm.writtenText?.let(SeedBox::checkCodeOf)?.let { code ->
+                            Fact("Tag check code", code, mono = true)
+                        },
                     ),
                 )
                 val computer = vm.adviceLevel?.let { l -> l >= SafetyLevel.Paranoid } == true
                 Text(
-                    marked("Neither is secret. If the backup is intact, **Check a tag** shows the same seed ID. The seed ID " +
-                        "is SeedTag's own, not the fingerprint a wallet shows. Write the tag check code on the tag's label " +
-                        "or with your written password" +
-                        (if (computer) " – if someone ever types the tag's text into SeedTag's computer tool, the tool shows " +
-                            "the code before asking for the password, and a different code means a typo, not a wrong " +
-                            "password." else ".")),
+                    marked(
+                        "Neither is secret. If the backup is intact, **Check a tag** shows the same seed ID. The seed ID " +
+                            "is SeedTag's own, not the fingerprint a wallet shows. Write the tag check code on the tag's label " +
+                            "or with your written password" +
+                            (
+                                if (computer) {
+                                    " – if someone ever types the tag's text into SeedTag's computer tool, the tool shows " +
+                                        "the code before asking for the password, and a different code means a typo, not a wrong " +
+                                        "password."
+                                } else {
+                                    "."
+                                }
+                                ),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -860,12 +1091,16 @@ private fun DoneStep(vm: SeedTagViewModel) {
                 "seed's entropy, the key from Argon2id (t=3, 64 MiB) of your password; salt and nonce are worked out from " +
                 "the seed and password. The write read the record back and compared every byte, also raw page by page; the " +
                 "next tap compared every byte again on a fresh read" +
-                (if (guarded == Guarded.Protected) {
-                    " and set the write password: PWD and PACK from an HMAC of the AES key, PROT 0, AUTHLIM 0, AUTH0 02h. " +
-                        "The last tap, after the chip had restarted, checked that a spare page, the lock bytes' page and " +
-                        "CFG0 refuse a write (of their own bytes) without the password, and accept the write with the " +
-                        "password. The password goes to the tag unencrypted whenever it's set, tested or removed."
-                } else ".") +
+                (
+                    if (guarded == Guarded.Protected) {
+                        " and set the write password: PWD and PACK from an HMAC of the AES key, PROT 0, AUTHLIM 0, AUTH0 02h. " +
+                            "The last tap, after the chip had restarted, checked that a spare page, the lock bytes' page and " +
+                            "CFG0 refuse a write (of their own bytes) without the password, and accept the write with the " +
+                            "password. The password goes to the tag unencrypted whenever it's set, tested or removed."
+                    } else {
+                        "."
+                    }
+                    ) +
                 " FORMAT.md has the details; python3 -I -S seedtag.py verify checks the text on a computer.",
         )
         // No advice: no next steps.
@@ -913,15 +1148,24 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
         )
     }
     if (has(SafetyStep.NoteCodes)) {
-        add("Write the tag check code on the tag's label, and the tag check code and the seed ID on the heir sheet (HEIR-SHEET.md).")
+        add(
+            "Write the tag check code on the tag's label, and the tag check code and the seed ID on the heir sheet (HEIR-SHEET.md).",
+        )
     }
     if (has(SafetyStep.MakeReadOnly)) {
-        add("Only after all that, tap **Make tag read-only** in **Check a tag**. Read-only is permanent, and a read-only tag " +
-            "needs no password that a radio receiver nearby could pick up.")
+        add(
+            "Only after all that, tap **Make tag read-only** in **Check a tag**. Read-only is permanent, and a read-only tag " +
+                "needs no password that a radio receiver nearby could pick up.",
+        )
     }
     when {
-        has(SafetyStep.ThreeTags) -> add("Make two more tags with **$COPY_BUTTON**, and keep the three in three different places.")
-        has(SafetyStep.SecondTag) -> add("For a second tag kept somewhere else, tap **$COPY_BUTTON** – the same backup, the same password.")
+        has(SafetyStep.ThreeTags) -> add(
+            "Make two more tags with **$COPY_BUTTON**, and keep the three in three different places.",
+        )
+
+        has(SafetyStep.SecondTag) -> add(
+            "For a second tag kept somewhere else, tap **$COPY_BUTTON** – the same backup, the same password.",
+        )
     }
     add(
         "Keep the tags and the two written copies of the password in different places" +
@@ -929,9 +1173,17 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
             " and a copy of the seed itself on metal or paper somewhere else again – NFC chips can fail. Anyone who finds " +
             "that copy has your seed; the app Seedcoy can disguise that copy (see *$SEEDCOY_TITLE* in About).",
     )
-    if (has(SafetyStep.Shielded)) add("Keep the tags in a metal box or shielding sleeve, and don't carry the tags around.")
-    if (has(SafetyStep.HeirSheet)) add("Fill in the heir sheet, so whoever has to recover the seed knows what the tag is and " +
-        "where the pieces are.")
+    if (has(SafetyStep.Shielded)) {
+        add(
+            "Keep the tags in a metal box or shielding sleeve, and don't carry the tags around.",
+        )
+    }
+    if (has(SafetyStep.HeirSheet)) {
+        add(
+            "Fill in the heir sheet, so whoever has to recover the seed knows what the tag is and " +
+                "where the pieces are.",
+        )
+    }
     if (has(SafetyStep.ToolOnTwoMedia)) {
         add(
             "Keep SeedTag's computer tool on two media (printed, and on a USB stick), with its SHA-256 on the heir sheet – " +
@@ -939,7 +1191,11 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
         )
     }
     if (has(SafetyStep.YearlyVerify)) add("Check every tag again once a year, in **Check a tag**.")
-    if (has(SafetyStep.NeverOnline)) add("Keep this phone offline in a drawer, with SeedTag on it, for the yearly check.")
+    if (has(SafetyStep.NeverOnline)) {
+        add(
+            "Keep this phone offline in a drawer, with SeedTag on it, for the yearly check.",
+        )
+    }
     if (has(SafetyStep.RecoveryDrill)) {
         add(
             "Rehearse the recovery once. On an offline computer, open a tag's text with SeedTag's computer tool and your " +
@@ -954,12 +1210,23 @@ private fun nextSteps(level: SafetyLevel): List<String> = buildList {
 private fun GuardedNotice(g: Guarded) {
     when (g) {
         Guarded.Protected -> Unit
+
         Guarded.NotPossible -> Notice(Tone.Info, "Not protected against changes", NOT_PROTECTABLE_PLAIN)
-        Guarded.Declined -> Notice(Tone.Caution, "Not protected against changes", "As you chose. $UNPROTECTED_MEANS $READ_ONLY_WAY_OUT")
+
+        Guarded.Declined -> Notice(
+            Tone.Caution,
+            "Not protected against changes",
+            "As you chose. $UNPROTECTED_MEANS $READ_ONLY_WAY_OUT",
+        )
+
         Guarded.Untested -> Notice(Tone.Info, "Protection on, not tested yet", UNTESTED)
+
         Guarded.Partly -> Notice(Tone.Caution, PARTLY_PROTECTED, PARTLY)
+
         Guarded.NotEnforced -> Notice(Tone.Caution, PROTECTION_FAILED, NOT_ENFORCED)
+
         Guarded.NotEnforcedOn -> Notice(Tone.Caution, PROTECTION_FAILED, NOT_ENFORCED_ON)
+
         Guarded.NotYet -> Notice(Tone.Caution, "Not protected against changes yet", NOT_YET)
     }
 }
@@ -1017,7 +1284,9 @@ internal fun CloseSection(vm: SeedTagViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionLabel("When you're done")
         Text(
-            marked("**Close SeedTag** clears everything and ends SeedTag. Then restart the phone before going back online."),
+            marked(
+                "**Close SeedTag** clears everything and ends SeedTag. Then restart the phone before going back online.",
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

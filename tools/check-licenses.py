@@ -11,10 +11,12 @@
 
     python3 tools/check-licenses.py    # exits 1 on any problem (part of make check)
 """
+
 import os
 import re
 import subprocess
 import sys
+
 import tomllib
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -41,18 +43,21 @@ def problems():
         if read(a) != read(b):
             found.append(f"{b} isn't the same as {a}")
     mit = read("LICENSES/MIT.txt").decode("utf-8")
-    permission = " ".join(mit[mit.index("Permission is hereby granted"):].split())
+    permission = " ".join(mit[mit.index("Permission is hereby granted") :].split())
     for name, line in NOTICES.items():
         text = " ".join(read(os.path.join("app/src/main/res/raw", name)).decode("utf-8").split())
         if line not in text:
-            found.append(f"res/raw/{name} lacks \"{line}\"")
+            found.append(f'res/raw/{name} lacks "{line}"')
         # Bouncy Castle words its MIT notice slightly differently ("sub license"): kept as its jar has it, so
         # only the notice's two key sentences are checked there; SeedTag's own BIP-0039 notice is the full text.
-        wanted = [permission] if name == "license_mit_bip39.txt" else [
-            "Permission is hereby granted, free of charge", "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY"]
+        wanted = (
+            [permission]
+            if name == "license_mit_bip39.txt"
+            else ["Permission is hereby granted, free of charge", 'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY']
+        )
         for w in wanted:
             if w not in text:
-                found.append(f"res/raw/{name} lacks the MIT permission notice (\"{w[:40]}…\")")
+                found.append(f'res/raw/{name} lacks the MIT permission notice ("{w[:40]}…")')
     return found
 
 
@@ -63,8 +68,10 @@ SPDX = re.compile(r"SPDX-License-Identifier:\s*([A-Za-z0-9.+ ()-]+?)\s*(?:-->|\*
 
 def glob_re(pattern):
     """REUSE.toml's globs: ** matches across directories, * within one."""
-    out = "".join(".*" if part == "**" else "[^/]*" if part == "*" else re.escape(part)
-                  for part in re.split(r"(\*\*|\*)", pattern))
+    out = "".join(
+        ".*" if part == "**" else "[^/]*" if part == "*" else re.escape(part)
+        for part in re.split(r"(\*\*|\*)", pattern)
+    )
     return re.compile(out + "$")
 
 

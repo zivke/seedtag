@@ -38,7 +38,8 @@ class UltralightCAuth(key: ByteArray, rndA: ByteArray) {
             iv = out.copyOfRange(8, 16)
             return out
         } finally {
-            rndB.fill(0); plain.fill(0)
+            rndB.fill(0)
+            plain.fill(0)
         }
     }
 
@@ -50,12 +51,15 @@ class UltralightCAuth(key: ByteArray, rndA: ByteArray) {
         try {
             return MessageDigest.isEqual(got, expected)
         } finally {
-            got.fill(0); expected.fill(0)
+            got.fill(0)
+            expected.fill(0)
         }
     }
 
     fun wipe() {
-        key24.fill(0); rndA.fill(0); iv.fill(0)
+        key24.fill(0)
+        rndA.fill(0)
+        iv.fill(0)
     }
 
     private fun crypt(mode: Int, iv: ByteArray, data: ByteArray): ByteArray {

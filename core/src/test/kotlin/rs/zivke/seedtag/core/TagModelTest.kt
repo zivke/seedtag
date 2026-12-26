@@ -21,8 +21,13 @@ class TagModelTest {
         val target = OverwriteTarget(ByteArray(7), ByteArray(0))
         val reads = listOf(TagRequest.Check, TagRequest.Read(), TagRequest.Read(withInfo = true), TagRequest.Inspect)
         val writes = listOf(
-            TagRequest.Write("x"), TagRequest.Finish("x", null), TagRequest.Lock("x"), TagRequest.Erase(target),
-            TagRequest.ClearRest("x"), TagRequest.Prepare(ByteArray(7)), TagRequest.Protect("x", s),
+            TagRequest.Write("x"),
+            TagRequest.Finish("x", null),
+            TagRequest.Lock("x"),
+            TagRequest.Erase(target),
+            TagRequest.ClearRest("x"),
+            TagRequest.Prepare(ByteArray(7)),
+            TagRequest.Protect("x", s),
             TagRequest.Unprotect("x", s),
         )
         reads.forEach { assertFalse(it.toString(), it.changesTag) }
@@ -96,7 +101,10 @@ class TagModelTest {
         assertNull(Type2Memory.wrapPage(chip(1000))) // no wrap where any known chip ends
         assertNull(Type2Memory.wrapPage { ByteArray(4) }) // a short read
         val probed = mutableListOf<Int>()
-        Type2Memory.wrapPage { probed += it; chip(45)(it) }
+        Type2Memory.wrapPage {
+            probed += it
+            chip(45)(it)
+        }
         assertEquals(listOf(0, 0x0D, 0x11, 0x27, 0x2A), probed) // stops at the wrap: never asks for pages past it
     }
 
@@ -125,15 +133,44 @@ class TagModelTest {
 
     @Test
     fun backAction() {
-        assertEquals(BackAction.ClosePage, BackAction.of(pageOpen = true, onWordsStep = true, onReviewStep = false, onPasswordStep = false, onTask = true, holdsSecrets = true))
-        assertEquals(BackAction.BackToLength, BackAction.of(false, onWordsStep = true, onReviewStep = false, onPasswordStep = false, onTask = true, holdsSecrets = true))
-        assertEquals(BackAction.BackToWords, BackAction.of(false, false, onReviewStep = true, onPasswordStep = false, onTask = true, holdsSecrets = true))
-        assertEquals(BackAction.BackToReview, BackAction.of(false, false, false, onPasswordStep = true, onTask = true, holdsSecrets = false))
+        assertEquals(
+            BackAction.ClosePage,
+            BackAction.of(
+                pageOpen = true,
+                onWordsStep = true,
+                onReviewStep = false,
+                onPasswordStep = false,
+                onTask = true,
+                holdsSecrets = true,
+            ),
+        )
+        assertEquals(
+            BackAction.BackToLength,
+            BackAction.of(
+                false,
+                onWordsStep = true,
+                onReviewStep = false,
+                onPasswordStep = false,
+                onTask = true,
+                holdsSecrets = true,
+            ),
+        )
+        assertEquals(
+            BackAction.BackToWords,
+            BackAction.of(false, false, onReviewStep = true, onPasswordStep = false, onTask = true, holdsSecrets = true),
+        )
+        assertEquals(
+            BackAction.BackToReview,
+            BackAction.of(false, false, false, onPasswordStep = true, onTask = true, holdsSecrets = false),
+        )
         // Any other step of a task: back to the start page, which asks first if that clears anything.
         assertEquals(BackAction.ToHome, BackAction.of(false, false, false, false, onTask = true, holdsSecrets = true))
         assertEquals(BackAction.ToHome, BackAction.of(false, false, false, false, onTask = true, holdsSecrets = false))
         // On the start page: leave the app, asking first only if something would be lost.
-        assertEquals(BackAction.AskToLeave, BackAction.of(false, false, false, false, onTask = false, holdsSecrets = true))
+        assertEquals(
+            BackAction.AskToLeave,
+            BackAction.of(false, false, false, false, onTask = false, holdsSecrets = true),
+        )
         assertNull(BackAction.of(false, false, false, false, false, false))
     }
 
@@ -206,10 +243,16 @@ class TagModelTest {
         assertTrue(MifareMad.listsNdef(other1, hex("0000E103000000000000000000000000")))
         assertTrue(MifareMad.listsNdef(other1, hex("000003E1000000000000000000000000")))
         // Free sectors and other applications; CRC and info byte that look like 03E1 don't count.
-        assertFalse(MifareMad.listsNdef(hex("03E10000000000000000000000000000"), hex("00000000000000000000000000000000")))
-        assertFalse(MifareMad.listsNdef(hex("AB010148014800000000000000000000"), hex("00000000000000000000000000000000")))
+        assertFalse(
+            MifareMad.listsNdef(hex("03E10000000000000000000000000000"), hex("00000000000000000000000000000000")),
+        )
+        assertFalse(
+            MifareMad.listsNdef(hex("AB010148014800000000000000000000"), hex("00000000000000000000000000000000")),
+        )
         // Not split across two entries either.
-        assertFalse(MifareMad.listsNdef(hex("AB010003E10000000000000000000000"), hex("00000000000000000000000000000000")))
+        assertFalse(
+            MifareMad.listsNdef(hex("AB010003E10000000000000000000000"), hex("00000000000000000000000000000000")),
+        )
     }
 
     /** Board F26: what Make tag read-only finds between the backup and the lock page. */
@@ -224,6 +267,9 @@ class TagModelTest {
         assertEquals(Type2Memory.Frozen.Clean(listOf(7, 39)), Type2Memory.frozen(data(12 to 1, 143 to 1), message))
         assertEquals(Type2Memory.Frozen.NotAsWritten, Type2Memory.frozen(data(5 to 1), message))
         assertEquals(Type2Memory.Frozen.NotAsWritten, Type2Memory.frozen(ByteArray(144), message))
-        assertEquals(Type2Memory.Frozen.Leftover, Type2Memory.frozen(data(9 to 0xFE, 10 to 0, 11 to 7, 1 to 7), ByteArray(7) { 0x55 }))
+        assertEquals(
+            Type2Memory.Frozen.Leftover,
+            Type2Memory.frozen(data(9 to 0xFE, 10 to 0, 11 to 7, 1 to 7), ByteArray(7) { 0x55 }),
+        )
     }
 }

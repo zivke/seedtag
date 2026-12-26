@@ -253,7 +253,13 @@ object SeedBox {
         val case = !lowered.contentEquals(collapsed)
         val out = ArrayList<Pair<PasswordFix, CharArray>>(2)
         if (spaces) out += PasswordFix.Spaces to collapsed else collapsed.fill('\u0000')
-        if (case) out += (if (spaces) PasswordFix.SpacesAndCase else PasswordFix.Case) to lowered else lowered.fill('\u0000')
+        if (case) {
+            out += (if (spaces) PasswordFix.SpacesAndCase else PasswordFix.Case) to lowered
+        } else {
+            lowered.fill(
+                '\u0000',
+            )
+        }
         return out
     }
 
@@ -289,7 +295,10 @@ object SeedBox {
             if (isPasswordSpace(c)) {
                 if (n > 0) gap = true
             } else {
-                if (gap) { tmp[n++] = ' '; gap = false }
+                if (gap) {
+                    tmp[n++] = ' '
+                    gap = false
+                }
                 tmp[n++] = c
             }
         }
@@ -384,18 +393,18 @@ object SeedBox {
      * missing or extra `=` at the end are all accepted. Same rules as blob_from_text() in
      * seedtag.py, checked against blob-text.tsv.
      */
+
     /**
      * Whether [text] is exactly what SeedTag writes for its blob: standard Base64 with its `=` and
      * nothing else. Whatever [fromBase64] forgives makes it false, and so do unused bits in the last
      * character that aren't zero, which decoders ignore. Same as text_is_exact() in seedtag.py,
      * checked against blob-text.tsv.
      */
-    fun isExactText(text: String): Boolean =
-        try {
-            toBase64(fromBase64(text)) == text
-        } catch (_: SeedTagException.Malformed) {
-            false
-        }
+    fun isExactText(text: String): Boolean = try {
+        toBase64(fromBase64(text)) == text
+    } catch (_: SeedTagException.Malformed) {
+        false
+    }
 
     fun fromBase64(text: String): ByteArray {
         var s = text.filterNot { isPasswordSpace(it) }
@@ -436,7 +445,8 @@ object SeedBox {
         try {
             return h.take(4).joinToString("") { "%02x".format(it) }
         } finally {
-            input.fill(0); h.fill(0)
+            input.fill(0)
+            h.fill(0)
         }
     }
 }

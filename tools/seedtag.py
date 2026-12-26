@@ -309,6 +309,7 @@ _INDEX = {w: i for i, w in enumerate(WORDLIST)}
 
 # ---------------------------------------------------------------- BIP39 ----
 
+
 def entropy_to_words(entropy: bytes) -> "list[str]":
     if len(entropy) not in (16, 20, 24, 28, 32):
         raise ValueError("entropy must be 16/20/24/28/32 bytes")
@@ -334,8 +335,10 @@ def words_to_entropy(words: "list[str]") -> bytes:
     entropy = (bits >> cs_bits).to_bytes(ent_bits // 8, "big")
     checksum = bits & ((1 << cs_bits) - 1)
     if hashlib.sha256(entropy).digest()[0] >> (8 - cs_bits) != checksum:
-        raise ValueError("checksum mismatch - check the words. If every word is right, this isn't "
-                         "a BIP39 phrase (an Electrum phrase, for example).")
+        raise ValueError(
+            "checksum mismatch - check the words. If every word is right, this isn't "
+            "a BIP39 phrase (an Electrum phrase, for example)."
+        )
     return entropy
 
 
@@ -344,6 +347,7 @@ def normalize_words(s: str) -> "list[str]":
 
 
 # ----------------------------------------------------------------- crypto ---
+
 
 class NoArgon2(ValueError):
     pass
@@ -362,8 +366,9 @@ def _argon2_cryptography(pw: bytes, salt: bytes) -> bytes:
     except Exception as e:  # installed, but broken
         raise _Unavailable(f"cryptography doesn't load ({type(e).__name__})") from None
     try:
-        return Argon2id(salt=salt, length=KEY_LEN, iterations=ARGON_T,
-                        lanes=ARGON_P, memory_cost=ARGON_M_KIB).derive(pw)
+        return Argon2id(salt=salt, length=KEY_LEN, iterations=ARGON_T, lanes=ARGON_P, memory_cost=ARGON_M_KIB).derive(
+            pw
+        )
     except UnsupportedAlgorithm:
         # cryptography >= 44 built against an OpenSSL without Argon2 (older than 3.2)
         raise _Unavailable("this cryptography build has no Argon2id") from None
@@ -376,8 +381,9 @@ def _argon2_cffi(pw: bytes, salt: bytes) -> bytes:
         raise _Unavailable("argon2-cffi isn't installed") from None
     except Exception as e:  # installed, but broken
         raise _Unavailable(f"argon2-cffi doesn't load ({type(e).__name__})") from None
-    return hash_secret_raw(pw, salt, time_cost=ARGON_T, memory_cost=ARGON_M_KIB,
-                           parallelism=ARGON_P, hash_len=KEY_LEN, type=Type.ID)
+    return hash_secret_raw(
+        pw, salt, time_cost=ARGON_T, memory_cost=ARGON_M_KIB, parallelism=ARGON_P, hash_len=KEY_LEN, type=Type.ID
+    )
 
 
 def _argon2_builtin(pw: bytes, salt: bytes) -> bytes:
@@ -390,8 +396,7 @@ def _note(msg: str) -> None:
 
 
 # Tried in this order; all give the same bytes.
-KDF_BACKENDS = (("cryptography", _argon2_cryptography), ("argon2-cffi", _argon2_cffi),
-                ("built-in", _argon2_builtin))
+KDF_BACKENDS = (("cryptography", _argon2_cryptography), ("argon2-cffi", _argon2_cffi), ("built-in", _argon2_builtin))
 kdf_used = None  # name of the backend the last derive_key() used, for the CLI to report
 builtin_only = False  # --builtin: only the built-in Argon2id and AES-GCM, no package
 _broken = set()  # packages that failed unexpectedly in this run: not tried again
@@ -424,8 +429,10 @@ def _argon2(pw: bytes, salt: bytes) -> bytes:
             continue
         kdf_used = name
         return key
-    raise NoArgon2("no Argon2id available (" + "; ".join(why) + "). "
-                   "Install one: pip install 'cryptography>=44' or pip install argon2-cffi")
+    raise NoArgon2(
+        "no Argon2id available (" + "; ".join(why) + "). "
+        "Install one: pip install 'cryptography>=44' or pip install argon2-cffi"
+    )
 
 
 class NoAesGcm(ValueError):
@@ -444,8 +451,9 @@ def _aesgcm(decrypt_only: bool = False):
         if decrypt_only:
             return AesGcmBuiltin, InvalidTagBuiltin
         what = "isn't installed" if isinstance(e, ImportError) else f"doesn't load ({type(e).__name__})"
-        raise NoAesGcm(f"encrypting needs the cryptography package (AES-GCM), which {what}. "
-                       "Install it: pip install cryptography") from None
+        raise NoAesGcm(
+            f"encrypting needs the cryptography package (AES-GCM), which {what}. Install it: pip install cryptography"
+        ) from None
     return AESGCM, InvalidTag
 
 
@@ -467,8 +475,7 @@ def derived_nonce(key: bytes) -> bytes:
     return hmac.new(key, NONCE_LABEL, hashlib.sha256).digest()[:NONCE_LEN]
 
 
-def seal(entropy: bytes, password: str, salt: "bytes | None" = None,
-         nonce: "bytes | None" = None) -> bytes:
+def seal(entropy: bytes, password: str, salt: "bytes | None" = None, nonce: "bytes | None" = None) -> bytes:
     """A backup's blob. Without salt and nonce, the derived ones; fixed ones are for test vectors only, and come
     together (board C36): a fixed salt with the derived nonce gives one key and one nonce for every seed sealed
     with that password, which breaks AES-GCM. Same rule as SeedBox.seal in the app."""
@@ -490,10 +497,10 @@ def salt_and_nonce(blob: bytes, entropy: bytes, key: bytes) -> str:
     them), "random" (an older SeedTag or seedtag.py, or another tool), or "mismatch": the nonce is the derived one
     but the salt isn't, which no honest writer produces, so the salt may hide something. The salt is only checked
     (one more Argon2id run) when the nonce says the tag was written the new way."""
-    nonce = blob[1 + SALT_LEN:1 + SALT_LEN + NONCE_LEN]
+    nonce = blob[1 + SALT_LEN : 1 + SALT_LEN + NONCE_LEN]
     if not hmac.compare_digest(nonce, derived_nonce(key)):
         return "random"
-    return "derived" if hmac.compare_digest(blob[1:1 + SALT_LEN], derived_salt(entropy)) else "mismatch"
+    return "derived" if hmac.compare_digest(blob[1 : 1 + SALT_LEN], derived_salt(entropy)) else "mismatch"
 
 
 class WrongPassword(ValueError):
@@ -503,8 +510,10 @@ class WrongPassword(ValueError):
 _B64_ALPHABET = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")
 # Characters of a backup's text, = included, for 12, 15, 18, 21 and 24 words.
 TEXT_LENGTHS = tuple((1 + SALT_LEN + NONCE_LEN + n + TAG_LEN + 2) // 3 * 4 for n in (16, 20, 24, 28, 32))
-_LENGTHS_HINT = (f"A SeedTag backup's text is {', '.join(map(str, TEXT_LENGTHS[:-1]))} or {TEXT_LENGTHS[-1]} "
-                 "characters long (12, 15, 18, 21 or 24 words), counting any = at the end.")
+_LENGTHS_HINT = (
+    f"A SeedTag backup's text is {', '.join(map(str, TEXT_LENGTHS[:-1]))} or {TEXT_LENGTHS[-1]} "
+    "characters long (12, 15, 18, 21 or 24 words), counting any = at the end."
+)
 
 
 def blob_from_text(text: str) -> bytes:
@@ -520,11 +529,15 @@ def blob_from_text(text: str) -> bytes:
         if c == "=":
             raise ValueError("the text has an = before its end: = can only come last. Check what you copied.")
         if c not in _B64_ALPHABET:
-            raise ValueError(f"the text contains {c!r}, which can't be in it: only A-Z, a-z, 0-9, + and / "
-                             "(and = at the end). Check what you copied.")
+            raise ValueError(
+                f"the text contains {c!r}, which can't be in it: only A-Z, a-z, 0-9, + and / "
+                "(and = at the end). Check what you copied."
+            )
     if len(body) % 4 == 1:
-        raise ValueError(f"the text is {len(body)} characters long without the = at the end, which can't be "
-                         f"right: a character is missing or one too many. {_LENGTHS_HINT}")
+        raise ValueError(
+            f"the text is {len(body)} characters long without the = at the end, which can't be "
+            f"right: a character is missing or one too many. {_LENGTHS_HINT}"
+        )
     return base64.b64decode(body + "=" * (-len(body) % 4))
 
 
@@ -568,24 +581,30 @@ def check_format(blob: bytes) -> None:
     backup has). Before the password is asked for (board RT-9): an heir shouldn't type it for nothing."""
     if not blob or blob[0] != VERSION:
         if blob and VERSION < blob[0] <= MAX_FUTURE_VERSION:
-            raise ValueError(f"this tag was written by a newer version of SeedTag (format {blob[0]}): "
-                             "use a current seedtag.py. If you typed the text in, check its first "
-                             "characters too: a backup from this version starts with A, then one of Q-Z or a-f.")
-        raise ValueError(f"not a SeedTag backup (unknown format {blob[:1].hex() or 'empty'}). If you typed "
-                         "the text in, check its first characters: a backup starts with A, then one of "
-                         "Q-Z or a-f.")
+            raise ValueError(
+                f"this tag was written by a newer version of SeedTag (format {blob[0]}): "
+                "use a current seedtag.py. If you typed the text in, check its first "
+                "characters too: a backup from this version starts with A, then one of Q-Z or a-f."
+            )
+        raise ValueError(
+            f"not a SeedTag backup (unknown format {blob[:1].hex() or 'empty'}). If you typed "
+            "the text in, check its first characters: a backup starts with A, then one of "
+            "Q-Z or a-f."
+        )
     ent_len = len(blob) - 1 - SALT_LEN - NONCE_LEN - TAG_LEN
     if ent_len not in (16, 20, 24, 28, 32):
-        raise ValueError(f"the text is {(len(blob) + 2) // 3 * 4} characters long, counting = at the end, "
-                         f"which isn't a backup's length: a character is missing or one too many. {_LENGTHS_HINT}")
+        raise ValueError(
+            f"the text is {(len(blob) + 2) // 3 * 4} characters long, counting = at the end, "
+            f"which isn't a backup's length: a character is missing or one too many. {_LENGTHS_HINT}"
+        )
 
 
 def _open_with_key(blob: bytes, password: str) -> "tuple[bytes, bytes]":
     """open_blob, plus the AES key that opened it: (entropy, key)."""
     check_format(blob)
-    salt = blob[1:1 + SALT_LEN]
-    nonce = blob[1 + SALT_LEN:1 + SALT_LEN + NONCE_LEN]
-    ct = blob[1 + SALT_LEN + NONCE_LEN:]
+    salt = blob[1 : 1 + SALT_LEN]
+    nonce = blob[1 + SALT_LEN : 1 + SALT_LEN + NONCE_LEN]
+    ct = blob[1 + SALT_LEN + NONCE_LEN :]
     aesgcm, InvalidTag = _aesgcm(decrypt_only=True)
     key = derive_key(password, salt)
     try:
@@ -611,8 +630,10 @@ FIXES = {"Spaces": "extra spaces", "Case": "capital letters", "SpacesAndCase": "
 # exactly: str.isspace() as of Python 3.12, Unicode White_Space plus U+001C-U+001F. Same list as
 # SeedBox.isPasswordSpace in the app.
 PASSWORD_SPACES = frozenset(
-    "\t\n\v\f\r\x1c\x1d\x1e\x1f \x85\xa0\u1680" + "".join(map(chr, range(0x2000, 0x200B)))
-    + "\u2028\u2029\u202f\u205f\u3000")
+    "\t\n\v\f\r\x1c\x1d\x1e\x1f \x85\xa0\u1680"
+    + "".join(map(chr, range(0x2000, 0x200B)))
+    + "\u2028\u2029\u202f\u205f\u3000"
+)
 
 
 def _collapse_spaces(password: str) -> str:
@@ -798,10 +819,16 @@ def _gb_indexes():
     cols = [[2 * i + 16 * k + h for k in range(8) for h in (0, 1)] for i in range(8)]
     out = []
     for v in rows + cols:
-        out += [(v[0], v[4], v[8], v[12]), (v[1], v[5], v[9], v[13]),
-                (v[2], v[6], v[10], v[14]), (v[3], v[7], v[11], v[15]),
-                (v[0], v[5], v[10], v[15]), (v[1], v[6], v[11], v[12]),
-                (v[2], v[7], v[8], v[13]), (v[3], v[4], v[9], v[14])]
+        out += [
+            (v[0], v[4], v[8], v[12]),
+            (v[1], v[5], v[9], v[13]),
+            (v[2], v[6], v[10], v[14]),
+            (v[3], v[7], v[11], v[15]),
+            (v[0], v[5], v[10], v[15]),
+            (v[1], v[6], v[11], v[12]),
+            (v[2], v[7], v[8], v[13]),
+            (v[3], v[4], v[9], v[14]),
+        ]
     return out
 
 
@@ -835,9 +862,13 @@ def argon2id_builtin(pw: bytes, salt: bytes, t: int, m_kib: int, length: int) ->
     p, kind, version = 1, 2, 0x13
     h0 = hashlib.blake2b(
         struct.pack("<6I", p, length, m_kib, t, version, kind)
-        + struct.pack("<I", len(pw)) + pw + struct.pack("<I", len(salt)) + salt
+        + struct.pack("<I", len(pw))
+        + pw
+        + struct.pack("<I", len(salt))
+        + salt
         + struct.pack("<II", 0, 0),  # no secret, no associated data
-        digest_size=64).digest()
+        digest_size=64,
+    ).digest()
     q = 4 * (m_kib // 4)  # blocks in the one lane
     if q < 8:
         raise ValueError("Argon2id needs at least 8 KiB")
@@ -897,7 +928,7 @@ def _xtime(a: int) -> int:
 
 
 def _aes256_round_keys(key: bytes) -> list:
-    w = [list(key[i:i + 4]) for i in range(0, 32, 4)]
+    w = [list(key[i : i + 4]) for i in range(0, 32, 4)]
     rcon = 1
     for i in range(8, 60):
         temp = w[i - 1]
@@ -908,7 +939,7 @@ def _aes256_round_keys(key: bytes) -> list:
         elif i % 8 == 4:
             temp = [_SBOX[b] for b in temp]
         w.append([a ^ b for a, b in zip(w[i - 8], temp)])
-    return [sum(w[4 * r:4 * r + 4], []) for r in range(15)]
+    return [sum(w[4 * r : 4 * r + 4], []) for r in range(15)]
 
 
 def _aes_encrypt_block(round_keys: list, block: bytes) -> bytes:
@@ -919,10 +950,14 @@ def _aes_encrypt_block(round_keys: list, block: bytes) -> bytes:
         if rnd < 14:  # MixColumns, not in the last round
             mixed = []
             for c in range(0, 16, 4):
-                a0, a1, a2, a3 = s[c:c + 4]
+                a0, a1, a2, a3 = s[c : c + 4]
                 e = a0 ^ a1 ^ a2 ^ a3
-                mixed += [a0 ^ e ^ _xtime(a0 ^ a1), a1 ^ e ^ _xtime(a1 ^ a2),
-                          a2 ^ e ^ _xtime(a2 ^ a3), a3 ^ e ^ _xtime(a3 ^ a0)]
+                mixed += [
+                    a0 ^ e ^ _xtime(a0 ^ a1),
+                    a1 ^ e ^ _xtime(a1 ^ a2),
+                    a2 ^ e ^ _xtime(a2 ^ a3),
+                    a3 ^ e ^ _xtime(a3 ^ a0),
+                ]
             s = mixed
         s = [b ^ k for b, k in zip(s, round_keys[rnd])]
     return bytes(s)
@@ -931,7 +966,8 @@ def _aes_encrypt_block(round_keys: list, block: bytes) -> bytes:
 def _ghash(h: int, aad: bytes, ct: bytes) -> int:
     def blocks(data):
         data += bytes(-len(data) % 16)
-        return [int.from_bytes(data[i:i + 16], "big") for i in range(0, len(data), 16)]
+        return [int.from_bytes(data[i : i + 16], "big") for i in range(0, len(data), 16)]
+
     y = 0
     for x in blocks(aad) + blocks(ct) + [(8 * len(aad)) << 64 | 8 * len(ct)]:
         x ^= y
@@ -966,7 +1002,7 @@ class AesGcmBuiltin:
         out = bytearray()
         for i in range(0, len(ct), 16):
             stream = _aes_encrypt_block(self._keys, nonce + struct.pack(">I", 2 + i // 16))
-            out += bytes(a ^ b for a, b in zip(ct[i:i + 16], stream))
+            out += bytes(a ^ b for a, b in zip(ct[i : i + 16], stream))
         return bytes(out)
 
 
@@ -991,7 +1027,11 @@ _NTAG = {
 _NXP_CFG0, _NXP_CFG1 = bytes.fromhex("04 00 00 FF"), bytes.fromhex("00 05 00 00")  # factory settings
 # The dynamic lock bytes 0-2 with every lock and block-locking bit set, RFUI bits 0 (NTAG213/215/216 datasheet,
 # figures 10-12): what SeedTag's Make tag read-only writes, as the static lock bytes FF FF and CC byte 3 0F.
-_DYN_LOCK = {"NTAG213": bytes.fromhex("FF 0F 3F"), "NTAG215": bytes.fromhex("FF 00 0F"), "NTAG216": bytes.fromhex("FF 3F 7F")}
+_DYN_LOCK = {
+    "NTAG213": bytes.fromhex("FF 0F 3F"),
+    "NTAG215": bytes.fromhex("FF 00 0F"),
+    "NTAG216": bytes.fromhex("FF 3F 7F"),
+}
 
 
 # NFC Tools' text export: "[ 04:8D:B4:B5 ] Addr. 00 : DATA", the page number in hex.
@@ -1057,8 +1097,10 @@ def parse_dump(text: str) -> "tuple[dict, dict]":
             # Printed in messages: no control characters from a crafted file reach the terminal (board RT-9).
             fields[_printable(key)] = _printable(value)
     if fields.get("Filetype") != "Flipper NFC device" or not pages:
-        raise ValueError("this isn't a memory dump: a Flipper .nfc file (NFC Tools and the Flipper Zero export "
-                         "one), or the text NFC Tools saves from Read memory.")
+        raise ValueError(
+            "this isn't a memory dump: a Flipper .nfc file (NFC Tools and the Flipper Zero export "
+            "one), or the text NFC Tools saves from Read memory."
+        )
     return fields, pages
 
 
@@ -1080,10 +1122,10 @@ def _tlvs(data: bytes) -> "tuple[list, int | None]":
         if length == 0xFF:
             if i + 3 >= len(data):
                 raise ValueError("a TLV is cut off at the end of the data area")
-            length, header = int.from_bytes(data[i + 2:i + 4], "big"), 4
+            length, header = int.from_bytes(data[i + 2 : i + 4], "big"), 4
         if i + header + length > len(data):
             raise ValueError("a TLV runs past the end of the data area")
-        out.append((t, data[i + header:i + header + length]))
+        out.append((t, data[i + header : i + header + length]))
         i += header + length
     return out, None
 
@@ -1104,40 +1146,60 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
     total = int(fields.get("Pages total", "0") or 0)
     extra = total not in _NTAG and total - 1 in _NTAG  # one page more than an NXP chip: a lookalike's
     if total not in _NTAG and not extra:
-        raise ValueError(f"this dump is of a {fields.get('NTAG/Ultralight type') or fields.get('Device type') or 'tag'} "
-                         f"with {total or 'an unknown number of'} pages: only NTAG213, NTAG215 and NTAG216, and "
-                         "lookalikes with their layout, can be checked so far.")
+        raise ValueError(
+            f"this dump is of a {fields.get('NTAG/Ultralight type') or fields.get('Device type') or 'tag'} "
+            f"with {total or 'an unknown number of'} pages: only NTAG213, NTAG215 and NTAG216, and "
+            "lookalikes with their layout, can be checked so far."
+        )
     chip, version, cc_size, cfg = _NTAG[total - extra]
     got_version = fields.get("Mifare version", "").replace(" ", "").lower()
-    version_lookalike = len(got_version) == 16 and got_version != version and \
-        got_version[:2] + got_version[4:] == version[:2] + version[4:]
+    version_lookalike = (
+        len(got_version) == 16
+        and got_version != version
+        and got_version[:2] + got_version[4:] == version[:2] + version[4:]
+    )
     first = pages.get(0, b"\x04")
     lookalike = extra or first[0] != 0x04 or version_lookalike
     out = []
 
-    def ok(m): out.append(("OK", m))
-    def note(m): out.append(("NOTE", m))
-    def warn(m): out.append(("WARN", m))
-    def fail(m): out.append(("FAIL", m))
+    def ok(m):
+        out.append(("OK", m))
+
+    def note(m):
+        out.append(("NOTE", m))
+
+    def warn(m):
+        out.append(("WARN", m))
+
+    def fail(m):
+        out.append(("FAIL", m))
 
     missing = [n for n in range(total) if n not in pages]
     if missing:
-        fail(f"{len(missing)} of {total} pages weren't read (from page {missing[0]}). A page that won't read can "
-             "be behind a password: hold the tag still and dump it again.")
+        fail(
+            f"{len(missing)} of {total} pages weren't read (from page {missing[0]}). A page that won't read can "
+            "be behind a password: hold the tag still and dump it again."
+        )
         return out, None
     past = [n for n in pages if n >= total]
     if past:
-        fail(f"The dump has {len(past)} more page{'s' if past[1:] else ''} than the {total} it says the tag has (page {min(past)}"
-             f"{' on' if past[1:] else ''}): it isn't as the tag was read, or the chip is an unknown one.")
+        fail(
+            f"The dump has {len(past)} more page{'s' if past[1:] else ''} than the {total} it says the tag has (page {min(past)}"
+            f"{' on' if past[1:] else ''}): it isn't as the tag was read, or the chip is an unknown one."
+        )
     ok(f"{chip}{' lookalike' if lookalike else ''}: all {total} pages read.")
     if fields.get("Format") == "NFC Tools text" and not lookalike:
-        note(f"This dump holds only the pages, not the chip's version, signature or counters: it can't show "
-             f"whether this is a genuine NXP {chip}. NFC Tools' Export .nfc includes them.")
+        note(
+            f"This dump holds only the pages, not the chip's version, signature or counters: it can't show "
+            f"whether this is a genuine NXP {chip}. NFC Tools' Export .nfc includes them."
+        )
     if fields.get("NTAG/Ultralight type", chip) != chip and not extra:
         warn(f"The dump calls the chip {fields['NTAG/Ultralight type']}, but its page count is an {chip}'s.")
     if got_version and got_version != version and not version_lookalike:
-        fail(f"The chip's version ({fields['Mifare version']}) isn't an {chip}'s: an unknown chip, whose "
-             "memory can hold more than the pages shown.")
+        fail(
+            f"The chip's version ({fields['Mifare version']}) isn't an {chip}'s: an unknown chip, whose "
+            "memory can hold more than the pages shown."
+        )
     if fields.get("Signature"):
         note("The chip's signature is in the dump, but this program doesn't check it.")
 
@@ -1147,115 +1209,161 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
         if p0[0] != 0x04:
             why.append(f"the serial number starts with {p0[0]:02X}, not 04 (NXP's maker code)")
         if version_lookalike:
-            why.append(f"its version ({fields['Mifare version']}) has maker code {got_version[2:4].upper()}, not "
-                       "NXP's 04")
+            why.append(
+                f"its version ({fields['Mifare version']}) has maker code {got_version[2:4].upper()}, not NXP's 04"
+            )
         if extra:
             why.append(f"it has one page more than an NXP {chip}")
-        warn(f"Not an NXP {chip}: {'; '.join(why)}. An NTAG21x lookalike, which SeedTag doesn't officially "
-             "support. Its memory may hold more than the pages shown, and nobody documents how long it keeps "
-             "its data: use it for practice, not for the backup.")
+        warn(
+            f"Not an NXP {chip}: {'; '.join(why)}. An NTAG21x lookalike, which SeedTag doesn't officially "
+            "support. Its memory may hold more than the pages shown, and nobody documents how long it keeps "
+            "its data: use it for practice, not for the backup."
+        )
     if p0[3] != 0x88 ^ p0[0] ^ p0[1] ^ p0[2] or p2[0] != p1[0] ^ p1[1] ^ p1[2] ^ p1[3]:
         fail("The serial number's check bytes (pages 0-2) don't match: not what a genuine chip reports.")
     elif not got_version or got_version == version:
-        ok("The serial number's check bytes match" + (f", and the chip says it's an NXP {chip}." if got_version else "."))
+        ok(
+            "The serial number's check bytes match"
+            + (f", and the chip says it's an NXP {chip}." if got_version else ".")
+        )
 
     dyn, cfg0, cfg1, pwd, pack = (pages[cfg + k] for k in (-1, 0, 1, 2, 3))
     static_lock, dyn_lock = p2[2:4], dyn[0:3]
     if p3[0:3] != bytes([0xE1, 0x10, cc_size]) or p3[3] not in (0x00, 0x0F):
-        fail(f"The capability container (page 3) is {p3.hex(' ')}, not E1 10 {cc_size:02X} 00 (or 0F when "
-             "read-only).")
+        fail(f"The capability container (page 3) is {p3.hex(' ')}, not E1 10 {cc_size:02X} 00 (or 0F when read-only).")
     locked = any(static_lock) or any(dyn_lock) or p3[3] == 0x0F
     want = _DYN_LOCK[chip]
     # CFGLCK (ACCESS bit 6) with AUTH0 FF: the settings frozen, as Make tag read-only leaves them.
     frozen = cfg0[3] == 0xFF and cfg1[0] == 0x40
-    parts = {"the static lock bytes (page 2: FF FF)": static_lock == b"\xff\xff",
-             f"the dynamic lock bytes (page {cfg - 1}: {want.hex(' ').upper()})": all(d & w == w for d, w in zip(dyn_lock, want)),
-             "the read-only mark (capability container 0F)": p3[3] == 0x0F,
-             "the settings (CFGLCK, AUTH0 FF)": frozen}
+    parts = {
+        "the static lock bytes (page 2: FF FF)": static_lock == b"\xff\xff",
+        f"the dynamic lock bytes (page {cfg - 1}: {want.hex(' ').upper()})": all(
+            d & w == w for d, w in zip(dyn_lock, want)
+        ),
+        "the read-only mark (capability container 0F)": p3[3] == 0x0F,
+        "the settings (CFGLCK, AUTH0 FF)": frozen,
+    }
     reserved = any(d & ~w for d, w in zip(dyn_lock, want))
     if not locked and not frozen:
         ok("Not read-only: no lock bit is set.")
     elif all(parts.values()) and not reserved:
-        ok("Read-only for good, as SeedTag's Make tag read-only leaves it: the data and the capability container "
-           "are read-only and the settings frozen, so nobody can rewrite the tag or put a password on it.")
+        ok(
+            "Read-only for good, as SeedTag's Make tag read-only leaves it: the data and the capability container "
+            "are read-only and the settings frozen, so nobody can rewrite the tag or put a password on it."
+        )
     else:
         missing = [name for name, done in parts.items() if not done]
-        seen = (f"page 2: {static_lock.hex(' ').upper()}, page {cfg - 1}: {dyn_lock.hex(' ').upper()}, "
-                f"capability container {p3[3]:02X}")
+        seen = (
+            f"page 2: {static_lock.hex(' ').upper()}, page {cfg - 1}: {dyn_lock.hex(' ').upper()}, "
+            f"capability container {p3[3]:02X}"
+        )
         if locked:
             head = f"Lock bits are set ({seen}), but not as SeedTag's Make tag read-only leaves them"
             tail = "something else set them, and lock bits can carry a few bits of data."
         else:
             # Only CFGLCK: Make tag read-only's first step, with no lock bit set yet.
-            head = (f"The settings are frozen for good (CFGLCK), but no lock bit is set ({seen}): SeedTag's Make "
-                    "tag read-only isn't finished")
+            head = (
+                f"The settings are frozen for good (CFGLCK), but no lock bit is set ({seen}): SeedTag's Make "
+                "tag read-only isn't finished"
+            )
             tail = "something else froze the settings."
-        warn(head + (f": missing {', '.join(missing)}" if missing else "") +
-             (", and bits the datasheet reserves are set" if reserved else "") +
-             ". Make tag read-only cut short, or Android or another app made the tag read-only: pages may still be "
-             "writable. SeedTag finishes it (Verify the tag, then Make tag read-only). If nobody made this tag "
-             "read-only, " + tail)
+        warn(
+            head
+            + (f": missing {', '.join(missing)}" if missing else "")
+            + (", and bits the datasheet reserves are set" if reserved else "")
+            + ". Make tag read-only cut short, or Android or another app made the tag read-only: pages may still be "
+            "writable. SeedTag finishes it (Verify the tag, then Make tag read-only). If nobody made this tag "
+            "read-only, " + tail
+        )
     if dyn[3] != 0xBD:
         fail(f"Page {cfg - 1}, byte 3 is {dyn[3]:02X}, not the chip's fixed BD.")
     # The bytes besides AUTH0 and ACCESS as at the factory: NXP's values, or on a lookalike 00 (unused).
-    rest_ok = (cfg0[:3] == _NXP_CFG0[:3] or (lookalike and not any(cfg0[:3]))) and \
-        (cfg1[1:] == _NXP_CFG1[1:] or (lookalike and not any(cfg1[1:])))
+    rest_ok = (cfg0[:3] == _NXP_CFG0[:3] or (lookalike and not any(cfg0[:3]))) and (
+        cfg1[1:] == _NXP_CFG1[1:] or (lookalike and not any(cfg1[1:]))
+    )
     write_password = rest_ok and cfg0[3] == 0x02 and cfg1[0] == 0x00
     if rest_ok and frozen:
-        ok("Settings frozen for good (CFGLCK), with no page behind a password (AUTH0 FF), as Make tag "
-           "read-only leaves them: nobody can ever set one.")
+        ok(
+            "Settings frozen for good (CFGLCK), with no page behind a password (AUTH0 FF), as Make tag "
+            "read-only leaves them: nobody can ever set one."
+        )
     elif rest_ok and cfg0[3] == 0xFF and cfg1[0] == 0x00:
-        ok("Settings at the factory defaults: no page is behind a password (AUTH0 FF), and the settings "
-           "aren't frozen.")
+        ok("Settings at the factory defaults: no page is behind a password (AUTH0 FF), and the settings aren't frozen.")
     elif write_password:
-        ok("A write password is on, as SeedTag sets it to protect a tag against changes: from page 2 on, writing needs "
-           "it (AUTH0 02), reading doesn't (PROT 0), and wrong tries are never counted (AUTHLIM 0). So "
-           "this dump shows all of the tag.")
+        ok(
+            "A write password is on, as SeedTag sets it to protect a tag against changes: from page 2 on, writing needs "
+            "it (AUTH0 02), reading doesn't (PROT 0), and wrong tries are never counted (AUTHLIM 0). So "
+            "this dump shows all of the tag."
+        )
     elif rest_ok and cfg0[3] == 0x03 and cfg1[0] == 0x00:
-        warn("A write password is on from page 3 (AUTH0 03), as SeedTag test builds before December 2026 set it: "
-             "reading doesn't need it (PROT 0), wrong tries are never counted (AUTHLIM 0), so this dump shows all of "
-             "the tag. But page 2, the lock bits, stays open: anyone holding the tag can make part of it read-only "
-             "for good, so it could never be erased. SeedTag's Test the protection (Check a tag) moves it to page 2.")
+        warn(
+            "A write password is on from page 3 (AUTH0 03), as SeedTag test builds before December 2026 set it: "
+            "reading doesn't need it (PROT 0), wrong tries are never counted (AUTHLIM 0), so this dump shows all of "
+            "the tag. But page 2, the lock bits, stays open: anyone holding the tag can make part of it read-only "
+            "for good, so it could never be erased. SeedTag's Test the protection (Check a tag) moves it to page 2."
+        )
     else:
         if cfg0[3] != 0xFF and cfg1[0] & 0x80:
-            fail(f"From page {cfg0[3]} on, the tag is behind a password for reading and writing (AUTH0 "
-                 f"{cfg0[3]:02X}, PROT 1): pages there can hold data nobody can read without it. SeedTag "
-                 "never sets that.")
+            fail(
+                f"From page {cfg0[3]} on, the tag is behind a password for reading and writing (AUTH0 "
+                f"{cfg0[3]:02X}, PROT 1): pages there can hold data nobody can read without it. SeedTag "
+                "never sets that."
+            )
         elif cfg0[3] != 0xFF:
-            fail(f"From page {cfg0[3]} on, the tag is behind a password for writing (AUTH0 {cfg0[3]:02X}). "
-                 "SeedTag's own write password starts at page 2, so something else set this one.")
+            fail(
+                f"From page {cfg0[3]} on, the tag is behind a password for writing (AUTH0 {cfg0[3]:02X}). "
+                "SeedTag's own write password starts at page 2, so something else set this one."
+            )
         if not rest_ok or cfg1[0] != 0x00:
-            fail(f"The settings (pages {cfg}-{cfg + 1}: {cfg0.hex(' ')} / {cfg1.hex(' ')}) aren't the "
-                 "factory defaults (04 00 00 FF / 00 05 00 00" + (", or 00 in place of 04 and 05 on a lookalike"
-                                                                  if lookalike else "") +
-                 "), nor what SeedTag sets (the same with AUTH0 02 in place of FF for a write password, or "
-                 "40 in place of the ACCESS byte's 00 once read-only).")
+            fail(
+                f"The settings (pages {cfg}-{cfg + 1}: {cfg0.hex(' ')} / {cfg1.hex(' ')}) aren't the "
+                "factory defaults (04 00 00 FF / 00 05 00 00"
+                + (", or 00 in place of 04 and 05 on a lookalike" if lookalike else "")
+                + "), nor what SeedTag sets (the same with AUTH0 02 in place of FF for a write password, or "
+                "40 in place of the ACCESS byte's 00 once read-only)."
+            )
     if any(pwd) or (any(pack[:2]) and not lookalike):
-        fail(f"Pages {cfg + 2}-{cfg + 3} (password and its reply) don't read as zero, which a real chip "
-             "always returns for them.")
+        fail(
+            f"Pages {cfg + 2}-{cfg + 3} (password and its reply) don't read as zero, which a real chip "
+            "always returns for them."
+        )
     elif any(pack[:2]):
-        note(f"Page {cfg + 3} shows the reply to the tag's password (PACK {pack[:2].hex(' ').upper()}). SeedTag's "
-             "protection against changes stores it there, and this chip, unlike NXP's, lets anyone read it back. It isn't "
-             f"the password (page {cfg + 2} reads as zero, as it should) and reveals nothing about the backup: "
-             "seedtag.py tag-key shows the PACK this backup's password gives. " +
-             ("SeedTag's Remove write password clears it." if cfg0[3] == 0xFF else
-              "Whether the password is this backup's, no dump can show; SeedTag's Remove write password works "
-              "only with that one."))
+        note(
+            f"Page {cfg + 3} shows the reply to the tag's password (PACK {pack[:2].hex(' ').upper()}). SeedTag's "
+            "protection against changes stores it there, and this chip, unlike NXP's, lets anyone read it back. It isn't "
+            f"the password (page {cfg + 2} reads as zero, as it should) and reveals nothing about the backup: "
+            "seedtag.py tag-key shows the PACK this backup's password gives. "
+            + (
+                "SeedTag's Remove write password clears it."
+                if cfg0[3] == 0xFF
+                else "Whether the password is this backup's, no dump can show; SeedTag's Remove write password works "
+                "only with that one."
+            )
+        )
     else:
-        note(f"Pages {cfg + 2}-{cfg + 3} hold the tag's password and its 2-byte reply. They always read as "
-             "zero, so no dump shows whether they were changed: 6 bytes nobody can check. " +
-             ("With AUTH0 FF they protect nothing." if cfg0[3] == 0xFF else
-              "Nor whether the password is this backup's: seedtag.py tag-key shows the one it should be, "
-              "and SeedTag's Remove write password works only with that one."))
+        note(
+            f"Pages {cfg + 2}-{cfg + 3} hold the tag's password and its 2-byte reply. They always read as "
+            "zero, so no dump shows whether they were changed: 6 bytes nobody can check. "
+            + (
+                "With AUTH0 FF they protect nothing."
+                if cfg0[3] == 0xFF
+                else "Nor whether the password is this backup's: seedtag.py tag-key shows the one it should be, "
+                "and SeedTag's Remove write password works only with that one."
+            )
+        )
     if any(pack[2:]):
         fail(f"Page {cfg + 3}, bytes 2-3 aren't zero.")
     if extra and any(pages[total - 1]):
-        fail(f"Page {total - 1}, one more than an NXP {chip} has (a read counter on the lookalike tested), isn't "
-             f"zero ({pages[total - 1].hex(' ')}). SeedTag never turns a counter on, and its value can carry data.")
+        fail(
+            f"Page {total - 1}, one more than an NXP {chip} has (a read counter on the lookalike tested), isn't "
+            f"zero ({pages[total - 1].hex(' ')}). SeedTag never turns a counter on, and its value can carry data."
+        )
     counters = {k: v for k, v in fields.items() if k.startswith("Counter ") and v not in ("0", "")}
     if counters:
-        fail(f"A counter isn't zero ({', '.join(f'{k}: {v}' for k, v in counters.items())}). SeedTag never uses "
-             "the chip's counters, and a counter's value can carry data.")
+        fail(
+            f"A counter isn't zero ({', '.join(f'{k}: {v}' for k, v in counters.items())}). SeedTag never uses "
+            "the chip's counters, and a counter's value can carry data."
+        )
 
     data = b"".join(pages[n] for n in range(4, cfg - 1))  # up to the dynamic lock bytes
     try:
@@ -1272,8 +1380,10 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
         else:
             others.append(t)
     if others:
-        fail("The data area holds more than one message: blocks of type "
-             f"{', '.join(f'{t:02X}' for t in others)} besides it. SeedTag writes only the message.")
+        fail(
+            "The data area holds more than one message: blocks of type "
+            f"{', '.join(f'{t:02X}' for t in others)} besides it. SeedTag writes only the message."
+        )
     if free is None:
         fail("The data area has no end marker (FE) after the message.")
     backup = None
@@ -1287,8 +1397,10 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
         if words:
             ok(f"The message is exactly a SeedTag backup ({words} words), nothing else.")
         else:
-            fail("The message isn't exactly what SeedTag writes (one Text record, language en, the backup's "
-                 "Base64 and nothing else). Check it with verify for details.")
+            fail(
+                "The message isn't exactly what SeedTag writes (one Text record, language en, the backup's "
+                "Base64 and nothing else). Check it with verify for details."
+            )
     if free is not None:
         rest = data[free:]
         dirty = [i for i, b in enumerate(rest) if b]
@@ -1296,10 +1408,12 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
             ok(f"All {len(rest)} bytes after the message are zero.")
         else:
             first, last = (4 + (free + dirty[0]) // 4), (4 + (free + dirty[-1]) // 4)
-            fail(f"{len(dirty)} of the {len(rest)} bytes after the message aren't zero (pages {first}-{last}). "
-                 "Anyone can read them with an app that shows the whole memory. If another app, or a SeedTag "
-                 "older than the one that clears them, ever wrote this tag, it's what was on it before. If not, "
-                 "it's hidden data. Back up with a current SeedTag clears them, and so does Erase.")
+            fail(
+                f"{len(dirty)} of the {len(rest)} bytes after the message aren't zero (pages {first}-{last}). "
+                "Anyone can read them with an app that shows the whole memory. If another app, or a SeedTag "
+                "older than the one that clears them, ever wrote this tag, it's what was on it before. If not, "
+                "it's hidden data. Back up with a current SeedTag clears them, and so does Erase."
+            )
     return out, backup
 
 
@@ -1330,18 +1444,19 @@ def _backup_text(message: bytes) -> "str | None":
         return None
     id_len = message[3] if message[0] & 0x08 else 0
     start = 3 + (1 if message[0] & 0x08 else 0)
-    if message[start:start + 1] != b"T":
+    if message[start : start + 1] != b"T":
         return None
-    payload = message[start + 1 + id_len:start + 1 + id_len + message[2]]
+    payload = message[start + 1 + id_len : start + 1 + id_len + message[2]]
     if not payload or payload[0] & 0x80:
         return None
     try:
-        return payload[1 + (payload[0] & 0x3F):].decode("utf-8")
+        return payload[1 + (payload[0] & 0x3F) :].decode("utf-8")
     except UnicodeDecodeError:
         return None
 
 
 # -------------------------------------------------------------------- CLI ---
+
 
 def _read_text(argv) -> str:
     """The tag's text from the command line or typed in, or from a file named either way. A file's
@@ -1358,8 +1473,10 @@ def _read_text(argv) -> str:
             return dump_text(s)  # a memory dump: the backup's text, as the tag holds it
         s = s[:-2] if s.endswith("\r\n") else s[:-1] if s.endswith("\n") else s
     elif len(name) <= 60 and "." in name and name.isprintable():  # a file's name: Base64 has no "."
-        raise ValueError(f"there's no file named {name} in this folder ({ascii(os.getcwd())[1:-1]}). Put it there, or open the "
-                         "terminal in the folder it's in. (Windows may hide the end of a name: tag.txt can really be tag.txt.txt.)")
+        raise ValueError(
+            f"there's no file named {name} in this folder ({ascii(os.getcwd())[1:-1]}). Put it there, or open the "
+            "terminal in the folder it's in. (Windows may hide the end of a name: tag.txt can really be tag.txt.txt.)"
+        )
     return s
 
 
@@ -1372,10 +1489,13 @@ def _say_if_exact(text: str) -> None:
         print("The text is exactly what SeedTag writes.", file=sys.stderr)
         return
     changes = text_changes(text)
-    print(f"note: the text isn't exactly what SeedTag writes: it has {', '.join(changes[:-1]) + ' and ' if changes[1:] else ''}{changes[-1]}. That's expected "
-          "if you typed it, or if the program you copied it with changed it, and the backup still opens. "
-          "But if you copied it unchanged from the tag, the tag holds something SeedTag doesn't write: "
-          "whatever wrote it may have hidden data in it.", file=sys.stderr)
+    print(
+        f"note: the text isn't exactly what SeedTag writes: it has {', '.join(changes[:-1]) + ' and ' if changes[1:] else ''}{changes[-1]}. That's expected "
+        "if you typed it, or if the program you copied it with changed it, and the backup still opens. "
+        "But if you copied it unchanged from the tag, the tag holds something SeedTag doesn't write: "
+        "whatever wrote it may have hidden data in it.",
+        file=sys.stderr,
+    )
 
 
 # Board C32: the app's certificate, checked with the standard library alone, so that an heir needs neither the
@@ -1401,10 +1521,10 @@ def _lp(buf: bytes, pos: int) -> "tuple[bytes, int]":
     """A length-prefixed (uint32, little-endian) field at [pos], and the position after it."""
     if pos + 4 > len(buf):
         raise ApkError("the APK's signature block is damaged")
-    end = pos + 4 + int.from_bytes(buf[pos:pos + 4], "little")
+    end = pos + 4 + int.from_bytes(buf[pos : pos + 4], "little")
     if end > len(buf):
         raise ApkError("the APK's signature block is damaged")
-    return buf[pos + 4:end], end
+    return buf[pos + 4 : end], end
 
 
 def _lp_items(buf: bytes) -> "list[bytes]":
@@ -1425,29 +1545,31 @@ def _apk_blocks(data: bytes) -> "tuple[dict[int, bytes], int, int, int]":
     end = len(data) - 22
     if end < 0 or b"PK\x05\x06" not in data[-65557:]:
         raise ApkError("this isn't an APK (not a ZIP file)")
-    if data[end:end + 4] != b"PK\x05\x06" or data[end + 20:end + 22] != b"\0\0":
+    if data[end : end + 4] != b"PK\x05\x06" or data[end + 20 : end + 22] != b"\0\0":
         raise ApkError("this APK has something after its end, which no SeedTag release has")
-    size, cd = int.from_bytes(data[end + 12:end + 16], "little"), int.from_bytes(data[end + 16:end + 20], "little")
-    if cd + size != end or data[max(0, end - 20):max(0, end - 16)] == b"PK\x06\x07":
+    size, cd = int.from_bytes(data[end + 12 : end + 16], "little"), int.from_bytes(data[end + 16 : end + 20], "little")
+    if cd + size != end or data[max(0, end - 20) : max(0, end - 16)] == b"PK\x06\x07":
         raise ApkError("this APK's ZIP directory isn't laid out as in a SeedTag release")
-    if cd < 32 or data[cd - 16:cd] != b"APK Sig Block 42":
+    if cd < 32 or data[cd - 16 : cd] != b"APK Sig Block 42":
         raise ApkError("this APK has no signature of scheme v2 or later, which every SeedTag release has")
-    size = int.from_bytes(data[cd - 24:cd - 16], "little")
+    size = int.from_bytes(data[cd - 24 : cd - 16], "little")
     start = cd - size - 8
-    if size < 24 or start < 0 or int.from_bytes(data[start:start + 8], "little") != size:
+    if size < 24 or start < 0 or int.from_bytes(data[start : start + 8], "little") != size:
         raise ApkError("the APK's signature block is damaged")
-    pairs, pos, found = data[start + 8:cd - 24], 0, {}
+    pairs, pos, found = data[start + 8 : cd - 24], 0, {}
     while pos < len(pairs):
-        n = int.from_bytes(pairs[pos:pos + 8], "little")
+        n = int.from_bytes(pairs[pos : pos + 8], "little")
         if pos + 12 > len(pairs) or n < 4 or pos + 8 + n > len(pairs):
             raise ApkError("the APK's signature block is damaged")
-        block = int.from_bytes(pairs[pos + 8:pos + 12], "little")
+        block = int.from_bytes(pairs[pos + 8 : pos + 12], "little")
         if block in found:
             raise ApkError(f"this APK has the signature block {block:08x} twice, which no SeedTag release has")
         if block not in (_APK_V2, _APK_V3, _APK_PADDING):
-            raise ApkError(f"this APK has a signature block this seedtag.py doesn't know ({block:08x}). If it's a "
-                           "newer SeedTag, use the seedtag.py that came with that release")
-        found[block] = pairs[pos + 12:pos + 8 + n]
+            raise ApkError(
+                f"this APK has a signature block this seedtag.py doesn't know ({block:08x}). If it's a "
+                "newer SeedTag, use the seedtag.py that came with that release"
+            )
+        found[block] = pairs[pos + 12 : pos + 8 + n]
         pos += 8 + n
     if _APK_V2 not in found and _APK_V3 not in found:
         raise ApkError("this APK has no signature of scheme v2 or later, which every SeedTag release has")
@@ -1470,18 +1592,22 @@ def apk_signers(data: bytes) -> "dict[str, list[str]]":
     """For schemes v2 and v3, the SHA-256 of each signer's certificate (hex). Says nothing yet about whether the
     signatures hold: [apk_verify] does."""
     found, _, _, _ = _apk_blocks(data)
-    return {name: [hashlib.sha256(_apk_signer_parts(signer)[2]).hexdigest() for signer in _lp_items(_lp(found[block], 0)[0])]
-            for name, block in (("v2", _APK_V2), ("v3", _APK_V3))}
+    return {
+        name: [
+            hashlib.sha256(_apk_signer_parts(signer)[2]).hexdigest() for signer in _lp_items(_lp(found[block], 0)[0])
+        ]
+        for name, block in (("v2", _APK_V2), ("v3", _APK_V3))
+    }
 
 
 def _apk_content_digest(data: bytes, start: int, cd: int, end: int) -> bytes:
     """Scheme v2's and v3's SHA-256 over everything but the signing block, in chunks of 1 MiB."""
     view = memoryview(data)
-    record = data[end:end + 16] + start.to_bytes(4, "little") + data[end + 20:]  # as if there were no signing block
+    record = data[end : end + 16] + start.to_bytes(4, "little") + data[end + 20 :]  # as if there were no signing block
     chunks = []
     for part in (view[:start], view[cd:end], memoryview(record)):
         for o in range(0, len(part), 1 << 20):
-            chunk = part[o:o + (1 << 20)]
+            chunk = part[o : o + (1 << 20)]
             h = hashlib.sha256(b"\xa5" + len(chunk).to_bytes(4, "little"))
             h.update(chunk)
             chunks.append(h.digest())
@@ -1495,7 +1621,7 @@ def _rsa_sha256_holds(cert: bytes, message: bytes, signature: bytes) -> bool:
     if at < 0 or len(signature) != 256:
         return False
     at += len(_RSA_2048_SPKI)
-    n, exponent = int.from_bytes(cert[at:at + 257], "big"), cert[at + 257:at + 262]
+    n, exponent = int.from_bytes(cert[at : at + 257], "big"), cert[at + 257 : at + 262]
     if exponent != b"\x02\x03\x01\x00\x01" or n.bit_length() != 2048:
         return False
     info = _SHA256_DIGEST_INFO + hashlib.sha256(message).digest()
@@ -1528,7 +1654,9 @@ def _apk_cert(argv) -> int:
         return 2
     with open(argv[0], "rb") as fh:
         data = fh.read()
-    print(f"file SHA-256:        {hashlib.sha256(data).hexdigest()}  (compare with seedtag.apk.sha256 from the release)")
+    print(
+        f"file SHA-256:        {hashlib.sha256(data).hexdigest()}  (compare with seedtag.apk.sha256 from the release)"
+    )
     try:
         found = apk_signers(data)
     except ApkError as e:
@@ -1605,20 +1733,28 @@ def main(argv):
                 print("Passwords differ.", file=sys.stderr)
                 return 1
             if has_stray_spaces(pw):
-                print("The password starts or ends with a space, or has two spaces (or a tab) in a row. "
-                      "Use single spaces between words only.", file=sys.stderr)
+                print(
+                    "The password starts or ends with a space, or has two spaces (or a tab) in a row. "
+                    "Use single spaces between words only.",
+                    file=sys.stderr,
+                )
                 return 1
             missing, length = app_cant_type(pw)
             if missing or length > APP_MAX_PASSWORD:
                 # Never the characters themselves: they're part of the password.
                 why = []
                 if missing:
-                    why.append(f"{missing} of its characters aren't on the app's keyboard (it has a-z, A-Z, digits, "
-                               "the common symbols, and accented letters such as é, ü, ç, ß, č and ł, but not every one)")
+                    why.append(
+                        f"{missing} of its characters aren't on the app's keyboard (it has a-z, A-Z, digits, "
+                        "the common symbols, and accented letters such as é, ü, ç, ß, č and ł, but not every one)"
+                    )
                 if length > APP_MAX_PASSWORD:
                     why.append(f"it's {length} characters long, and the app takes {APP_MAX_PASSWORD} at most")
-                print("warning: the SeedTag app can't type this password: " + "; ".join(why) + ". A backup made with "
-                      "it opens only with seedtag.py on a computer, never on a phone.", file=sys.stderr)
+                print(
+                    "warning: the SeedTag app can't type this password: " + "; ".join(why) + ". A backup made with "
+                    "it opens only with seedtag.py on a computer, never on a phone.",
+                    file=sys.stderr,
+                )
                 try:
                     answer = input("Encrypt anyway? Type yes to go on: ")
                 except EOFError:
@@ -1627,9 +1763,12 @@ def main(argv):
                     print("Nothing was encrypted.", file=sys.stderr)
                     return 1
             if not self_test(sealing=True):
-                print("This computer's Argon2id or AES-GCM doesn't give the known answer, so a backup made here might "
-                      "open nowhere else. Nothing was encrypted. Reinstall the cryptography package, or use another "
-                      "computer.", file=sys.stderr)
+                print(
+                    "This computer's Argon2id or AES-GCM doesn't give the known answer, so a backup made here might "
+                    "open nowhere else. Nothing was encrypted. Reinstall the cryptography package, or use another "
+                    "computer.",
+                    file=sys.stderr,
+                )
                 return 1
             blob = seal(entropy, pw)
             if open_blob(blob, pw) != entropy:  # not assert: survives python -O
@@ -1644,8 +1783,11 @@ def main(argv):
             if blob[:1] == bytes([VERSION]) and len(blob) - _OVERHEAD in (16, 20, 24, 28, 32):
                 _say_if_exact(text)  # before the password: it's about the text only
                 # Before the password too (board B8): a code other than the tag's means a typo in the text.
-                print(f"tag check code: {check_code(blob)} (SeedTag shows the same for this tag; if it doesn't match, "
-                      "the text has a typo and no password will open it)", file=sys.stderr)
+                print(
+                    f"tag check code: {check_code(blob)} (SeedTag shows the same for this tag; if it doesn't match, "
+                    "the text has a typo and no password will open it)",
+                    file=sys.stderr,
+                )
             check_format(blob)  # a newer or unknown format: said before the password is typed for nothing
             password = getpass.getpass("Password (nothing appears while you type): ")
             if cmd in ("tag-key", "verify"):
@@ -1653,20 +1795,28 @@ def main(argv):
             else:
                 entropy, fix = open_forgiving(blob, password)
             if fix:
-                print(f"note: the password only matched with {FIXES[fix]} ignored; "
-                      "check your written copy.", file=sys.stderr)
+                print(
+                    f"note: the password only matched with {FIXES[fix]} ignored; check your written copy.",
+                    file=sys.stderr,
+                )
             if cmd == "decrypt":
                 print(" ".join(entropy_to_words(entropy)))
-                print("note: these are only the seed's words. If your wallet also used a passphrase of its own "
-                      "(a \"25th word\"), it isn't stored here, and without it the wallet opens empty. A wallet "
-                      "can also look empty when the funds are under another account or address type: check "
-                      "its settings before you assume anything is lost.", file=sys.stderr)
+                print(
+                    "note: these are only the seed's words. If your wallet also used a passphrase of its own "
+                    '(a "25th word"), it isn\'t stored here, and without it the wallet opens empty. A wallet '
+                    "can also look empty when the funds are under another account or address type: check "
+                    "its settings before you assume anything is lost.",
+                    file=sys.stderr,
+                )
                 # The words stay in the terminal's scrollback, where anyone at this computer can scroll up (board I13).
-                print("When you've written them down, close this terminal window: the words stay in its scrollback "
-                      "until then (clear or cls doesn't always remove them).", file=sys.stderr)
+                print(
+                    "When you've written them down, close this terminal window: the words stay in its scrollback "
+                    "until then (clear or cls doesn't always remove them).",
+                    file=sys.stderr,
+                )
             elif cmd == "tag-key":
                 k = tag_keys(tag_secret(key))
-                pages = " ".join(k["ulc_pages"][i:i + 4].hex() for i in range(0, 16, 4))
+                pages = " ".join(k["ulc_pages"][i : i + 4].hex() for i in range(0, 16, 4))
                 print("The write password SeedTag gives a tag it protects, for this backup and its password.")
                 print("It only guards the tag against writes: it reveals nothing about the seed or the password.")
                 print(f"NTAG213/215/216 and lookalikes  PWD: {k['ntag_pwd'].hex()}  PACK: {k['ntag_pack'].hex()}")
@@ -1677,10 +1827,13 @@ def main(argv):
             else:
                 how = salt_and_nonce(blob, entropy, key)
                 if how == "mismatch":
-                    print("FAIL: the backup decrypts, but its salt isn't the one worked out from the seed, although its "
-                          "nonce is. No honest SeedTag writes that: the salt may hide data, the seed for instance, for "
-                          "someone with a key to it. Don't trust this tag or the build that wrote it: make a new backup "
-                          "with a SeedTag you've checked, and move the funds to a new seed if you can.", file=sys.stderr)
+                    print(
+                        "FAIL: the backup decrypts, but its salt isn't the one worked out from the seed, although its "
+                        "nonce is. No honest SeedTag writes that: the salt may hide data, the seed for instance, for "
+                        "someone with a key to it. Don't trust this tag or the build that wrote it: make a new backup "
+                        "with a SeedTag you've checked, and move the funds to a new seed if you can.",
+                        file=sys.stderr,
+                    )
                     return 1
                 # Board C9: random salt and nonce are exactly what a malicious writer would use, so only derived
                 # ones are OK. An old tag (SeedTag 0.4.2 or earlier) passes only when the user says so.
@@ -1688,19 +1841,26 @@ def main(argv):
                 if how == "derived":
                     print(f"OK (derived)  {words} words  seed ID: {fingerprint(entropy)}")
                 elif old_tag:
-                    print(f"OPENS (old tag: salt and nonce can't be checked)  {words} words  seed ID: {fingerprint(entropy)}")
+                    print(
+                        f"OPENS (old tag: salt and nonce can't be checked)  {words} words  seed ID: {fingerprint(entropy)}"
+                    )
                 else:
                     print(f"NOT VERIFIED: salt and nonce are random  {words} words  seed ID: {fingerprint(entropy)}")
                 print("(SeedTag's own seed ID, not the fingerprint a wallet shows)", file=sys.stderr)
                 if how == "derived":
-                    print("salt and nonce: worked out from the seed and password, as SeedTag writes them, so "
-                          "nothing can be hidden in them", file=sys.stderr)
+                    print(
+                        "salt and nonce: worked out from the seed and password, as SeedTag writes them, so "
+                        "nothing can be hidden in them",
+                        file=sys.stderr,
+                    )
                 else:
-                    print("salt and nonce: random. That's how SeedTag 0.4.2 and earlier, and seedtag.py from then, "
-                          "wrote them; newer versions work them out from the seed and password. If a newer version "
-                          "wrote this tag, don't trust it: random bytes there could hide the seed." +
-                          ("" if old_tag else " If you know an old version wrote it, run verify again with --old-tag."),
-                          file=sys.stderr)
+                    print(
+                        "salt and nonce: random. That's how SeedTag 0.4.2 and earlier, and seedtag.py from then, "
+                        "wrote them; newer versions work them out from the seed and password. If a newer version "
+                        "wrote this tag, don't trust it: random bytes there could hide the seed."
+                        + ("" if old_tag else " If you know an old version wrote it, run verify again with --old-tag."),
+                        file=sys.stderr,
+                    )
                     if not old_tag:
                         return 3
     except ValueError as e:
@@ -1708,26 +1868,40 @@ def main(argv):
         if isinstance(e, WrongPassword):
             if not self_test():
                 # Board C33: not the password, this computer's crypto.
-                print("This computer's Argon2id or AES-GCM doesn't give the known answer either, so the fault may be "
-                      "here, not in the password: run it again with --builtin, or on another computer.", file=sys.stderr)
+                print(
+                    "This computer's Argon2id or AES-GCM doesn't give the known answer either, so the fault may be "
+                    "here, not in the password: run it again with --builtin, or on another computer.",
+                    file=sys.stderr,
+                )
             else:
                 bad = non_word_positions(password)
                 if bad:
                     which = " and ".join(str(p) for p in bad)
-                    print(f"Word{'s' if len(bad) > 1 else ''} {which} of the password {'aren' if len(bad) > 1 else 'isn'}'t "
-                          "on the word list: compare it with the written copy first.", file=sys.stderr)
-                print("If the tag check code printed above matches the one on the tag's label or the heir sheet, the "
-                      "text is right and it's the password; if it doesn't, the text has a typo.", file=sys.stderr)
+                    print(
+                        f"Word{'s' if len(bad) > 1 else ''} {which} of the password {'aren' if len(bad) > 1 else 'isn'}'t "
+                        "on the word list: compare it with the written copy first.",
+                        file=sys.stderr,
+                    )
+                print(
+                    "If the tag check code printed above matches the one on the tag's label or the heir sheet, the "
+                    "text is right and it's the password; if it doesn't, the text has a typo.",
+                    file=sys.stderr,
+                )
         return 1
     except Exception as e:
         # Only the type: the message could echo input. Most likely a broken or changed package.
         print(f"FAIL: unexpected error ({type(e).__name__}).", file=sys.stderr)
         if cmd == "encrypt":
-            print("Reinstall the cryptography package (pip install --force-reinstall cryptography) "
-                  "and try again.", file=sys.stderr)
+            print(
+                "Reinstall the cryptography package (pip install --force-reinstall cryptography) and try again.",
+                file=sys.stderr,
+            )
         else:
-            print(f"To rule out an installed package, run it with Python's standard library only:\n"
-                  f"    python3 -I -S seedtag.py {cmd} --builtin", file=sys.stderr)
+            print(
+                f"To rule out an installed package, run it with Python's standard library only:\n"
+                f"    python3 -I -S seedtag.py {cmd} --builtin",
+                file=sys.stderr,
+            )
         return 1
     finally:
         if kdf_used:

@@ -11,7 +11,12 @@ class AppLabelTest {
     private fun clean(s: String) = AppLabel.clean(s, "com.example.app")
 
     @Test fun `ordinary names stay as they are`() {
-        for (n in listOf("TalkBack", "Приступачност", "話しかけ", "نقر", "Password Manager 2", "A*B")) assertEquals(n, clean(n))
+        for (n in listOf("TalkBack", "Приступачност", "話しかけ", "نقر", "Password Manager 2", "A*B")) {
+            assertEquals(
+                n,
+                clean(n),
+            )
+        }
     }
 
     @Test fun `one line, no direction marks`() {
@@ -22,7 +27,12 @@ class AppLabelTest {
     }
 
     @Test fun `nothing to see gives the package name`() {
-        for (n in listOf("", "   ", "\n\n", "\u200B\u202E", "\u3164\u2800", "\uD800")) assertEquals("com.example.app", clean(n))
+        for (n in listOf("", "   ", "\n\n", "\u200B\u202E", "\u3164\u2800", "\uD800")) {
+            assertEquals(
+                "com.example.app",
+                clean(n),
+            )
+        }
     }
 
     @Test fun `long names are cut, never in the middle of a character`() {
@@ -38,6 +48,8 @@ class AppLabelTest {
         assertEquals("“A”", plain("A", "A"))
         assertEquals("“A” and “B”", plain("A", "B"))
         assertEquals("“A”, “B” and 1 more", plain("A", "B", "C"))
-        assertTrue(AppLabel.quoted(listOf("نقر")).startsWith("“\u2068") && AppLabel.quoted(listOf("نقر")).endsWith("\u2069”"))
+        assertTrue(
+            AppLabel.quoted(listOf("نقر")).startsWith("“\u2068") && AppLabel.quoted(listOf("نقر")).endsWith("\u2069”"),
+        )
     }
 }

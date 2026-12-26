@@ -15,6 +15,7 @@ The parsing follows Marks.spans; keep the two in step.
 
     python3 tools/check-marks.py    # exits 1 on any problem (part of make check)
 """
+
 import glob
 import os
 import re
@@ -25,8 +26,14 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 # Names on screens that aren't SeedTag's: Android's settings, NFC Tools' menus, and the close icon (drawn, so no
 # string literal holds it).
 OTHER_APPS = {
-    "Settings › Accessibility", "Developer options", "USB debugging", "Wireless debugging",
-    "Revoke USB debugging authorizations", "OTHER › Read memory", "Export .nfc", "✕",
+    "Settings › Accessibility",
+    "Developer options",
+    "USB debugging",
+    "Wireless debugging",
+    "Revoke USB debugging authorizations",
+    "OTHER › Read memory",
+    "Export .nfc",
+    "✕",
 }
 
 
@@ -43,7 +50,7 @@ def literals(src):
             i = src.find("'", i + 2 if src[i + 1] == "\\" else i + 1) + 1
         elif src[i] == '"':
             j = end_of_literal(src, i)
-            out.append((i, src[i + 1:j]))
+            out.append((i, src[i + 1 : j]))
             i = j + 1
         else:
             i += 1
@@ -97,7 +104,7 @@ def spans(text):
             if plain:
                 out.append((plain, ""))
                 plain = ""
-            out.append((text[i + stars:close], "tap" if stars == 2 else "read"))
+            out.append((text[i + stars : close], "tap" if stars == 2 else "read"))
             i, after_star = close + stars, False
         else:
             after_star = text[i] == "*"
@@ -128,10 +135,17 @@ def first_argument(src, i):
 
 def selftest():
     """The cases MarksTest checks, so this copy of the rules can't drift from Marks.kt unseen."""
+
     def strip(t):
         return "".join(s for s, _ in spans(t))
+
     assert spans("Tap **Scan tag**, then wait for *Tag found*.") == [
-        ("Tap ", ""), ("Scan tag", "tap"), (", then wait for ", ""), ("Tag found", "read"), (".", "")]
+        ("Tap ", ""),
+        ("Scan tag", "tap"),
+        (", then wait for ", ""),
+        ("Tag found", "read"),
+        (".", ""),
+    ]
     for s in ["", "plain", "a * b", "2 ** 3", "**open", "*open", "**", "****", "*", "a *\nb*", "**a*", "*a**"]:
         assert strip(s) == s and not [n for n, st in spans(s) if st], s
     assert strip("**a\nb**") == "**a\nb**"
@@ -145,16 +159,21 @@ def selftest():
 
 def main():
     selftest()
-    files = sorted(glob.glob(os.path.join(ROOT, "app/src/*/java/**/*.kt"), recursive=True)
-                   + glob.glob(os.path.join(ROOT, "core/src/main/kotlin/**/*.kt"), recursive=True))
+    files = sorted(
+        glob.glob(os.path.join(ROOT, "app/src/*/java/**/*.kt"), recursive=True)
+        + glob.glob(os.path.join(ROOT, "core/src/main/kotlin/**/*.kt"), recursive=True)
+    )
     sources = {}
     for f in files:
         with open(f, encoding="utf-8") as fh:
             sources[f] = fh.read()
     texts = {f: literals(s) for f, s in sources.items()}
     labels = {t for lits in texts.values() for _, t in lits}
-    consts = {m.group(1): m.group(2) for s in sources.values()
-              for m in re.finditer(r'const val (\w+) = "((?:[^"\\]|\\.)*)"', s)}
+    consts = {
+        m.group(1): m.group(2)
+        for s in sources.values()
+        for m in re.finditer(r'const val (\w+) = "((?:[^"\\]|\\.)*)"', s)
+    }
     with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as fh:
         readme = fh.read()
     sections = set(re.findall(r"^#+ (.+?)\s*$", readme, re.M))
@@ -170,11 +189,18 @@ def main():
                         problems.append(f"{where}: a star that marks nothing: {text[:80]!r}")
                     continue
                 const = re.fullmatch(r"\$\{?(\w+)\}?", name)
-                known = (name in labels or (const and const.group(1) in consts) or name in OTHER_APPS
-                         or (style == "read" and name in sections))
+                known = (
+                    name in labels
+                    or (const and const.group(1) in consts)
+                    or name in OTHER_APPS
+                    or (style == "read" and name in sections)
+                )
                 if not known:
-                    problems.append(f"{where}: **{name}** isn't a label the app shows" if style == "tap"
-                                    else f"{where}: *{name}* isn't a title or label the app shows, nor a README section")
+                    problems.append(
+                        f"{where}: **{name}** isn't a label the app shows"
+                        if style == "tap"
+                        else f"{where}: *{name}* isn't a title or label the app shows, nor a README section"
+                    )
         if "/app/" in f:
             for m in re.finditer(r"(?<![\w.])Text\(", src):
                 arg = first_argument(src, m.end())
@@ -182,7 +208,9 @@ def main():
                     continue
                 if any(style for _, t in literals(arg) for _, style in spans(t)):
                     line = src.count("\n", 0, m.start()) + 1
-                    problems.append(f"{os.path.relpath(f, ROOT)}:{line}: marked text shown without marked(): {arg[:60]!r}")
+                    problems.append(
+                        f"{os.path.relpath(f, ROOT)}:{line}: marked text shown without marked(): {arg[:60]!r}"
+                    )
     for p in problems:
         print("!! " + p, file=sys.stderr)
     if problems:

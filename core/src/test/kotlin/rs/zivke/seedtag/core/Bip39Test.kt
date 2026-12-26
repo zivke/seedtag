@@ -39,31 +39,39 @@ class Bip39Test {
     @Test
     fun randomRoundTrip() {
         val rnd = SecureRandom()
-        for (len in Bip39.validEntropyLengths) repeat(200) {
-            val e = ByteArray(len).also(rnd::nextBytes)
-            assertArrayEquals(e, Bip39.wordsToEntropy(Bip39.entropyToWords(e)))
+        for (len in Bip39.validEntropyLengths) {
+            repeat(200) {
+                val e = ByteArray(len).also(rnd::nextBytes)
+                assertArrayEquals(e, Bip39.wordsToEntropy(Bip39.entropyToWords(e)))
+            }
         }
     }
 
     @Test
     fun badChecksum() {
         try {
-            Bip39.wordsToEntropy(List(24) { "abandon" }); fail()
+            Bip39.wordsToEntropy(List(24) { "abandon" })
+            fail()
         } catch (e: SeedTagException.BadChecksum) { }
     }
 
     @Test
     fun unknownWordReportsPosition() {
-        val w = MutableList(12) { "abandon" }; w[4] = "bitcoinz"
+        val w = MutableList(12) { "abandon" }
+        w[4] = "bitcoinz"
         try {
-            Bip39.wordsToEntropy(w); fail()
-        } catch (e: SeedTagException.UnknownWord) { assertEquals(5, e.position) }
+            Bip39.wordsToEntropy(w)
+            fail()
+        } catch (e: SeedTagException.UnknownWord) {
+            assertEquals(5, e.position)
+        }
     }
 
     @Test
     fun badCount() {
         try {
-            Bip39.wordsToEntropy(List(13) { "abandon" }); fail()
+            Bip39.wordsToEntropy(List(13) { "abandon" })
+            fail()
         } catch (e: SeedTagException.BadWordCount) { }
     }
 
@@ -85,7 +93,10 @@ class Bip39Test {
 
     @Test
     fun suggestAndUniquePrefixes() {
-        assertEquals(listOf("abandon", "ability", "able", "about", "above", "absent", "absorb", "abstract"), Bip39.suggest("ab"))
+        assertEquals(
+            listOf("abandon", "ability", "able", "about", "above", "absent", "absorb", "abstract"),
+            Bip39.suggest("ab"),
+        )
         assertEquals(listOf("zoo"), Bip39.suggest("zoo"))
         assertTrue(Bip39.suggest("xyz").isEmpty())
         // BIP39 guarantees the first 4 letters identify a word

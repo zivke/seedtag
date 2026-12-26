@@ -13,12 +13,18 @@ class MarksTest {
     fun tapAndRead() {
         assertEquals(
             listOf(
-                Span("Tap ", Style.Plain), Span("Scan tag", Style.Tap), Span(", then wait for ", Style.Plain),
-                Span("Tag found", Style.Read), Span(".", Style.Plain),
+                Span("Tap ", Style.Plain),
+                Span("Scan tag", Style.Tap),
+                Span(", then wait for ", Style.Plain),
+                Span("Tag found", Style.Read),
+                Span(".", Style.Plain),
             ),
             Marks.spans("Tap **Scan tag**, then wait for *Tag found*."),
         )
-        assertEquals("Tap Scan tag, then wait for Tag found.", Marks.strip("Tap **Scan tag**, then wait for *Tag found*."))
+        assertEquals(
+            "Tap Scan tag, then wait for Tag found.",
+            Marks.strip("Tap **Scan tag**, then wait for *Tag found*."),
+        )
         assertEquals(listOf(Span("Verify", Style.Tap)), Marks.names("on the **Verify** tab"))
     }
 

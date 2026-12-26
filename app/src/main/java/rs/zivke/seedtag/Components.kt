@@ -86,12 +86,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import rs.zivke.seedtag.core.Marks
 import rs.zivke.seedtag.core.NdefText
 import rs.zivke.seedtag.core.SafetyLevel
 import rs.zivke.seedtag.core.SafetyStep
+import kotlin.math.roundToInt
 
 // ========================================================= components ===
 
@@ -147,8 +147,16 @@ internal fun Notice(
             Icon(iconOf(tone), null, tint = t.accent, modifier = Modifier.size(22.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, color = t.content)
-                text?.let { Text(marked(it), style = MaterialTheme.typography.bodyMedium, color = t.content.copy(alpha = 0.86f)) }
-                details?.let { Expandable(it, t.content.copy(alpha = 0.86f), if (tone == Tone.Info) MaterialTheme.colorScheme.primary else t.accent) }
+                text?.let {
+                    Text(marked(it), style = MaterialTheme.typography.bodyMedium, color = t.content.copy(alpha = 0.86f))
+                }
+                details?.let {
+                    Expandable(
+                        it,
+                        t.content.copy(alpha = 0.86f),
+                        if (tone == Tone.Info) MaterialTheme.colorScheme.primary else t.accent,
+                    )
+                }
                 action?.invoke()
             }
         }
@@ -161,10 +169,12 @@ internal fun Notice(
  * or anything read from a tag.
  */
 internal fun marked(text: String): AnnotatedString = buildAnnotatedString {
-    for (span in Marks.spans(text)) when (span.style) {
-        Marks.Style.Plain -> append(span.text)
-        Marks.Style.Tap -> withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(span.text) }
-        Marks.Style.Read -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(span.text) }
+    for (span in Marks.spans(text)) {
+        when (span.style) {
+            Marks.Style.Plain -> append(span.text)
+            Marks.Style.Tap -> withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(span.text) }
+            Marks.Style.Read -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(span.text) }
+        }
     }
 }
 
@@ -199,8 +209,10 @@ internal fun TagDiffersNotice(differences: List<String>) {
  */
 internal fun differsLine(differences: List<String>): String = when {
     differences.isEmpty() -> ""
+
     NdefText.OPENS_SOMETHING in differences -> "\n\nThis tag also has ${NdefText.listed(differences)}. SeedTag never writes " +
         "such a record – someone changed this tag. Don't follow anything the tag opens, and don't trust this tag."
+
     else -> "\n\nThis tag also isn't exactly as SeedTag writes a tag – there's ${NdefText.listed(differences)}. If nobody " +
         "changed the tag with another app, don't trust this tag."
 }
@@ -212,10 +224,19 @@ internal fun wrongPasswordText(d: Dialog.WrongPassword, level: SafetyLevel?): St
     val words = d.nonWords
     val hint = when {
         words == null -> ""
-        words.isEmpty() -> " Every word is on the word list passphrases are made from, so a mistyped word could be another " +
-            "real word – compare each word."
+
+        words.isEmpty() ->
+            " Every word is on the word list passphrases are made from, so a mistyped word could be another " +
+                "real word – compare each word."
+
         else -> {
-            val list = if (words.size == 1) "${words[0]}" else words.dropLast(1).joinToString(", ") + " and ${words.last()}"
+            val list = if (words.size ==
+                1
+            ) {
+                "${words[0]}"
+            } else {
+                words.dropLast(1).joinToString(", ") + " and ${words.last()}"
+            }
             if (words.size == 1) {
                 " Word $list isn't on the word list. A generated passphrase uses only words from the list, so if you use a " +
                     "generated passphrase, check that word first."
@@ -225,19 +246,31 @@ internal fun wrongPasswordText(d: Dialog.WrongPassword, level: SafetyLevel?): St
             }
         }
     }
-    val intro = "Either this backup was written with another password, or the tag's data is damaged. SeedTag already tried " +
-        "the password without extra spaces and in lower case.\n\n1. Tap **Show** and compare the password with your written " +
-        "copy, word by word and letter by letter.$hint\n\n"
+    val intro =
+        "Either this backup was written with another password, or the tag's data is damaged. SeedTag already tried " +
+            "the password without extra spaces and in lower case.\n\n1. Tap **Show** and compare the password with your written " +
+            "copy, word by word and letter by letter.$hint\n\n"
     return intro + if (d.erase) {
         "2. Maybe this backup was written with another password. If you're sure this is the backup you mean to erase, you " +
             "can erase the backup without checking the password." +
-            (if (computer) "\n\n3. Not sure? Try the password with SeedTag on a computer before you erase anything " +
-                "(README, *Recovering on a computer*)." else " If you're not sure, don't erase the backup.")
+            (
+                if (computer) {
+                    "\n\n3. Not sure? Try the password with SeedTag on a computer before you erase anything " +
+                        "(README, *Recovering on a computer*)."
+                } else {
+                    " If you're not sure, don't erase the backup."
+                }
+                )
     } else {
         "2. Check that this is the right tag – another tag may have another password." +
-            (if (computer) "\n\n3. Still no luck? Try SeedTag on a computer (README, *Recovering on a computer*). If " +
-                "the right password fails there too, this tag's data is damaged – restore from another backup of your seed."
-            else "\n\n3. Still no luck? Then this tag's data may be damaged – use another backup of your seed.")
+            (
+                if (computer) {
+                    "\n\n3. Still no luck? Try SeedTag on a computer (README, *Recovering on a computer*). If " +
+                        "the right password fails there too, this tag's data is damaged – restore from another backup of your seed."
+                } else {
+                    "\n\n3. Still no luck? Then this tag's data may be damaged – use another backup of your seed."
+                }
+                )
     }
 }
 
@@ -296,8 +329,14 @@ private fun ChecklistRow(item: Item) {
                 style = MaterialTheme.typography.titleSmall,
                 color = if (caution) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             )
-            Text(marked(item.text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            item.details?.let { Expandable(it, MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.primary) }
+            Text(
+                marked(item.text),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            item.details?.let {
+                Expandable(it, MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.primary)
+            }
             item.action?.let { (label, onClick) -> Link(label, onClick = onClick) }
         }
     }
@@ -310,7 +349,10 @@ internal fun SectionLabel(text: String) {
         text.uppercase(),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 4.dp).clearAndSetSemantics { contentDescription = text; heading() },
+        modifier = Modifier.padding(top = 4.dp).clearAndSetSemantics {
+            contentDescription = text
+            heading()
+        },
     )
 }
 
@@ -329,7 +371,13 @@ internal fun StepHeader(
             repeat(total) { i ->
                 Box(
                     Modifier.weight(1f).height(4.dp).background(
-                        if (i < step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                        if (i <
+                            step
+                        ) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHighest
+                        },
                         CircleShape,
                     ),
                 )
@@ -344,8 +392,17 @@ internal fun StepHeader(
             )
             trailing?.invoke()
         }
-        Text(title, style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall)
-        subtitle?.let { Text(marked(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Text(
+            title,
+            style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
+        )
+        subtitle?.let {
+            Text(
+                marked(it),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -439,10 +496,20 @@ internal fun ScrollToResult(key: Any? = null, enabled: Boolean = true, content: 
 @Composable
 internal fun BoxScope.ScrollHints(scroll: ScrollState, bg: Color = MaterialTheme.colorScheme.background) {
     val scope = rememberCoroutineScope()
-    AnimatedVisibility(scroll.canScrollBackward, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
+    AnimatedVisibility(
+        scroll.canScrollBackward,
+        Modifier.align(Alignment.TopCenter),
+        enter = fadeIn(),
+        exit = fadeOut(),
+    ) {
         Box(Modifier.fillMaxWidth().height(16.dp).background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0f)))))
     }
-    AnimatedVisibility(scroll.canScrollForward, Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) {
+    AnimatedVisibility(
+        scroll.canScrollForward,
+        Modifier.align(Alignment.BottomCenter),
+        enter = fadeIn(),
+        exit = fadeOut(),
+    ) {
         Box(
             Modifier.fillMaxWidth().height(48.dp).background(Brush.verticalGradient(listOf(bg.copy(alpha = 0f), bg))),
             contentAlignment = Alignment.BottomCenter,
@@ -480,7 +547,12 @@ internal fun SecondaryButton(text: String, onClick: () -> Unit, enabled: Boolean
         modifier = Modifier.fillMaxWidth().height(52.dp),
         enabled = enabled,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-    ) { Text(text, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant) }
+    ) {
+        Text(
+            text,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 /** Permanent or destructive: outlined in red, unlike every other button. */
@@ -513,7 +585,12 @@ internal fun Hero(tone: Tone, title: String, subtitle: String) {
             Icon(iconOf(tone), null, tint = t.accent, modifier = Modifier.size(36.dp))
         }
         Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Text(marked(subtitle), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(
+            marked(subtitle),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -521,12 +598,14 @@ internal fun Hero(tone: Tone, title: String, subtitle: String) {
  * Label / value lines in one quiet card. [Fact.tone] colors the value (null: plain). [Fact.technical]: shown only with
  * **Show technical details** on ([LocalTechnical]).
  */
+
 /**
  * Whether the seed ID and the tag check code are shown (board C10): from Careful on, where the level has you write
  * them down, or with technical details. At Basic they're left out, and so is any text that refers to them.
  */
 @Composable
-internal fun idsShown(vm: SeedTagViewModel): Boolean = vm.adviceLevel?.has(SafetyStep.NoteCodes) == true || LocalTechnical.current
+internal fun idsShown(vm: SeedTagViewModel): Boolean =
+    vm.adviceLevel?.has(SafetyStep.NoteCodes) == true || LocalTechnical.current
 
 /**
  * What SeedTag does about other apps on its screen, true to this Android version (board C26): before Android 12 it can't
@@ -534,12 +613,21 @@ internal fun idsShown(vm: SeedTagViewModel): Boolean = vm.adviceLevel?.has(Safet
  */
 internal val SCREEN_GUARD: String =
     "SeedTag warns about apps that can read SeedTag's screen" +
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) ", and hides windows other apps draw over SeedTag."
-        else ". On this Android version SeedTag can't hide windows other apps draw over SeedTag, and notices such a window " +
-            "only when the window covers the spot you tap – turn off screen dimmers, blue-light filters and chat bubbles " +
-            "first."
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            ", and hides windows other apps draw over SeedTag."
+        } else {
+            ". On this Android version SeedTag can't hide windows other apps draw over SeedTag, and notices such a window " +
+                "only when the window covers the spot you tap – turn off screen dimmers, blue-light filters and chat bubbles " +
+                "first."
+        }
 
-internal class Fact(val label: String, val value: String, val tone: Tone? = null, val mono: Boolean = false, val technical: Boolean = false)
+internal class Fact(
+    val label: String,
+    val value: String,
+    val tone: Tone? = null,
+    val mono: Boolean = false,
+    val technical: Boolean = false,
+)
 
 @Composable
 internal fun Facts(facts: List<Fact>) {
@@ -550,8 +638,15 @@ internal fun Facts(facts: List<Fact>) {
         Column {
             shown.forEachIndexed { i, f ->
                 if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(f.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        f.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Text(
                         if (f.mono) AnnotatedString(f.value) else marked(f.value),
                         style = if (f.mono) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
@@ -574,8 +669,15 @@ internal fun Steps(steps: List<String>) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         steps.forEachIndexed { i, s ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(24.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-                    Text("${i + 1}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Box(
+                    Modifier.size(24.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "${i + 1}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
                 }
                 Text(marked(s), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             }
@@ -639,7 +741,11 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
                     )
                     val stops = SafetyLevel.entries.size
                     for (i in 0..stops) {
-                        drawCircle(ring.copy(alpha = 0.7f), radius = r * 0.45f, center = Offset(size.width * i / stops, r))
+                        drawCircle(
+                            ring.copy(alpha = 0.7f),
+                            radius = r * 0.45f,
+                            center = Offset(size.width * i / stops, r),
+                        )
                     }
                 }
             },
@@ -652,8 +758,16 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
             } +
                 "The level only changes the advice – SeedTag backs up and checks tags the same way at every level and " +
                 "never blocks anything. " +
-                (if (level != null && level >= SafetyLevel.Paranoid) "At ${level.title}, SeedTag treats a password of words " +
-                    "from the list as made with coins or dice. " else "") +
+                (
+                    if (level != null &&
+                        level >= SafetyLevel.Paranoid
+                    ) {
+                        "At ${level.title}, SeedTag treats a password of words " +
+                            "from the list as made with coins or dice. "
+                    } else {
+                        ""
+                    }
+                    ) +
                 "Whatever the level, SeedTag always warns you when something is wrong.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -661,7 +775,13 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
         val uri = LocalUriHandler.current
         Link("Each level in detail, on GitHub ↗") {
             // The browser is another app: going there stops SeedTag, which wipes what was entered. Ask first.
-            if (vm.holdsSecrets) vm.dialog = Dialog.ConfirmLink(SAFETY_LEVELS_URL) else runCatching { uri.openUri(SAFETY_LEVELS_URL) }
+            if (vm.holdsSecrets) {
+                vm.dialog = Dialog.ConfirmLink(SAFETY_LEVELS_URL)
+            } else {
+                runCatching {
+                    uri.openUri(SAFETY_LEVELS_URL)
+                }
+            }
         }
     }
 }
@@ -677,37 +797,58 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
     val level = vm.adviceLevel
     SafetyLevelPicker(vm)
     val items = buildList {
-        if (level != null) add(
-            Item(
-                Tone.Advice,
-                "Read every screen carefully",
-                "Each screen says exactly what to do. Read the whole screen, including every **Learn more**, before you do " +
-                    "anything – the details matter. Some steps, such as overwriting a tag or making a tag read-only, can't " +
-                    "be undone.",
-            ),
-        )
+        if (level != null) {
+            add(
+                Item(
+                    Tone.Advice,
+                    "Read every screen carefully",
+                    "Each screen says exactly what to do. Read the whole screen, including every **Learn more**, before you do " +
+                        "anything – the details matter. Some steps, such as overwriting a tag or making a tag read-only, can't " +
+                        "be undone.",
+                ),
+            )
+        }
         // Which SeedTag: where it came from, and from Careful on, checked (board: security levels).
-        if (level != null) add(
-            Item(
-                Tone.Advice,
-                if (level >= SafetyLevel.Careful) "Make sure your SeedTag is genuine" else "Install SeedTag from the official page",
-                when {
-                    level.has(SafetyStep.ReproduceBuild) ->
-                        "Build SeedTag yourself from the release tag, or compare the app file's SHA-256 with the SHA-256 " +
-                            "from the release's official build, and check the app's signing certificate."
-                    level.has(SafetyStep.CheckCertificate) ->
-                        "Install SeedTag only from the official release page, and check the app's signing certificate."
-                    else -> "Install SeedTag only from the official release page, never from a link someone sent you."
-                },
-                "A fake SeedTag can look exactly like the genuine SeedTag and send your seed to someone, and nothing inside " +
-                    "an app can tell you which SeedTag you have." +
-                    (if (level >= SafetyLevel.Careful) " Android's apksigner tool must show the certificate's SHA-256 given " +
-                        "in the README (*Signing a release*); the README's *Build integrity* says how to rebuild the app or " +
-                        "compare the app with the official build. If you haven't done that yet, do so before a real backup." else ""),
-            ),
-        )
+        if (level != null) {
+            add(
+                Item(
+                    Tone.Advice,
+                    if (level >=
+                        SafetyLevel.Careful
+                    ) {
+                        "Make sure your SeedTag is genuine"
+                    } else {
+                        "Install SeedTag from the official page"
+                    },
+                    when {
+                        level.has(SafetyStep.ReproduceBuild) ->
+                            "Build SeedTag yourself from the release tag, or compare the app file's SHA-256 with the SHA-256 " +
+                                "from the release's official build, and check the app's signing certificate."
+
+                        level.has(SafetyStep.CheckCertificate) ->
+                            "Install SeedTag only from the official release page, and check the app's signing certificate."
+
+                        else -> "Install SeedTag only from the official release page, never from a link someone sent you."
+                    },
+                    "A fake SeedTag can look exactly like the genuine SeedTag and send your seed to someone, and nothing inside " +
+                        "an app can tell you which SeedTag you have." +
+                        (
+                            if (level >=
+                                SafetyLevel.Careful
+                            ) {
+                                " Android's apksigner tool must show the certificate's SHA-256 given " +
+                                    "in the README (*Signing a release*); the README's *Build integrity* says how to rebuild the app or " +
+                                    "compare the app with the official build. If you haven't done that yet, do so before a real backup."
+                            } else {
+                                ""
+                            }
+                            ),
+                ),
+            )
+        }
         when {
             level == null -> {}
+
             level.has(SafetyStep.SparePhone) -> add(
                 Item(
                     Tone.Advice,
@@ -717,7 +858,10 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
                     SPARE_PHONE_DETAILS,
                 ),
             )
-            level >= SafetyLevel.Careful -> add(Item(Tone.Advice, SPARE_PHONE_TITLE, SPARE_PHONE_SUMMARY, SPARE_PHONE_DETAILS))
+
+            level >= SafetyLevel.Careful -> add(
+                Item(Tone.Advice, SPARE_PHONE_TITLE, SPARE_PHONE_SUMMARY, SPARE_PHONE_DETAILS),
+            )
         }
         // Paranoid and up (board C13): the passphrase is asked for at step 5, with the seed typed and the idle wipe
         // running, so it's made before the start.
@@ -741,8 +885,14 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
                     Tone.Advice,
                     "Only do this in private",
                     "When you type or show your seed phrase, make sure nobody – and no camera – can see the screen" +
-                        (if (level.has(SafetyStep.FewerApps)) ", and turn off accessibility apps, screen dimmers, blue-light " +
-                            "filters and chat bubbles you don't need – such apps can see or cover SeedTag's screen." else "."),
+                        (
+                            if (level.has(SafetyStep.FewerApps)) {
+                                ", and turn off accessibility apps, screen dimmers, blue-light " +
+                                    "filters and chat bubbles you don't need – such apps can see or cover SeedTag's screen."
+                            } else {
+                                "."
+                            }
+                            ),
                     "The words are hidden again as soon as you leave SeedTag. $SCREEN_GUARD",
                 ),
             )
@@ -760,12 +910,18 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
                     "shows where the spot is.",
             ),
         )
-        add(Item(Tone.Advice, "Use at your own risk", "There's no warranty, and making sure this phone is free of malware is " +
-            "up to you.", DISCLAIMER))
+        add(
+            Item(
+                Tone.Advice,
+                "Use at your own risk",
+                "There's no warranty, and making sure this phone is free of malware is " +
+                    "up to you.",
+                DISCLAIMER,
+            ),
+        )
     }
     Checklist("Before you start", items)
 }
-
 
 /**
  * Dialogs are windows of their own, so the activity's guards don't cover them: drop touches that
@@ -779,7 +935,8 @@ internal fun GuardDialogWindow() {
     // In composition, not in an effect: done before the dialog's first frame is drawn (board B43).
     remember(view) {
         // Loud, not silent: without its window, none of this would hide anything.
-        val window = checkNotNull((view.parent as? DialogWindowProvider)?.window) { "GuardDialogWindow outside a dialog" }
+        val window =
+            checkNotNull((view.parent as? DialogWindowProvider)?.window) { "GuardDialogWindow outside a dialog" }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setHideOverlayWindows(true)
         // Android 10–11 can't hide overlays: also drop touches while one covers part of the dialog.
         if (Build.VERSION.SDK_INT in Build.VERSION_CODES.Q..Build.VERSION_CODES.R) {
@@ -811,8 +968,16 @@ internal fun TechNote(text: String) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(TECHNICAL.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(marked(text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                TECHNICAL.uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                marked(text),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

@@ -67,7 +67,8 @@ object Bip39 {
         while (i < wordlist.size && out.size < limit) {
             val w = wordlist[i]
             if (w.length < n || (0 until n).any { k -> w[k] != chars[from + k] }) break
-            out += w; i++
+            out += w
+            i++
         }
         return out
     }
@@ -113,7 +114,8 @@ object Bip39 {
         val out = ArrayList<String>(limit)
         var i = lo
         while (i < wordlist.size && out.size < limit && wordlist[i].startsWith(p)) {
-            out += wordlist[i]; i++
+            out += wordlist[i]
+            i++
         }
         return out
     }
@@ -128,7 +130,8 @@ object Bip39 {
             val n = (entropy.size * 8 + csBits) / 11
             return List(n) { i -> wordlist[readBits(buf, i * 11, 11)] }
         } finally {
-            buf.fill(0); hash.fill(0)
+            buf.fill(0)
+            hash.fill(0)
         }
     }
 
@@ -179,6 +182,5 @@ object Bip39 {
         }
     }
 
-    internal fun sha256(data: ByteArray): ByteArray =
-        MessageDigest.getInstance("SHA-256").digest(data)
+    internal fun sha256(data: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(data)
 }

@@ -101,16 +101,21 @@ class SecretCharsTest {
         assertTrue(s.completeWord("abandon"))
         assertEquals("abandon", s.reveal()) // no trailing space if nothing follows
         assertTrue(s.spaceDue)
-        s.type('a'); s.type('b')
+        s.type('a')
+        s.type('b')
         assertEquals("abandon ab", s.reveal())
         // A suggestion after a suggestion replaces the word, still without a space.
-        s.completeWord("ability"); s.completeWord("able")
+        s.completeWord("ability")
+        s.completeWord("able")
         assertEquals("abandon able", s.reveal())
         // A typed space is that one space, not two.
-        s.type(' '); s.type('z')
+        s.type(' ')
+        s.type('z')
         assertEquals("abandon able z", s.reveal())
         // A digit or symbol attaches to the word.
-        s.completeWord("zoo"); s.type('1'); s.type('!')
+        s.completeWord("zoo")
+        s.type('1')
+        s.type('!')
         assertEquals("abandon able zoo1!", s.reveal())
         // Backspace cancels the space and deletes as usual.
         s.completeWord("zoo") // replaces the last token, "zoo1!"
@@ -119,9 +124,13 @@ class SecretCharsTest {
         s.type('m')
         assertEquals("abandon able zom", s.reveal())
         // Clearing or setting cancels it.
-        s.completeWord("zone"); s.clear(); s.type('a')
+        s.completeWord("zone")
+        s.clear()
+        s.type('a')
         assertEquals("a", s.reveal())
-        s.completeWord("abandon"); s.set(charArrayOf('x')); s.type('y')
+        s.completeWord("abandon")
+        s.set(charArrayOf('x'))
+        s.type('y')
         assertEquals("xy", s.reveal())
     }
 

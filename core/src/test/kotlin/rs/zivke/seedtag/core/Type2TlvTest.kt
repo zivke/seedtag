@@ -43,6 +43,7 @@ class Type2TlvTest {
         assertNull(Type2Tlv.ndefLength(bytes("03 ff 01")))
         assertNull(Type2Tlv.ndefLength(bytes("01 20 00 00 00 00"))) // a length that runs past the data
     }
+
     /** The message straight from memory (board I8): what the raw check after a write compares. */
     @Test
     fun theMessageAsTheTagHoldsIt() {
@@ -88,14 +89,14 @@ class Type2TlvTest {
 
     @Test
     fun refusesWhatItCantBeSureOf() {
-        assertNull(Type2Tlv.freeAfterTerminator(area("fe")))                     // no NDEF TLV
-        assertNull(Type2Tlv.freeAfterTerminator(area("01 03 a0 0c 34 fe")))      // still none
+        assertNull(Type2Tlv.freeAfterTerminator(area("fe"))) // no NDEF TLV
+        assertNull(Type2Tlv.freeAfterTerminator(area("01 03 a0 0c 34 fe"))) // still none
         assertNull(Type2Tlv.freeAfterTerminator(area("02 03 10 04 22 03 00 fe"))) // Memory Control
-        assertNull(Type2Tlv.freeAfterTerminator(area("fd 01 00 03 00 fe")))       // proprietary
+        assertNull(Type2Tlv.freeAfterTerminator(area("fd 01 00 03 00 fe"))) // proprietary
         assertNull(Type2Tlv.freeAfterTerminator(area("01 03 30 10 44 03 00 fe"))) // lock bytes at 48: inside
-        assertNull(Type2Tlv.freeAfterTerminator(area("01 02 a0 0c 03 00 fe")))    // odd Lock Control length
-        assertNull(Type2Tlv.freeAfterTerminator(bytes("03 20 d1 01")))            // runs past the end
-        assertNull(Type2Tlv.freeAfterTerminator(area("03 ff 01")))                // cut-off length
+        assertNull(Type2Tlv.freeAfterTerminator(area("01 02 a0 0c 03 00 fe"))) // odd Lock Control length
+        assertNull(Type2Tlv.freeAfterTerminator(bytes("03 20 d1 01"))) // runs past the end
+        assertNull(Type2Tlv.freeAfterTerminator(area("03 ff 01"))) // cut-off length
     }
 
     private fun bytes(vararg b: Int) = ByteArray(b.size) { b[it].toByte() }
@@ -119,4 +120,3 @@ class Type2TlvTest {
         assertNull(Type2Tlv.preparePosition(bytes(0x00, 0xFE, 0x00)))
     }
 }
-

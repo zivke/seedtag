@@ -22,7 +22,12 @@ class TagKeyTest {
         assertTrue(rows.size >= 5)
         for (row in rows) {
             val (pw, b64, ulcKey, ulcPages, pwd, pack) = row.split("\t")
-            val opened = SeedBox.openForgiving(SeedBox.fromBase64(b64), String(hex(pw), Charsets.UTF_8).toCharArray(), withTagSecret = true)
+            val opened =
+                SeedBox.openForgiving(
+                    SeedBox.fromBase64(b64),
+                    String(hex(pw), Charsets.UTF_8).toCharArray(),
+                    withTagSecret = true,
+                )
             val secret = opened.tagSecret!!
             assertEquals(TagKey.SECRET_LEN, secret.size)
             assertEquals(ulcKey, TagKey.ultralightCKey(secret).hex())
@@ -30,7 +35,8 @@ class TagKeyTest {
             assertEquals(pwd, TagKey.ntagPwd(secret).hex())
             assertEquals(pack, TagKey.ntagPack(secret).hex())
             // Back up's check of what it sealed gives the same secret (the exact password, no retries).
-            val sealed = SeedBox.openWithTagSecret(SeedBox.fromBase64(b64), String(hex(pw), Charsets.UTF_8).toCharArray())
+            val sealed =
+                SeedBox.openWithTagSecret(SeedBox.fromBase64(b64), String(hex(pw), Charsets.UTF_8).toCharArray())
             assertEquals(secret.hex(), sealed.tagSecret!!.hex())
             assertEquals(opened.entropy.hex(), sealed.entropy.hex())
         }
@@ -41,7 +47,9 @@ class TagKeyTest {
     @Test
     fun secretOnlyWhenAskedFor() {
         val v = javaClass.getResource("/tag-key-vectors.tsv")!!.readText().lines().first().split("\t")
-        assertNull(SeedBox.openForgiving(SeedBox.fromBase64(v[1]), String(hex(v[0]), Charsets.UTF_8).toCharArray()).tagSecret)
+        assertNull(
+            SeedBox.openForgiving(SeedBox.fromBase64(v[1]), String(hex(v[0]), Charsets.UTF_8).toCharArray()).tagSecret,
+        )
     }
 
     /** MF0ICU2 datasheet, section 7.5.7: Key1 00..07 and Key2 08..0F go to pages 2Ch..2Fh like this. */

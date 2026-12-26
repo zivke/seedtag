@@ -18,6 +18,7 @@ literal in the technical layer, or reword it.
 
     python3 tools/check-plain.py    # exits 1 on any problem (part of make check)
 """
+
 import glob
 import importlib.util
 import os
@@ -32,15 +33,33 @@ _spec.loader.exec_module(marks)
 
 # Terms a beginner shouldn't meet: acronyms as written, words in any case.
 BANNED = [
-    re.compile(r"\bNDEF\b"), re.compile(r"\bNTAG(?:21x)?\b"), re.compile(r"\bTLVs?\b"), re.compile(r"\bBIP39\b"),
-    re.compile(r"\bBase64\b"), re.compile(r"\bArgon2(id)?\b"), re.compile(r"\bAES\b"), re.compile(r"\bUID\b"),
-    re.compile(r"\bAPK\b"), re.compile(r"seedtag\.py"), re.compile(r"\bentropy\b", re.I), re.compile(r"\bchecksum\b", re.I),
-    re.compile(r"\blookalikes?\b", re.I), re.compile(r"\bPWD\b|\bPACK\b|\bAUTH0\b|\bCFGLCK\b"),
+    re.compile(r"\bNDEF\b"),
+    re.compile(r"\bNTAG(?:21x)?\b"),
+    re.compile(r"\bTLVs?\b"),
+    re.compile(r"\bBIP39\b"),
+    re.compile(r"\bBase64\b"),
+    re.compile(r"\bArgon2(id)?\b"),
+    re.compile(r"\bAES\b"),
+    re.compile(r"\bUID\b"),
+    re.compile(r"\bAPK\b"),
+    re.compile(r"seedtag\.py"),
+    re.compile(r"\bentropy\b", re.I),
+    re.compile(r"\bchecksum\b", re.I),
+    re.compile(r"\blookalikes?\b", re.I),
+    re.compile(r"\bPWD\b|\bPACK\b|\bAUTH0\b|\bCFGLCK\b"),
 ]
 
 # Calls whose arguments aren't text the user reads.
-UNSHOWN_CALLS = ("IOException(", "IllegalStateException(", "IllegalArgumentException(", "Regex(", "require(", "check(",
-                 "error(", "Log.")
+UNSHOWN_CALLS = (
+    "IOException(",
+    "IllegalStateException(",
+    "IllegalArgumentException(",
+    "Regex(",
+    "require(",
+    "check(",
+    "error(",
+    "Log.",
+)
 
 
 def spans_of_calls(src, name):
@@ -77,7 +96,7 @@ def technical_facts(src):
 def marked_technical(src, at):
     """The literal at [at] is in a declaration or on a line marked `// technical`."""
     line_end = src.find("\n", at)
-    line = src[src.rfind("\n", 0, at) + 1:line_end if line_end >= 0 else None]
+    line = src[src.rfind("\n", 0, at) + 1 : line_end if line_end >= 0 else None]
     if "// technical" in line:
         return True
     # A declaration whose first line carries the mark: the literal is inside it if no blank line or new
@@ -90,8 +109,10 @@ def marked_technical(src, at):
 
 
 def selftest():
-    src = 'TechNote("NDEF here")\nText("NDEF there")\nFact("Chip", "NTAG213", technical = true)\n' \
-          'Failed("plain", detail = "NDEF data")\nval x = "AES" // technical\n'
+    src = (
+        'TechNote("NDEF here")\nText("NDEF there")\nFact("Chip", "NTAG213", technical = true)\n'
+        'Failed("plain", detail = "NDEF data")\nval x = "AES" // technical\n'
+    )
     found = [t for at, t in marks.literals(src) if problem(src, at, t)]
     assert found == ["NDEF there"], found
 
@@ -111,8 +132,10 @@ def problem(src, at, text):
 def main():
     selftest()
     # Core too (board C21): its exception messages are shown as they are.
-    files = sorted(glob.glob(os.path.join(ROOT, "app/src/main/java/**/*.kt"), recursive=True)
-                   + glob.glob(os.path.join(ROOT, "core/src/main/kotlin/**/*.kt"), recursive=True))
+    files = sorted(
+        glob.glob(os.path.join(ROOT, "app/src/main/java/**/*.kt"), recursive=True)
+        + glob.glob(os.path.join(ROOT, "core/src/main/kotlin/**/*.kt"), recursive=True)
+    )
     problems = []
     for f in files:
         with open(f, encoding="utf-8") as fh:

@@ -28,7 +28,12 @@ interface ChipReader {
 class NtagState(val identity: NtagIdentity, val config: NtagConfig) {
     val info: TagInfo
         get() = TagInfo(
-            identity, config.protection, config.settingsLocked, config.mirrorOn, auth0 = config.auth0, writesOnly = config.writesOnly,
+            identity,
+            config.protection,
+            config.settingsLocked,
+            config.mirrorOn,
+            auth0 = config.auth0,
+            writesOnly = config.writesOnly,
         )
 }
 
@@ -40,8 +45,10 @@ class NtagState(val identity: NtagIdentity, val config: NtagConfig) {
  */
 class ChipCheck {
     private val identities = ConcurrentHashMap<String, NtagIdentity>()
+
     /** Chips without the NTAG21x layout, or with another chip's version. */
     private val others: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     /** Times a chip, having answered every READ, went silent at GET_VERSION and wasn't there right after. */
     private val silent = ConcurrentHashMap<String, Int>()
 
@@ -99,7 +106,11 @@ class ChipCheck {
                     if (++refusedVersion == TRIES) return remember(uid, state)
                     continue
                 }
-                val identity = NtagIdentity.combine(head, state.identity, version) ?: run { others += uid; return Found.Other }
+                val identity =
+                    NtagIdentity.combine(head, state.identity, version) ?: run {
+                        others += uid
+                        return Found.Other
+                    }
                 return remember(uid, NtagState(identity, state.config))
             } catch (e: ChipRefused) {
                 refusedReads++
@@ -128,7 +139,9 @@ class ChipCheck {
         if (uid in others) return null
         if ((head[12].toInt() and 0xFF) != 0xE1) return null // not formatted (yet): nothing to remember
         val size = head[14].toInt() and 0xFF
-        identities[uid]?.takeIf { size == it.chip.ccSize }?.let { return NtagState(it, NtagConfig(it, chip.read(it.chip.cfgPage))) }
+        identities[uid]?.takeIf {
+            size == it.chip.ccSize
+        }?.let { return NtagState(it, NtagConfig(it, chip.read(it.chip.cfgPage))) }
         val layout = NtagIdentity.byLayout(head, chip::read) ?: run {
             if (NtagChip.forCcSize(size) != null) others += uid
             return null
@@ -139,6 +152,7 @@ class ChipCheck {
     private companion object {
         /** All of them have to be refused at a READ, or all at GET_VERSION, for that to say something about the chip. */
         const val TRIES = 3
+
         /** As [silent]: a chip that ends its session there takes this many scans. */
         const val SILENCES = 3
     }

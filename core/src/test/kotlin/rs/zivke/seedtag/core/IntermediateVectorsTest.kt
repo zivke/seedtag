@@ -27,12 +27,17 @@ class IntermediateVectorsTest {
         return ByteArray(32).also { Argon2BytesGenerator().apply { init(params) }.generateBytes(pw, it) }
     }
 
-    private fun hmac(key: ByteArray, message: String): ByteArray =
-        Mac.getInstance("HmacSHA256").run { init(SecretKeySpec(key, "HmacSHA256")); doFinal(message.toByteArray(Charsets.US_ASCII)) }
+    private fun hmac(key: ByteArray, message: String): ByteArray = Mac.getInstance("HmacSHA256").run {
+        init(SecretKeySpec(key, "HmacSHA256"))
+        doFinal(message.toByteArray(Charsets.US_ASCII))
+    }
 
     @Test
     fun everyStepMatchesPython() {
-        val rows = javaClass.getResource("/intermediate-vectors.tsv")!!.readText().lines().filter { it.isNotBlank() }.map { it.split("\t") }
+        val rows =
+            javaClass.getResource("/intermediate-vectors.tsv")!!.readText().lines().filter {
+                it.isNotBlank()
+            }.map { it.split("\t") }
         assertEquals(5, rows.size)
         for (r in rows) {
             val (pwHex, nfkd, entHex, words, saltOut, key, nonceOut) = r
@@ -51,7 +56,10 @@ class IntermediateVectorsTest {
             assertEquals(blob, SeedBox.seal(entropy, pw).hex())
             assertEquals(text, SeedBox.toBase64(hex(blob)))
             val payload = byteArrayOf(2, 'e'.code.toByte(), 'n'.code.toByte()) + text.toByteArray(Charsets.US_ASCII)
-            assertEquals(message, (byteArrayOf(0xD1.toByte(), 1, payload.size.toByte(), 'T'.code.toByte()) + payload).hex())
+            assertEquals(
+                message,
+                (byteArrayOf(0xD1.toByte(), 1, payload.size.toByte(), 'T'.code.toByte()) + payload).hex(),
+            )
             assertEquals(seedId, SeedBox.fingerprint(entropy))
             assertEquals(secret, TagKey.secret(hex(key)).hex())
         }

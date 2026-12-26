@@ -76,10 +76,20 @@ internal fun NfcFinder(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings
             SectionLabel("1 · Check that NFC is on")
             when (nfcState) {
                 NfcState.Ready -> Notice(Tone.Success, "NFC is on", "Go on to the next step.")
-                NfcState.Disabled -> Notice(Tone.Caution, "NFC is off", "Turn NFC on first – without NFC, no tag can be detected.") {
+
+                NfcState.Disabled -> Notice(
+                    Tone.Caution,
+                    "NFC is off",
+                    "Turn NFC on first – without NFC, no tag can be detected.",
+                ) {
                     Link("Turn on NFC", onClick = openNfcSettings)
                 }
-                NfcState.Missing -> Notice(Tone.Caution, "This device has no NFC", "SeedTag can't read or write tags on this phone.")
+
+                NfcState.Missing -> Notice(
+                    Tone.Caution,
+                    "This device has no NFC",
+                    "SeedTag can't read or write tags on this phone.",
+                )
             }
         }
 
@@ -87,8 +97,10 @@ internal fun NfcFinder(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionLabel("2 · Slide the tag over the back of the phone")
             Text(
-                marked("Use your tag or any contactless card. Move the tag slowly, flat against the phone, until the phone " +
-                    "vibrates and *Tag detected* appears below."),
+                marked(
+                    "Use your tag or any contactless card. Move the tag slowly, flat against the phone, until the phone " +
+                        "vibrates and *Tag detected* appears below.",
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -96,12 +108,23 @@ internal fun NfcFinder(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings
         // A tag found (again): its result scrolls into view, the way to see it with the phone turned over.
         ScrollToResult(key = p?.count, enabled = p != null) {
             Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(
+                    Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
                     Detector(found = p != null)
                     if (p == null) {
-                        Text("Waiting for a tag…", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "Waiting for a tag…",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     } else {
-                        Text("Tag detected" + if (p.count > 1) " · ${p.count} times" else "", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Tag detected" + if (p.count > 1) " · ${p.count} times" else "",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
                         Text(
                             "That's the spot. To try again, lift the tag away and bring the tag back.",
                             style = MaterialTheme.typography.bodyMedium,
@@ -116,12 +139,18 @@ internal fun NfcFinder(vm: SeedTagViewModel, nfcState: NfcState, openNfcSettings
                             Fact(
                                 "This tag",
                                 when {
-                                    p.ndef && p.writable == false -> "Read-only – SeedTag can read the tag but can't write " +
-                                        "to the tag."
+                                    p.ndef && p.writable == false ->
+                                        "Read-only – SeedTag can read the tag but can't write " +
+                                            "to the tag."
+
                                     p.ndef && p.ndefSize != null -> "Works with SeedTag. " + roomText(p.ndefSize) + "."
+
                                     p.ndef -> "Works with SeedTag."
-                                    p.formatable -> "Blank. Back up checks the tag's size first and sets the tag up when " +
-                                        "writing the backup."
+
+                                    p.formatable ->
+                                        "Blank. Back up checks the tag's size first and sets the tag up when " +
+                                            "writing the backup."
+
                                     else -> "SeedTag can't use this kind of tag, but any tag is fine for finding the spot."
                                 },
                             ),
@@ -190,7 +219,10 @@ private fun RestartTestSection(vm: SeedTagViewModel) {
         )
         val lines = vm.restartLines
         if (lines == null) {
-            SecondaryButton("Start restart test", onClick = { vm.startRestartTest { tag -> RestartTest.run(context, tag) } })
+            SecondaryButton(
+                "Start restart test",
+                onClick = { vm.startRestartTest { tag -> RestartTest.run(context, tag) } },
+            )
         } else {
             lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace) }
             SecondaryButton("Stop restart test", vm::stopRestartTest)
@@ -204,7 +236,12 @@ private fun Detector(found: Boolean) {
     val x = LocalExtra.current
     val c = MaterialTheme.colorScheme
     val pulse = rememberInfiniteTransition(label = "pulse")
-    val k by pulse.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart), label = "k")
+    val k by pulse.animateFloat(
+        0f,
+        1f,
+        infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart),
+        label = "k",
+    )
     Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
         if (!found) {
             Box(Modifier.size(150.dp).scale(0.6f + 0.4f * k).alpha(1f - k).border(2.dp, c.primary, CircleShape))
@@ -240,16 +277,27 @@ internal fun AboutPage(vm: SeedTagViewModel) {
     val ctx = LocalContext.current
     val uri = LocalUriHandler.current
     // Leaving for the browser clears what's typed: asked first, as for the safety levels' link. No browser: nothing happens.
-    val open: (String) -> Unit = { url -> if (vm.holdsSecrets) vm.dialog = Dialog.ConfirmLink(url) else runCatching { uri.openUri(url) } }
-    val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() }
+    val open: (
+        String,
+    ) -> Unit = { url ->
+        if (vm.holdsSecrets) vm.dialog = Dialog.ConfirmLink(url) else runCatching { uri.openUri(url) }
+    }
+    val version =
+        remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() }
     StepScreen {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("SeedTag", style = MaterialTheme.typography.headlineSmall)
-            Text("Version ${version ?: "unknown"} · beta", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                marked("SeedTag is free, open-source software. SeedTag stores a password-encrypted seed phrase on an NFC tag " +
-                    "and reads the seed phrase back. **Back up my seed phrase** writes the seed phrase, **Check a tag** " +
-                    "checks the tag without showing the words, and **Show the seed phrase on a tag** shows the words."),
+                "Version ${version ?: "unknown"} · beta",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                marked(
+                    "SeedTag is free, open-source software. SeedTag stores a password-encrypted seed phrase on an NFC tag " +
+                        "and reads the seed phrase back. **Back up my seed phrase** writes the seed phrase, **Check a tag** " +
+                        "checks the tag without showing the words, and **Show the seed phrase on a tag** shows the words.",
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -266,13 +314,15 @@ internal fun AboutPage(vm: SeedTagViewModel) {
                     "for both, you lose everything at once. Turn the disguised words back once, from your written copies, " +
                     "before you destroy the real words, and make sure your heirs know – to your heirs, the disguised words " +
                     "look like an almost empty wallet.",
-                "github.com/zivke/seedcoy" to SEEDCOY_URL, open,
+                "github.com/zivke/seedcoy" to SEEDCOY_URL,
+                open,
             )
             AboutSection(
                 "Open source",
                 "SeedTag's full source code, computer tool included, is public on GitHub, so anyone can check what SeedTag " +
                     "does and build SeedTag from the source.",
-                "github.com/zivke/seedtag" to REPO_URL, open,
+                "github.com/zivke/seedtag" to REPO_URL,
+                open,
             )
             AboutSection(
                 "Privacy",
@@ -316,7 +366,8 @@ internal fun AboutPage(vm: SeedTagViewModel) {
             AboutSection(
                 "Support SeedTag",
                 "SeedTag is free and has no ads. If you find SeedTag useful, you can support the development with a donation.",
-                "Donate" to DONATE_URL, open,
+                "Donate" to DONATE_URL,
+                open,
             )
             Text(
                 "Links open in your browser. Leaving SeedTag clears what you've typed.",
@@ -383,7 +434,11 @@ private fun AboutSection(title: String, text: String, link: Pair<String, String>
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(title, style = MaterialTheme.typography.titleSmall)
-        Text(marked(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            marked(text),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         link?.let { (label, url) ->
             Link("$label ↗") { open(url) }
         }

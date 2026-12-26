@@ -8,6 +8,7 @@
 Standard library only, plus whatever seedtag.py itself needs. SEEDTAG_SLOW_TESTS=1 also decrypts a
 vector with the built-in Argon2id at the real parameters (about a minute).
 """
+
 import ast
 import base64
 import contextlib
@@ -53,7 +54,7 @@ class Bip39(unittest.TestCase):
             seedtag.words_to_entropy(["abandon"] * 13)
 
     def test_wordlist_matches_app(self):
-        app = (HERE.parent / "core/src/main/resources/rs/zivke/seedtag/core/bip39-english.txt")
+        app = HERE.parent / "core/src/main/resources/rs/zivke/seedtag/core/bip39-english.txt"
         self.assertEqual(app.read_text(encoding="utf-8").split(), seedtag.WORDLIST)
 
     def test_wordlist_is_the_official_file(self):
@@ -67,8 +68,7 @@ class SeedBoxV1(unittest.TestCase):
 
     def setUp(self):
         self.vecs = [
-            (bytes.fromhex(pw).decode("utf-8"), bytes.fromhex(ent), bytes.fromhex(salt),
-             bytes.fromhex(nonce), b64, fp)
+            (bytes.fromhex(pw).decode("utf-8"), bytes.fromhex(ent), bytes.fromhex(salt), bytes.fromhex(nonce), b64, fp)
             for pw, ent, salt, nonce, b64, fp in rows("seedtag-v1-vectors.tsv")
         ]
         self.assertGreaterEqual(len(self.vecs), 5)
@@ -76,7 +76,7 @@ class SeedBoxV1(unittest.TestCase):
     def test_vectors_cover_long_and_non_bmp_passwords(self):
         self.assertTrue(any(len(pw) == 128 for pw, *_ in self.vecs))
         # Outside the BMP, and one that NFKD changes (fraktur U to U).
-        self.assertTrue(any("\U0001D518" in pw and any(ord(c) > 0xFFFF for c in pw) for pw, *_ in self.vecs))
+        self.assertTrue(any("\U0001d518" in pw and any(ord(c) > 0xFFFF for c in pw) for pw, *_ in self.vecs))
 
     def test_seal_matches_vectors(self):
         for pw, ent, salt, nonce, b64, _ in self.vecs:
@@ -140,10 +140,10 @@ class SeedBoxV1(unittest.TestCase):
         IntermediateVectorsTest reads."""
         import hmac
         import unicodedata
+
         inter = rows("intermediate-vectors.tsv")
         self.assertEqual(rows("derived-vectors.tsv"), [[r[0], r[2], r[9]] for r in inter])
-        for (pw_hex, nfkd, ent_hex, words, salt_out, key, nonce_out, ct, blob, text, message, seed_id,
-             secret) in inter:
+        for pw_hex, nfkd, ent_hex, words, salt_out, key, nonce_out, ct, blob, text, message, seed_id, secret in inter:
             pw, ent = bytes.fromhex(pw_hex).decode(), bytes.fromhex(ent_hex)
             self.assertEqual(nfkd, unicodedata.normalize("NFKD", pw).encode("utf-8").hex())
             self.assertEqual(words, " ".join(seedtag.entropy_to_words(ent)))
@@ -184,8 +184,9 @@ class SeedBoxV1(unittest.TestCase):
         with mock.patch.object(seedtag, "derive_key", side_effect=lambda pw, salt: bytes(32)):
             self.assertFalse(seedtag.self_test())
             err = io.StringIO()
-            with mock.patch.object(seedtag.getpass, "getpass", return_value="hunter2"), \
-                    contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            with mock.patch.object(seedtag.getpass, "getpass", return_value="hunter2"), contextlib.redirect_stderr(
+                err
+            ), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(1, seedtag.main(["decrypt", seedtag._KAT_TEXT]))
             self.assertIn("doesn't give the known answer either", err.getvalue())
 
@@ -198,8 +199,9 @@ class SeedBoxV1(unittest.TestCase):
         if not fast_argon2():
             self.skipTest("no Argon2id package installed: a wrong password takes the built-in Argon2id minutes")
         err = io.StringIO()
-        with mock.patch.object(seedtag.getpass, "getpass", return_value="abandon ability xbility able"), \
-                contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+        with mock.patch.object(
+            seedtag.getpass, "getpass", return_value="abandon ability xbility able"
+        ), contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(1, seedtag.main(["decrypt", seedtag._KAT_TEXT]))
         self.assertIn("Word 3 of the password isn't on the word list", err.getvalue())
         self.assertIn("the text is right and it's the password", err.getvalue())
@@ -209,8 +211,9 @@ class SeedBoxV1(unittest.TestCase):
         # Board RT-9: nobody types the password for a tag this version can't open.
         blob = bytes([2]) + bytes(16 + 12 + 16 + 16)
         err = io.StringIO()
-        with mock.patch.object(seedtag.getpass, "getpass") as asked, \
-                contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+        with mock.patch.object(seedtag.getpass, "getpass") as asked, contextlib.redirect_stderr(
+            err
+        ), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(1, seedtag.main(["verify", base64.b64encode(blob).decode()]))
         asked.assert_not_called()
         self.assertIn("newer version of SeedTag", err.getvalue())
@@ -225,10 +228,12 @@ class SeedBoxV1(unittest.TestCase):
     def test_verify_reports_salt_and_nonce(self):
         def verify(text, pw, *flags):
             err, out = io.StringIO(), io.StringIO()
-            with mock.patch.object(seedtag.getpass, "getpass", return_value=pw), \
-                    contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+            with mock.patch.object(seedtag.getpass, "getpass", return_value=pw), contextlib.redirect_stderr(
+                err
+            ), contextlib.redirect_stdout(out):
                 code = seedtag.main(["verify", text, *flags])
             return code, err.getvalue(), out.getvalue()
+
         pw_hex, ent_hex, text = rows("derived-vectors.tsv")[1]
         pw = bytes.fromhex(pw_hex).decode()
         code, err, out = verify(text, pw)
@@ -282,6 +287,7 @@ class Argon2Backends(unittest.TestCase):
     def test_unavailable_backend_falls_through(self):
         def unsupported(pw, salt):
             raise seedtag._Unavailable("this cryptography build has no Argon2id")
+
         real = [b for b in seedtag.KDF_BACKENDS if b[0] != "built-in" and self._works(b)]
         if not real:
             self.skipTest("no Argon2id backend installed")
@@ -292,6 +298,7 @@ class Argon2Backends(unittest.TestCase):
     def test_none_available_is_a_clear_error(self):
         def missing(pw, salt):
             raise seedtag._Unavailable("not installed")
+
         with mock.patch.object(seedtag, "KDF_BACKENDS", (("a", missing), ("b", missing))):
             with self.assertRaises(seedtag.NoArgon2) as cm:
                 seedtag.derive_key("x", bytes(16))
@@ -299,8 +306,9 @@ class Argon2Backends(unittest.TestCase):
         self.assertIn("pip install", str(cm.exception))
 
     def test_no_aes_gcm_is_a_clear_error(self):
-        with without("cryptography"), \
-                mock.patch.object(seedtag, "derive_key", side_effect=AssertionError("Argon2 ran first")):
+        with without("cryptography"), mock.patch.object(
+            seedtag, "derive_key", side_effect=AssertionError("Argon2 ran first")
+        ):
             with self.assertRaises(seedtag.NoAesGcm) as cm:
                 seedtag.seal(bytes(16), "x")
         self.assertIsInstance(cm.exception, ValueError)  # main() prints it as FAIL, no traceback
@@ -335,6 +343,7 @@ def without(*packages):
         if name.split(".")[0] in packages:
             raise ImportError(name)
         return real_import(name, *args, **kwargs)
+
     return mock.patch("builtins.__import__", fake)
 
 
@@ -343,19 +352,38 @@ class BuiltinCrypto(unittest.TestCase):
 
     # t, m (KiB), password, salt, tag: made with both cryptography 50 and argon2-cffi (lanes 1).
     ARGON2ID = [
-        (1, 8, "", "0000000000000000",
-         "9f147c5923c505e876f831c165fbd5a261670c60f85bea5d8fed76941c60a24e"),
-        (3, 64, "70617373776f7264", "736f6d6573616c743132333435363738",
-         "bfbd88e639fa991331f6e10953221dbd873896e754050e45d3871dfbb08b75f3"),
-        (2, 260, "70c3a4737377c3b67264", "000102030405060708090a0b0c0d0e0f",
-         "e3904cc043f838338ca0150ffeb8ee8419739ca6dee3902c0a1966e33a997b62"),
-        (3, 1024, "78" * 70, "ff" * 16,
-         "c989fb9d9661ab2ec2009c4a7e081ab4084e0aba6c7360d8ab9312b64d1cab1470b9b97bf963833f67e0c8216c796f39"
-         "2ea3a8168b3e6d11ff27248fb730ba33b90aab48f26b2530ed57d810b6f61f7f203e49b53acbdc03b84524aa10a9945a"
-         "78684ac8"),
-        (4, 37, "61", "00" * 16,
-         "fa7ab79d8f8b6307ef430fb343d2b3dd47d8d793efd34448929e94deb78a67ce1b125c3975ecca449999dcc22c223a2d"
-         "9d1b431f3087ef7ca039786bc006c428"),
+        (1, 8, "", "0000000000000000", "9f147c5923c505e876f831c165fbd5a261670c60f85bea5d8fed76941c60a24e"),
+        (
+            3,
+            64,
+            "70617373776f7264",
+            "736f6d6573616c743132333435363738",
+            "bfbd88e639fa991331f6e10953221dbd873896e754050e45d3871dfbb08b75f3",
+        ),
+        (
+            2,
+            260,
+            "70c3a4737377c3b67264",
+            "000102030405060708090a0b0c0d0e0f",
+            "e3904cc043f838338ca0150ffeb8ee8419739ca6dee3902c0a1966e33a997b62",
+        ),
+        (
+            3,
+            1024,
+            "78" * 70,
+            "ff" * 16,
+            "c989fb9d9661ab2ec2009c4a7e081ab4084e0aba6c7360d8ab9312b64d1cab1470b9b97bf963833f67e0c8216c796f39"
+            "2ea3a8168b3e6d11ff27248fb730ba33b90aab48f26b2530ed57d810b6f61f7f203e49b53acbdc03b84524aa10a9945a"
+            "78684ac8",
+        ),
+        (
+            4,
+            37,
+            "61",
+            "00" * 16,
+            "fa7ab79d8f8b6307ef430fb343d2b3dd47d8d793efd34448929e94deb78a67ce1b125c3975ecca449999dcc22c223a2d"
+            "9d1b431f3087ef7ca039786bc006c428",
+        ),
     ]
 
     def test_argon2id_known_answers(self):
@@ -368,11 +396,15 @@ class BuiltinCrypto(unittest.TestCase):
         key = bytes.fromhex("feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308")
         iv = bytes.fromhex("cafebabefacedbaddecaf888")
         aad = bytes.fromhex("feedfacedeadbeeffeedfacedeadbeefabaddad2")
-        pt = bytes.fromhex("d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a72"
-                           "1c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39")
-        ct = bytes.fromhex("522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa"
-                           "8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662"
-                           "76fc6ece0f4e1768cddf8853bb2d551b")
+        pt = bytes.fromhex(
+            "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a72"
+            "1c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39"
+        )
+        ct = bytes.fromhex(
+            "522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa"
+            "8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662"
+            "76fc6ece0f4e1768cddf8853bb2d551b"
+        )
         gcm = seedtag.AesGcmBuiltin(key)
         self.assertEqual(pt, gcm.decrypt(iv, ct, aad))
         for pos in (0, 59, 60, 75):
@@ -388,14 +420,17 @@ class BuiltinCrypto(unittest.TestCase):
         if not fast_argon2():
             self.skipTest("no Argon2id package installed")
         try:
-            keys = {(pw, salt): seedtag.derive_key(bytes.fromhex(pw).decode("utf-8"), bytes.fromhex(salt))
-                    for pw, _, salt, _, _, _ in rows("seedtag-v1-vectors.tsv")}
+            keys = {
+                (pw, salt): seedtag.derive_key(bytes.fromhex(pw).decode("utf-8"), bytes.fromhex(salt))
+                for pw, _, salt, _, _, _ in rows("seedtag-v1-vectors.tsv")
+            }
         except seedtag.NoArgon2:
             self.skipTest("no Argon2id package installed")
         if seedtag.kdf_used == "built-in":
             self.skipTest("no Argon2id package installed")
-        with without("cryptography"), \
-                mock.patch.object(seedtag, "derive_key", lambda pw, salt: keys[(pw.encode().hex(), salt.hex())]):
+        with without("cryptography"), mock.patch.object(
+            seedtag, "derive_key", lambda pw, salt: keys[(pw.encode().hex(), salt.hex())]
+        ):
             for pw, ent, _, _, b64, _ in rows("seedtag-v1-vectors.tsv"):
                 pw = bytes.fromhex(pw).decode("utf-8")
                 self.assertEqual(bytes.fromhex(ent), seedtag.open_blob(base64.b64decode(b64), pw))
@@ -457,7 +492,10 @@ class Robustness(unittest.TestCase):
     """A broken or changed package must not stop a recovery the built-in code can do."""
 
     def setUp(self):
-        for patcher in (mock.patch.object(seedtag, "_broken", set()), mock.patch.object(seedtag, "builtin_only", False)):
+        for patcher in (
+            mock.patch.object(seedtag, "_broken", set()),
+            mock.patch.object(seedtag, "builtin_only", False),
+        ):
             patcher.start()
             self.addCleanup(patcher.stop)
 
@@ -469,9 +507,11 @@ class Robustness(unittest.TestCase):
     def test_failing_backend_falls_through(self):
         def broken(pw, salt):
             raise TypeError("unexpected keyword argument 'lanes'")
+
         stderr = io.StringIO()
-        with mock.patch.object(seedtag, "KDF_BACKENDS", (("cryptography", broken), ("built-in", lambda pw, s: b"k"))), \
-                contextlib.redirect_stderr(stderr):
+        with mock.patch.object(
+            seedtag, "KDF_BACKENDS", (("cryptography", broken), ("built-in", lambda pw, s: b"k"))
+        ), contextlib.redirect_stderr(stderr):
             self.assertEqual(b"k", seedtag.derive_key("x", bytes(16)))
             self.assertEqual("built-in", seedtag.kdf_used)
             self.assertIn("cryptography's Argon2id failed (TypeError)", stderr.getvalue())
@@ -482,8 +522,10 @@ class Robustness(unittest.TestCase):
     def test_builtin_only_skips_packages(self):
         def package(pw, salt):
             raise AssertionError("a package was used")
-        with mock.patch.object(seedtag, "KDF_BACKENDS", (("cryptography", package), ("built-in", lambda pw, s: b"k"))), \
-                mock.patch.object(seedtag, "builtin_only", True):
+
+        with mock.patch.object(
+            seedtag, "KDF_BACKENDS", (("cryptography", package), ("built-in", lambda pw, s: b"k"))
+        ), mock.patch.object(seedtag, "builtin_only", True):
             self.assertEqual(b"k", seedtag.derive_key("x", bytes(16)))
             self.assertIs(seedtag.AesGcmBuiltin, seedtag._aesgcm(decrypt_only=True)[0])
 
@@ -494,6 +536,7 @@ class Robustness(unittest.TestCase):
 
             def decrypt(self, nonce, data, aad):
                 raise AttributeError("renamed")
+
         pw, ent, salt, _, b64, _ = rows("seedtag-v1-vectors.tsv")[0]
         pw = bytes.fromhex(pw).decode("utf-8")
         if not fast_argon2():
@@ -507,9 +550,10 @@ class Robustness(unittest.TestCase):
 
         class NeverRaised(Exception):
             pass
-        with mock.patch.object(seedtag, "_aesgcm", lambda decrypt_only=False: (Broken, NeverRaised)), \
-                mock.patch.object(seedtag, "derive_key", lambda p, s: key), \
-                contextlib.redirect_stderr(io.StringIO()) as stderr:
+
+        with mock.patch.object(seedtag, "_aesgcm", lambda decrypt_only=False: (Broken, NeverRaised)), mock.patch.object(
+            seedtag, "derive_key", lambda p, s: key
+        ), contextlib.redirect_stderr(io.StringIO()) as stderr:
             self.assertEqual(bytes.fromhex(ent), seedtag.open_blob(base64.b64decode(b64), pw))
             with self.assertRaises(seedtag.WrongPassword):
                 seedtag.open_blob(base64.b64decode(b64)[:-1] + b"\0", pw)
@@ -517,10 +561,9 @@ class Robustness(unittest.TestCase):
 
     def test_unexpected_error_suggests_standard_library_only(self):
         stderr = io.StringIO()
-        with mock.patch.object(seedtag, "open_forgiving", side_effect=TypeError("secret")), \
-                mock.patch.object(seedtag, "check_format"), \
-                mock.patch.object(seedtag.getpass, "getpass", return_value="pw"), \
-                contextlib.redirect_stderr(stderr):
+        with mock.patch.object(seedtag, "open_forgiving", side_effect=TypeError("secret")), mock.patch.object(
+            seedtag, "check_format"
+        ), mock.patch.object(seedtag.getpass, "getpass", return_value="pw"), contextlib.redirect_stderr(stderr):
             self.assertEqual(1, seedtag.main(["decrypt", "AAAA"]))
         self.assertIn("FAIL: unexpected error (TypeError)", stderr.getvalue())
         self.assertIn("python3 -I -S seedtag.py decrypt --builtin", stderr.getvalue())
@@ -528,10 +571,11 @@ class Robustness(unittest.TestCase):
 
     def test_decrypt_says_to_close_the_terminal(self):
         stdout, stderr = io.StringIO(), io.StringIO()
-        with mock.patch.object(seedtag, "open_forgiving", return_value=(bytes(16), None)), \
-                mock.patch.object(seedtag, "check_format"), \
-                mock.patch.object(seedtag.getpass, "getpass", return_value="pw"), \
-                contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        with mock.patch.object(seedtag, "open_forgiving", return_value=(bytes(16), None)), mock.patch.object(
+            seedtag, "check_format"
+        ), mock.patch.object(seedtag.getpass, "getpass", return_value="pw"), contextlib.redirect_stdout(
+            stdout
+        ), contextlib.redirect_stderr(stderr):
             self.assertEqual(0, seedtag.main(["decrypt", "AAAA"]))
         self.assertEqual("abandon " * 11 + "about\n", stdout.getvalue())  # the words alone, on stdout
         self.assertIn("close this terminal window", stderr.getvalue())
@@ -567,12 +611,13 @@ class AppKeyboard(unittest.TestCase):
 
     def _encrypt(self, password, answer):
         stdout, stderr = io.StringIO(), io.StringIO()
-        with mock.patch.object(seedtag.getpass, "getpass", side_effect=[self.MNEMONIC, password, password]), \
-                mock.patch("builtins.input", side_effect=answer) as asked, \
-                mock.patch.object(seedtag, "seal", return_value=b"\x01blob"), \
-                mock.patch.object(seedtag, "open_blob", return_value=bytes(16)), \
-                mock.patch.object(seedtag, "self_test", return_value=True), \
-                contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        with mock.patch.object(seedtag.getpass, "getpass", side_effect=[self.MNEMONIC, password, password]), mock.patch(
+            "builtins.input", side_effect=answer
+        ) as asked, mock.patch.object(seedtag, "seal", return_value=b"\x01blob"), mock.patch.object(
+            seedtag, "open_blob", return_value=bytes(16)
+        ), mock.patch.object(seedtag, "self_test", return_value=True), contextlib.redirect_stdout(
+            stdout
+        ), contextlib.redirect_stderr(stderr):
             code = seedtag.main(["encrypt"])
         return code, stdout.getvalue(), stderr.getvalue(), asked.call_count
 
@@ -593,10 +638,11 @@ class AppKeyboard(unittest.TestCase):
     def test_encrypt_refuses_a_backend_without_the_known_answer(self):
         # Board C33.
         stderr = io.StringIO()
-        with mock.patch.object(seedtag.getpass, "getpass", side_effect=[self.MNEMONIC, "pw", "pw"]), \
-                mock.patch.object(seedtag, "self_test", return_value=False), \
-                mock.patch.object(seedtag, "seal") as sealed, \
-                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+        with mock.patch.object(seedtag.getpass, "getpass", side_effect=[self.MNEMONIC, "pw", "pw"]), mock.patch.object(
+            seedtag, "self_test", return_value=False
+        ), mock.patch.object(seedtag, "seal") as sealed, contextlib.redirect_stdout(
+            io.StringIO()
+        ), contextlib.redirect_stderr(stderr):
             self.assertEqual(1, seedtag.main(["encrypt"]))
         sealed.assert_not_called()
         self.assertIn("doesn't give the known answer", stderr.getvalue())
@@ -645,19 +691,23 @@ class BlobText(unittest.TestCase):
     def test_changes_are_named(self):
         v24 = rows("seedtag-v1-vectors.tsv")[0][4]
         self.assertEqual([], seedtag.text_changes(v24))
-        self.assertEqual(["spaces or line breaks", "the letters en in front"],
-                         seedtag.text_changes("en " + v24[:40] + "\n" + v24[40:]))
+        self.assertEqual(
+            ["spaces or line breaks", "the letters en in front"],
+            seedtag.text_changes("en " + v24[:40] + "\n" + v24[40:]),
+        )
         self.assertEqual(["- or _ in place of + or /"], seedtag.text_changes(v24.replace("+", "-")))
         self.assertEqual(["too few or too many = at the end"], seedtag.text_changes(v24.rstrip("=")))
-        self.assertEqual(["a last character SeedTag wouldn't write (it decodes to the same bytes)"],
-                         seedtag.text_changes(v24[:-2] + "1="))
+        self.assertEqual(
+            ["a last character SeedTag wouldn't write (it decodes to the same bytes)"],
+            seedtag.text_changes(v24[:-2] + "1="),
+        )
 
     def run_verify(self, text):
         pw, _, _, _, _, _ = rows("seedtag-v1-vectors.tsv")[0]
         stderr = io.StringIO()
-        with mock.patch.object(seedtag.getpass, "getpass", return_value=pw), \
-                mock.patch.object(seedtag, "_open_forgiving_key", return_value=(bytes(32), None, bytes(32))), \
-                contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(io.StringIO()):
+        with mock.patch.object(seedtag.getpass, "getpass", return_value=pw), mock.patch.object(
+            seedtag, "_open_forgiving_key", return_value=(bytes(32), None, bytes(32))
+        ), contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(0, seedtag.main(["verify", text, "--old-tag"]))
         return stderr.getvalue()
 
@@ -681,24 +731,35 @@ class BlobText(unittest.TestCase):
     def test_wrong_password_mentions_the_text(self):
         pw, _, _, _, b64, _ = rows("seedtag-v1-vectors.tsv")[0]
         stderr = io.StringIO()
-        with mock.patch.object(seedtag, "_open_forgiving_key", side_effect=seedtag.WrongPassword("wrong password")), \
-                mock.patch.object(seedtag.getpass, "getpass", return_value="pw"), \
-                contextlib.redirect_stderr(stderr):
+        with mock.patch.object(
+            seedtag, "_open_forgiving_key", side_effect=seedtag.WrongPassword("wrong password")
+        ), mock.patch.object(seedtag.getpass, "getpass", return_value="pw"), contextlib.redirect_stderr(stderr):
             self.assertEqual(1, seedtag.main(["verify", b64]))
         # Board C38: the check code just printed tells a typo in the text from a wrong password.
         self.assertIn("the text is right and it's the password; if it doesn't, the text has a typo", stderr.getvalue())
 
 
-
-def ntag213_pages(message: bytes, rest: bytes = b"", cfg0="04 00 00 FF", cfg1="00 05 00 00", lock="00 00",
-                   uid="04 11 22 33 44 55 66", dyn="00 00 00", cc3=0x00) -> "list[bytes]":
+def ntag213_pages(
+    message: bytes,
+    rest: bytes = b"",
+    cfg0="04 00 00 FF",
+    cfg1="00 05 00 00",
+    lock="00 00",
+    uid="04 11 22 33 44 55 66",
+    dyn="00 00 00",
+    cc3=0x00,
+) -> "list[bytes]":
     """The 45 pages of an NTAG213 (made-up serial number) holding [message], then [rest]."""
     uid = bytes.fromhex(uid)
-    pages = [uid[:3] + bytes([0x88 ^ uid[0] ^ uid[1] ^ uid[2]]), uid[3:7],
-             bytes([uid[3] ^ uid[4] ^ uid[5] ^ uid[6], 0x48]) + bytes.fromhex(lock), bytes.fromhex("E1 10 12") + bytes([cc3])]
+    pages = [
+        uid[:3] + bytes([0x88 ^ uid[0] ^ uid[1] ^ uid[2]]),
+        uid[3:7],
+        bytes([uid[3] ^ uid[4] ^ uid[5] ^ uid[6], 0x48]) + bytes.fromhex(lock),
+        bytes.fromhex("E1 10 12") + bytes([cc3]),
+    ]
     data = bytes.fromhex("01 03 A0 0C 34") + bytes([0x03, len(message)]) + message + b"\xfe" + rest
     data += bytes(144 - len(data))
-    pages += [data[i:i + 4] for i in range(0, 144, 4)]
+    pages += [data[i : i + 4] for i in range(0, 144, 4)]
     pages += [bytes.fromhex(dyn) + b"\xbd", bytes.fromhex(cfg0), bytes.fromhex(cfg1), bytes(4), bytes(4)]
     return pages
 
@@ -711,18 +772,26 @@ class ApkCert(unittest.TestCase):
 
     # A test-only RSA-2048 key, no secret at all: both primes are published (RFC 2409's 1024-bit group, and the largest
     # prime below 2^1024), so nobody can take it for a real one.
-    P = int("FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B22514A08798E3404DDEF9519B3CD3A431B"
-            "302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7EDEE386BFB5A899FA5AE9F24117C4B1FE6"
-            "49286651ECE65381FFFFFFFFFFFFFFFF", 16)
-    Q = 2 ** 1024 - 105
+    P = int(
+        "FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B22514A08798E3404DDEF9519B3CD3A431B"
+        "302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7EDEE386BFB5A899FA5AE9F24117C4B1FE6"
+        "49286651ECE65381FFFFFFFFFFFFFFFF",
+        16,
+    )
+    Q = 2**1024 - 105
     N = P * Q
 
     @classmethod
     def setUpClass(cls):
         # pow(e, -1, m) needs Python 3.8, as seedtag.py does.
         cls.D = pow(65537, -1, (cls.P - 1) * (cls.Q - 1))
-        cls.CERT = (b"a certificate with the key " + bytes.fromhex("30820122300d06092a864886f70d01010105000382010f003082010a02820101")
-                    + cls.N.to_bytes(257, "big") + bytes.fromhex("0203010001") + b" and more")
+        cls.CERT = (
+            b"a certificate with the key "
+            + bytes.fromhex("30820122300d06092a864886f70d01010105000382010f003082010a02820101")
+            + cls.N.to_bytes(257, "big")
+            + bytes.fromhex("0203010001")
+            + b" and more"
+        )
         cls.OTHER = cls.CERT.replace(b"and more", b"and else")  # another certificate for the same key
         cls.GOOD = hashlib.sha256(cls.CERT).hexdigest()
 
@@ -738,6 +807,7 @@ class ApkCert(unittest.TestCase):
     def zip_parts(content=b"manifest", comment=b""):
         """A small ZIP as (entries, directory, end record); [comment] is the directory entry's own."""
         import zipfile
+
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as z:
             info = zipfile.ZipInfo("AndroidManifest.xml")
@@ -813,9 +883,10 @@ class ApkCert(unittest.TestCase):
         """The chunked digest against an independent one, with entries of more than 1 MiB."""
         parts = self.zip_parts(bytes(range(256)) * 5000)
         entries, directory, end = parts
-        chunks = [entries[:1 << 20], entries[1 << 20:], directory, end[:16] + self.le(len(entries)) + end[20:]]
-        want = hashlib.sha256(b"\x5a" + self.le(4) + b"".join(
-            hashlib.sha256(b"\xa5" + self.le(len(c)) + c).digest() for c in chunks)).digest()
+        chunks = [entries[: 1 << 20], entries[1 << 20 :], directory, end[:16] + self.le(len(entries)) + end[20:]]
+        want = hashlib.sha256(
+            b"\x5a" + self.le(4) + b"".join(hashlib.sha256(b"\xa5" + self.le(len(c)) + c).digest() for c in chunks)
+        ).digest()
         with mock.patch.object(self, "content_digest", lambda parts: want):
             code, out = self.run_cert(self.apk(self.genuine(parts), parts))
         self.assertEqual(0, code, out)
@@ -855,7 +926,10 @@ class ApkCert(unittest.TestCase):
         self.refused(self.apk(self.genuine(inside), inside), layout)
         self.refused(self.apk(self.genuine()) + b"xx", after)
         # An end record inside the comment of the one Android uses.
-        outer, inner = self.apk([self.block(self.V2, [self.OTHER]), self.block(self.V3, [self.OTHER])]), self.apk(self.genuine())
+        outer, inner = (
+            self.apk([self.block(self.V2, [self.OTHER]), self.block(self.V3, [self.OTHER])]),
+            self.apk(self.genuine()),
+        )
         inner = inner[:-6] + self.le(int.from_bytes(inner[-6:-2], "little") + len(outer)) + inner[-2:]
         # The layout alone looks right; only the signature check catches it.
         self.refused(outer[:-2] + self.le(len(inner), 2) + inner, "isn't what SeedTag's key signed")
@@ -866,14 +940,19 @@ class ApkCert(unittest.TestCase):
         good = self.apk(self.genuine())
         self.assertEqual(0, self.run_cert(good)[0])
         at = good.index(b"manifest")
-        self.refused(good[:at] + b"M" + good[at + 1:], changed)
+        self.refused(good[:at] + b"M" + good[at + 1 :], changed)
         other = self.zip_parts(b"another app")
         self.refused(self.apk(self.genuine(), other), changed)
         # The right digest, but not signed: the signed data changed under an old signature.
-        blocks = [(i, v.replace(self.content_digest(self.zip_parts()), self.content_digest(other))) for i, v in self.genuine()]
+        blocks = [
+            (i, v.replace(self.content_digest(self.zip_parts()), self.content_digest(other))) for i, v in self.genuine()
+        ]
         self.refused(self.apk(blocks, other), changed)
         # Only one of the two holds.
-        for mixed in ([self.block(self.V2), self.block(self.V3, parts=other)], [self.block(self.V2, parts=other), self.block(self.V3)]):
+        for mixed in (
+            [self.block(self.V2), self.block(self.V3, parts=other)],
+            [self.block(self.V2, parts=other), self.block(self.V3)],
+        ):
             self.refused(self.apk(mixed), changed)
 
     def test_unsigned_or_not_an_apk(self):
@@ -905,18 +984,20 @@ class TagKey(unittest.TestCase):
             _, fix, key = seedtag._open_forgiving_key(base64.b64decode(b64), bytes.fromhex(pw).decode("utf-8"))
             self.assertIsNone(fix)
             k = seedtag.tag_keys(seedtag.tag_secret(key))
-            self.assertEqual([ulc_key, ulc_pages, pwd, pack],
-                             [k[n].hex() for n in ("ulc_key", "ulc_pages", "ntag_pwd", "ntag_pack")])
+            self.assertEqual(
+                [ulc_key, ulc_pages, pwd, pack], [k[n].hex() for n in ("ulc_key", "ulc_pages", "ntag_pwd", "ntag_pack")]
+            )
 
     def test_ultralight_c_page_order(self):
         # MF0ICU2 datasheet, section 7.5.7: Key1 00..07 and Key2 08..0F as stored in pages 2Ch..2Fh.
         k = seedtag.tag_keys(bytes.fromhex("000102030405060708090a0b0c0d0e0f") + bytes(16))
-        self.assertEqual("07060504" "03020100" "0f0e0d0c" "0b0a0908", k["ulc_pages"].hex())
+        self.assertEqual("07060504030201000f0e0d0c0b0a0908", k["ulc_pages"].hex())
 
     def test_cli_prints_the_password_for_the_backup(self):
         pw, b64, _, _, pwd, pack = rows("tag-key-vectors.tsv")[0]
-        with mock.patch("getpass.getpass", return_value=bytes.fromhex(pw).decode("utf-8")), \
-                contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+        with mock.patch("getpass.getpass", return_value=bytes.fromhex(pw).decode("utf-8")), contextlib.redirect_stdout(
+            io.StringIO()
+        ) as out, contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(0, seedtag.main(["tag-key", b64]))
         self.assertIn(f"PWD: {pwd}  PACK: {pack}", out.getvalue())
 
@@ -924,14 +1005,22 @@ class TagKey(unittest.TestCase):
 def make_dump(message: bytes, rest: bytes = b"", drop=None, **kw) -> str:
     """A Flipper .nfc dump of ntag213_pages(message, rest, ...)."""
     pages = ntag213_pages(message, rest, **kw)
-    lines = ["Filetype: Flipper NFC device", "Version: 4", "Device type: NTAG/Ultralight",
-             "NTAG/Ultralight type: NTAG213", "Mifare version: 00 04 04 02 01 00 0F 03",
-             "Pages total: 45", f"Pages read: {45 - (drop is not None)}"]
+    lines = [
+        "Filetype: Flipper NFC device",
+        "Version: 4",
+        "Device type: NTAG/Ultralight",
+        "NTAG/Ultralight type: NTAG213",
+        "Mifare version: 00 04 04 02 01 00 0F 03",
+        "Pages total: 45",
+        f"Pages read: {45 - (drop is not None)}",
+    ]
     lines += [f"Page {n}: {p.hex(' ').upper()}" for n, p in enumerate(pages) if n != drop]
     return "\n".join(lines) + "\n"
 
 
-def lookalike_pages(message: bytes, cfg0="00 00 00 FF", counter="00 00 00 00", uid="1D 11 22 33 44 55 66") -> "list[bytes]":
+def lookalike_pages(
+    message: bytes, cfg0="00 00 00 FF", counter="00 00 00 00", uid="1D 11 22 33 44 55 66"
+) -> "list[bytes]":
     """The 46 pages of an NTAG213 lookalike (made-up serial number), like the one tested (a Shanghai Fudan
     FM11NT021): an NTAG213's layout, its NTAG-only settings bytes unused, and a read counter at 2Dh."""
     return ntag213_pages(message, cfg0=cfg0, cfg1="00 00 00 00", uid=uid) + [bytes.fromhex(counter)]
@@ -1001,6 +1090,7 @@ class TagDump(unittest.TestCase):
             _, lines, _ = self.levels(dump)
             found = [m for level, m in lines if level == "FAIL"]
             self.assertTrue(any(words in m for m in found), (words, found))
+
         fails(make_dump(self.message, rest=b"\x00old text"), "bytes after the message aren't zero")
         fails(make_dump(self.message, cfg0="04 00 00 10"), "behind a password for writing")
         fails(make_dump(self.message, cfg0="04 00 00 03", cfg1="80 05 00 00"), "for reading and writing")
@@ -1033,7 +1123,8 @@ class TagDump(unittest.TestCase):
     def test_a_lookalikes_version_is_a_warning(self):
         # Shanghai Feiju's NTAG213 puts its own maker code (53) in GET_VERSION.
         dump = make_dump(self.message, uid="53 11 22 33 44 55 66").replace(
-            "Mifare version: 00 04 04", "Mifare version: 00 53 04")
+            "Mifare version: 00 04 04", "Mifare version: 00 53 04"
+        )
         levels, lines, _ = self.levels(dump)
         self.assertNotIn("FAIL", levels)
         self.assertIn("maker code 53", " ".join(m for _, m in lines))
@@ -1041,6 +1132,7 @@ class TagDump(unittest.TestCase):
     def test_a_lookalike_with_an_extra_page(self):
         def check(**kw):
             return self.levels(make_text_dump(self.message, pages=lookalike_pages(self.message, **kw)))
+
         levels, lines, backup = check()
         text = " ".join(m for _, m in lines)
         self.assertNotIn("FAIL", levels)
@@ -1057,11 +1149,14 @@ class TagDump(unittest.TestCase):
         def fails(words, **kw):
             found = [m for level, m in check(**kw)[1] if level == "FAIL"]
             self.assertTrue(any(words in m for m in found), (words, found))
+
         fails("read counter", counter="00 00 07 00")
+
         # The PACK reads back on this lookalike (fudan_pwd_pack_stored.txt): a NOTE. Its password never may.
         def with_page(n, value, pages):
             pages[n] = bytes.fromhex(value)
             return self.levels(make_text_dump(self.message, pages=pages))
+
         levels, lines, _ = with_page(0x2C, "AA A8 00 00", lookalike_pages(self.message))
         self.assertNotIn("FAIL", levels)
         self.assertIn("PACK AA A8", " ".join(m for _, m in lines))
@@ -1144,6 +1239,7 @@ class TagDump(unittest.TestCase):
             _, lines, _ = self.levels(dump)
             found = [m for level, m in lines if level == "FAIL"]
             self.assertTrue(any(words in m for m in found), (words, found))
+
         fails(make_text_dump(self.message, rest=b"\x00old text"), "bytes after the message aren't zero")
         fails(make_text_dump(self.message, cfg0="04 00 00 10"), "behind a password")
         fails(make_text_dump(self.message, unread=20), "pages weren't read")
@@ -1161,11 +1257,14 @@ class TagDump(unittest.TestCase):
 
     def test_another_makers_chip(self):
         # NXP's serial numbers start with 04; another maker's chip with the same layout is a warning, in both formats.
-        for dump in (make_dump(self.message, uid="53 11 22 33 44 55 66"),
-                     make_text_dump(self.message, uid="53 11 22 33 44 55 66")):
+        for dump in (
+            make_dump(self.message, uid="53 11 22 33 44 55 66"),
+            make_text_dump(self.message, uid="53 11 22 33 44 55 66"),
+        ):
             levels, lines, _ = self.levels(dump)
             self.assertTrue(any(level == "WARN" and "not 04 (NXP's maker code)" in m for level, m in lines))
             self.assertNotIn("FAIL", levels)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

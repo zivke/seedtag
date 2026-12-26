@@ -8,6 +8,7 @@
 
 Each line: password (hex of UTF-8), entropy (hex), the tag's text. Random throwaway data, never a real seed.
 """
+
 import base64
 import os
 import pathlib

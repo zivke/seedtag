@@ -30,7 +30,8 @@ enum class SafetyLevel(val title: String, val summary: String) {
         "Maximum",
         "The Maximum advice also guards against losing a whole place (fire, flood), SeedTag or Android disappearing, and " +
             "mistakes noticed only years later. Maximum assumes that you'll rehearse the recovery.",
-    );
+    ),
+    ;
 
     /** Whether [step] is part of this level. */
     fun has(step: SafetyStep): Boolean = this >= step.from && this <= step.until
@@ -88,7 +89,8 @@ enum class SafetyStep(val from: SafetyLevel, val until: SafetyLevel = SafetyLeve
 
     // Later
     YearlyVerify(SafetyLevel.Paranoid),
-    RecoveryDrill(SafetyLevel.Maximum);
+    RecoveryDrill(SafetyLevel.Maximum),
+    ;
 
     companion object {
         /** The steps a higher level does differently, and what it does instead. */

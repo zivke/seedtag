@@ -68,27 +68,52 @@ REMOTE=origin
 BOOT=""
 while [ $# -gt 0 ]; do
     case "$1" in
-        --dry-run) DRY=1; shift ;;
-        --commit) REV="${2:?--commit needs a revision}"; shift 2 ;;
-        --remote) REMOTE="${2:?--remote needs a name}"; shift 2 ;;
-        --bootstrap) BOOT="${2:?--bootstrap needs the previous release: its tag vX.Y.Z or its full commit SHA}"; shift 2 ;;
-        -h|--help) awk 'NR > 3 && /^#/ { sub(/^# ?/, ""); print; next } NR > 3 { exit }' "$0"; exit 0 ;;
-        *) echo "Unknown argument $1. $usage" >&2; exit 2 ;;
+        --dry-run)
+            DRY=1; shift
+            ;;
+        --commit)
+            REV="${2:?--commit needs a revision}"; shift 2
+            ;;
+        --remote)
+            REMOTE="${2:?--remote needs a name}"; shift 2
+            ;;
+        --bootstrap)
+            BOOT="${2:?--bootstrap needs the previous release: its tag vX.Y.Z or its full commit SHA}"; shift 2
+            ;;
+        -h | --help)
+            awk 'NR > 3 && /^#/ { sub(/^# ?/, ""); print; next } NR > 3 { exit }' "$0"; exit 0
+            ;;
+        *)
+            echo "Unknown argument $1. $usage" >&2; exit 2
+            ;;
     esac
 done
 
-if [ -t 1 ]; then B="$(printf '\033[1m')"; R="$(printf '\033[31m')"; G="$(printf '\033[32m')"; Y="$(printf '\033[33m')"; N="$(printf '\033[0m')"
-else B=""; R=""; G=""; Y=""; N=""; fi
+if [ -t 1 ]; then
+    B="$(printf '\033[1m')"
+    R="$(printf '\033[31m')"
+    G="$(printf '\033[32m')"
+    Y="$(printf '\033[33m')"
+    N="$(printf '\033[0m')"
+else
+    B=""
+    R=""
+    G=""
+    Y=""
+    N=""
+fi
 say() { printf '%s\n' "$*"; }
 ok() { printf '%s✓%s %s\n' "$G" "$N" "$*"; }
 warn() { printf '%s!%s %s\n' "$Y" "$N" "$*"; }
-die() { printf '%s✗ %s%s\n' "$R" "$*" "$N" >&2; exit 1; }
+die() {
+    printf '%s✗ %s%s\n' "$R" "$*" "$N" >&2; exit 1
+}
 step() { printf '\n%s== %s%s\n' "$B" "$*" "$N"; }
 # The answer has to be typed: y or yes.
 ask() {
     printf '%s%s%s [y/N] ' "$B" "$1" "$N"
     read -r answer || answer=""
-    case "$answer" in y|Y|yes|YES) return 0 ;; *) return 1 ;; esac
+    case "$answer" in y | Y | yes | YES) return 0 ;; *) return 1 ;; esac
 }
 must() { ask "$1" || die "Stopped. Nothing was changed${2:-}."; }
 # Text from the repository (commit messages, names, diffs) goes through this before it reaches the
@@ -107,8 +132,8 @@ INV_RE='\302\255|\315\217|\341\205[\237\240]|\341\240\216|\342\200[\213-\215\250
 # forms (U+FF00-FF7F), mathematical letters (U+1D000-1DFFF).
 LOOK_RE='\311[\220-\277]|\312[\200-\257]|[\315-\326][\200-\277]|\357[\274\275][\200-\277]|\360\235[\200-\277][\200-\277]'
 clean() {
-    LC_ALL=C tr -d '\000-\010\013\014\016-\037\177' | iconv -c -f UTF-8 -t UTF-8 2>/dev/null \
-        | LC_ALL=C awk -v bidi="$BIDI_RE" -v inv="$INV_RE" '{ sub(/\r$/, ""); gsub(/\r/, "<CR>"); gsub(/\302[\200-\237]/, "<C1>")
+    LC_ALL=C tr -d '\000-\010\013\014\016-\037\177' | iconv -c -f UTF-8 -t UTF-8 2>/dev/null |
+        LC_ALL=C awk -v bidi="$BIDI_RE" -v inv="$INV_RE" '{ sub(/\r$/, ""); gsub(/\r/, "<CR>"); gsub(/\302[\200-\237]/, "<C1>")
             gsub(bidi, "<bidi>"); gsub(inv, "<inv>"); print }'
 }
 is_release() { printf '%s\n' "$1" | grep -qxE 'v[0-9]+\.[0-9]+\.[0-9]+'; }
@@ -119,16 +144,22 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 # What an interrupt leaves behind, updated around the steps that change something.
 state="Nothing was changed."
-interrupted() { printf '\n%s\n' "${R}✗ Interrupted. $state$N" >&2; exit 130; }
+interrupted() {
+    printf '\n%s\n' "${R}✗ Interrupted. $state$N" >&2; exit 130
+}
 trap interrupted INT TERM HUP
 PG="$(git var GIT_PAGER 2>/dev/null || echo less)"
 # page <command…>: runs it into a file (so a failure is noticed, and quitting the pager early doesn't kill
 # the script), then shows it cleaned in your pager.
 page() {
-    "$@" > "$TMP/page" || die "Failed: $*"
+    "$@" >"$TMP/page" || die "Failed: $*"
     trap '' INT
-    if clean < "$TMP/page" | LESS="${LESS-FRX}" sh -c "$PG"; then :; else
-        case $? in 126|127) warn "The pager ($PG) didn't start; here it is without one."; clean < "$TMP/page" ;; esac
+    if clean <"$TMP/page" | LESS="${LESS-FRX}" sh -c "$PG"; then :; else
+        case $? in 126 | 127)
+            warn "The pager ($PG) didn't start; here it is without one."
+            clean <"$TMP/page"
+            ;;
+        esac
     fi
     trap interrupted INT
 }
@@ -137,8 +168,8 @@ page() {
 step "1. This clone"
 [ -t 0 ] || die "Run it in a terminal: it asks before every step."
 [ "$(printf 'a\342\200\256\302\302\233\233\033[1mb\rc\342\200\217d\342\200\213e\330\234f\357\273\277g\363\240\201\201h\r\n' | clean)" \
-    = "a<bidi><C1>[1mb<CR>c<bidi>d<inv>e<bidi>f<inv>g<inv>h" ] \
-    || die "This system's tr, iconv or awk ($(command -v awk)) can't filter bytes as needed; try others on PATH."
+    = "a<bidi><C1>[1mb<CR>c<bidi>d<inv>e<bidi>f<inv>g<inv>h" ] ||
+    die "This system's tr, iconv or awk ($(command -v awk)) can't filter bytes as needed; try others on PATH."
 if [ -f /.dockerenv ] || [ -f /run/.containerenv ] || [ -n "${REMOTE_CONTAINERS:-}${CODESPACES:-}${DEVCONTAINER:-}" ]; then
     die "This looks like a container. Run it on the host, in the release clone (README, \"Signing a release\")."
 fi
@@ -146,11 +177,11 @@ case "$0" in /*) self="$0" ;; *) self="$PWD/$0" ;; esac
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || die "Not in a git repository."
 cd "$ROOT"
 case "$ROOT" in /workspaces/*) die "$ROOT is a dev container path. Use the separate release clone." ;; esac
-[ "$(git hash-object --no-filters -- "$self" 2>/dev/null)" = "$(git rev-parse --verify --quiet HEAD:tools/release-tag.sh)" ] \
-    || die "$0 isn't tools/release-tag.sh as committed at HEAD in $ROOT. Run that one: cd $ROOT && tools/release-tag.sh"
+[ "$(git hash-object --no-filters -- "$self" 2>/dev/null)" = "$(git rev-parse --verify --quiet HEAD:tools/release-tag.sh)" ] ||
+    die "$0 isn't tools/release-tag.sh as committed at HEAD in $ROOT. Run that one: cd $ROOT && tools/release-tag.sh"
 [ -f tools/sign-release.sh ] && [ -f app/build.gradle.kts ] || die "$ROOT isn't a SeedTag clone."
-git --version | awk '{ split($3, v, "."); exit !(v[1] > 2 || (v[1] == 2 && v[2] >= 34)) }' \
-    || die "git 2.34 or later is needed for SSH signatures ($(git --version))."
+git --version | awk '{ split($3, v, "."); exit !(v[1] > 2 || (v[1] == 2 && v[2] >= 34)) }' ||
+    die "git 2.34 or later is needed for SSH signatures ($(git --version))."
 is_sha() { printf '%s\n' "$1" | grep -qxE '[0-9a-f]{40}'; }
 [ -n "$BOOT" ] && ! is_release "$BOOT" && ! is_sha "$BOOT" && die "--bootstrap needs a vX.Y.Z tag or a full 40-character commit SHA, not $BOOT."
 say "Clone:          $ROOT"
@@ -159,9 +190,9 @@ say "Pager:          $PG"
 hooks="$(ls "$(git rev-parse --git-common-dir)/hooks" 2>/dev/null | grep -v '\.sample$' || true)"
 [ -z "$hooks" ] || warn "Hooks in .git/hooks: $(echo $hooks). They don't run here, but a fresh clone has none: check them."
 command git config --get-regexp '^(core\.hookspath|core\.sshcommand|gpg\.ssh\.program|gpg\.program|remote\..*\.pushurl|url\..*\.(push)?insteadof|core\.gitproxy|core\.askpass|core\.attributesfile|remote\..*\.(uploadpack|receivepack))$' \
-    > "$TMP/cfg" || true
+    >"$TMP/cfg" || true
 [ ! -s "$TMP/cfg" ] || warn "Set in git config, choosing programs git runs or where it fetches and pushes:
-$(clean < "$TMP/cfg" | sed 's/^/  /')
+$(clean <"$TMP/cfg" | sed 's/^/  /')
   Expected only if you set them yourself."
 envset=""
 for v in GIT_SSH GIT_SSH_COMMAND GIT_PROXY_COMMAND GIT_ASKPASS SSH_ASKPASS SSH_ASKPASS_REQUIRE GIT_EXEC_PATH \
@@ -185,11 +216,14 @@ outside_clone() {
 sk="$(git config --path user.signingkey || true)"
 case "$sk" in
     "") die "No user.signingkey: git config user.signingkey \"\$HOME/.keys/seedtag-signing.pub\"" ;;
-    key::*|"ssh-"*" "*|"ecdsa-"*" "*|"sk-"*" "*) die "user.signingkey is a literal key: git can sign with that only through the SSH
+    key::* | "ssh-"*" "* | "ecdsa-"*" "* | "sk-"*" "*) die "user.signingkey is a literal key: git can sign with that only through the SSH
   agent, which must not hold it. Set it to the path of the .pub file next to the private key." ;;
-    *) [ -f "$sk" ] || die "user.signingkey file $sk doesn't exist."; pub="$(head -n 1 "$sk")" ;;
+    *)
+        [ -f "$sk" ] || die "user.signingkey file $sk doesn't exist."
+        pub="$(head -n 1 "$sk")"
+        ;;
 esac
-case "$pub" in ssh-*|ecdsa-*|sk-*) ;; *) die "user.signingkey must be the public key (the .pub file), not $sk." ;; esac
+case "$pub" in ssh-* | ecdsa-* | sk-*) ;; *) die "user.signingkey must be the public key (the .pub file), not $sk." ;; esac
 outside_clone "$sk" user.signingkey
 material="$(printf '%s\n' "$pub" | awk '{ print $2 }')"
 fp="$(printf '%s\n' "$pub" | ssh-keygen -lf - 2>/dev/null | awk '{ print $2 }')" || fp=""
@@ -197,13 +231,15 @@ fp="$(printf '%s\n' "$pub" | ssh-keygen -lf - 2>/dev/null | awk '{ print $2 }')"
 say "Signing key:    $fp ($sk)"
 agent="$(ssh-add -L 2>/dev/null)" && st=0 || st=$?
 case "$st" in
-    0) if printf '%s\n' "$agent" | awk '{ print $2 }' | grep -qxF "$material"; then
-           die "The signing key is loaded in the SSH agent, which VS Code forwards into the dev container: the
+    0)
+        if printf '%s\n' "$agent" | awk '{ print $2 }' | grep -qxF "$material"; then
+            die "The signing key is loaded in the SSH agent, which VS Code forwards into the dev container: the
   container could sign tags with it. Remove it (ssh-add -d $sk) and let git read the key file. If the agent
   refuses, it's probably GNOME's, which offers every key in ~/.ssh that has a .pub next to it: move the key pair
   out of ~/.ssh (e.g. to ~/.keys/), point user.signingkey at the new path, and log out and in (RELEASING.md)."
-       fi
-       ok "The signing key isn't among the $(printf '%s\n' "$agent" | wc -l | tr -d ' ') key(s) in the SSH agent (${SSH_AUTH_SOCK:-})." ;;
+        fi
+        ok "The signing key isn't among the $(printf '%s\n' "$agent" | wc -l | tr -d ' ') key(s) in the SSH agent (${SSH_AUTH_SOCK:-})."
+        ;;
     1) ok "The SSH agent (${SSH_AUTH_SOCK:-}) holds no keys." ;;
     *) warn "No SSH agent reachable from this shell (SSH_AUTH_SOCK=${SSH_AUTH_SOCK:-unset}), so the one VS Code
   forwards can't be checked from here. In a terminal of the desktop session: ssh-add -l must not list $fp." ;;
@@ -219,7 +255,8 @@ signers="$(awk -v m="$material" '
     { k = ""; for (i = 2; i < NF; i++) if ($i ~ /^(ssh-|ecdsa-|sk-)/) { k = $(i + 1); break }
       if (k == m) good++; else bad = bad " " NR }
     END { printf "%d%s\n", good, bad }' "$asf")"
-good="${signers%% *}"; bad="${signers#"$good"}"
+good="${signers%% *}"
+bad="${signers#"$good"}"
 [ "$good" -gt 0 ] || die "$asf doesn't list the signing key$([ -z "$bad" ] || printf ', only other keys (line(s)%s)' "$bad"):
   git verify-tag would reject the tag."
 [ -z "$bad" ] || die "$asf also lists other keys (line(s)$bad). git verify-tag accepts any of them, so use a
@@ -231,7 +268,7 @@ ok "$asf lists only this key."
 signed_release() {
     is_release "$1" || return 1
     [ "$(git cat-file -t "refs/tags/$1" 2>/dev/null)" = tag ] || return 1
-    git cat-file tag "refs/tags/$1" > "$TMP/tagobj" 2>/dev/null || return 1
+    git cat-file tag "refs/tags/$1" >"$TMP/tagobj" 2>/dev/null || return 1
     [ "$(sed -n 's/^tag //p' "$TMP/tagobj" | head -n 1)" = "$1" ] || return 1
     [ "$(sed -n '/^$/{n;p;q;}' "$TMP/tagobj")" = "SeedTag ${1#v}" ] || return 1
     git verify-tag "refs/tags/$1" 2>&1 | awk -v f="$fp" '/^Good "git" signature/ && $NF == f { g = 1 } END { exit !g }'
@@ -261,8 +298,8 @@ purl="$(git remote get-url --push "$REMOTE")"
 main_ref="refs/remotes/$REMOTE/main"
 old="$(git rev-parse --verify --quiet "$main_ref^{commit}" || true)"
 say "Fetching main from $REMOTE ($url), no tags…"
-git -c fetch.fsckObjects=true fetch --no-tags --no-recurse-submodules "$REMOTE" "+refs/heads/main:$main_ref" \
-    || die "The fetch failed (see above). Nothing was changed. An fsck error means $REMOTE/main holds a malformed
+git -c fetch.fsckObjects=true fetch --no-tags --no-recurse-submodules "$REMOTE" "+refs/heads/main:$main_ref" ||
+    die "The fetch failed (see above). Nothing was changed. An fsck error means $REMOTE/main holds a malformed
   object: stop and find out why."
 new="$(git rev-parse --verify "$main_ref^{commit}")"
 if [ -n "$old" ] && ! git merge-base --is-ancestor "$old" "$new"; then
@@ -276,7 +313,7 @@ git merge-base --is-ancestor "$sha" "$main_ref" || die "$sha isn't on $REMOTE/ma
 
 # gradle_value <commit> <name>: the value on the one line of app/build.gradle.kts that mentions <name>.
 gradle_value() {
-    git show "$1:app/build.gradle.kts" > "$TMP/gradle" || die "No app/build.gradle.kts at $(short "$1")."
+    git show "$1:app/build.gradle.kts" >"$TMP/gradle" || die "No app/build.gradle.kts at $(short "$1")."
     _n="$(grep -c "$2" "$TMP/gradle" || true)"
     [ "$_n" = 1 ] || die "app/build.gradle.kts at $(short "$1") mentions $2 on $_n lines, expected exactly one."
     sed -n "s/^[[:space:]]*$2[[:space:]]*=[[:space:]]*\"\{0,1\}\([0-9.]*\)\"\{0,1\}[[:space:]]*\$/\1/p" "$TMP/gradle"
@@ -284,7 +321,7 @@ gradle_value() {
 ver="$(gradle_value "$sha" versionName)"
 code="$(gradle_value "$sha" versionCode)"
 is_release "v$ver" || die "versionName at $(short "$sha") isn't X.Y.Z (or not on a line of its own)."
-case "$code" in ''|*[!0-9]*) die "versionCode at $(short "$sha") isn't a number (or not on a line of its own)." ;; esac
+case "$code" in '' | *[!0-9]*) die "versionCode at $(short "$sha") isn't a number (or not on a line of its own)." ;; esac
 # The release commit itself: a later commit on main has the same version and changelog, so every other check
 # would pass for it too, and a pushed tag can't be moved.
 pv=""
@@ -315,9 +352,13 @@ fi
 
 # The previous release: the newest vX.Y.Z tag in the history of $sha signed with the key, or --bootstrap's
 # tag or commit. prev is its name for messages, prev_sha its commit, pver its version.
-prev=""; ignored=""; sprev=""
+prev=""
+ignored=""
+sprev=""
 for t in $(git tag --list 'v[0-9]*' --sort=-v:refname --merged "$sha"); do
-    if signed_release "$t"; then sprev="$t"; break; fi
+    if signed_release "$t"; then
+        sprev="$t"; break
+    fi
     if [ -z "$prev" ]; then
         if [ "$t" = "$BOOT" ]; then prev="$t"; else ignored="$ignored $t"; fi
     fi
@@ -327,7 +368,9 @@ if [ -n "$BOOT" ]; then
     if is_sha "$BOOT"; then
         [ "$(git cat-file -t "$BOOT" 2>/dev/null)" = commit ] || die "--bootstrap $BOOT: no such commit here."
         git merge-base --is-ancestor "$BOOT" "$sha" || die "--bootstrap $BOOT isn't in the history of $(short "$sha")."
-        prev_sha="$BOOT"; prev="$(short "$BOOT")"; ignored=""
+        prev_sha="$BOOT"
+        prev="$(short "$BOOT")"
+        ignored=""
         pver="$(gradle_value "$prev_sha" versionName)"
         is_release "v$pver" || die "versionName at $prev isn't X.Y.Z."
     else
@@ -338,7 +381,10 @@ else
     [ -n "$prev" ] || die "No vX.Y.Z tag signed with $fp in the history of $(short "$sha").
   For the first signed release, use --bootstrap <previous release tag or commit>."
 fi
-if [ -z "${prev_sha:-}" ]; then prev_sha="$(git rev-parse "refs/tags/$prev^{commit}")"; pver="${prev#v}"; fi
+if [ -z "${prev_sha:-}" ]; then
+    prev_sha="$(git rev-parse "refs/tags/$prev^{commit}")"
+    pver="${prev#v}"
+fi
 say "Commit:         $(subject "$sha" '%H%n                %s (%an, %ad)')"
 say "Version:        $ver (versionCode $code) → tag $B$TAG$N"
 say "Previous:       $prev → $prev_sha ($pver, $(subject "$prev_sha" %ad))"
@@ -356,11 +402,11 @@ if [ -n "$BOOT" ]; then
     [ "$typed" = "$(printf '%.12s' "$prev_sha")" ] || die "Stopped. Nothing was changed."
 fi
 awk -v a="$ver" -v b="$pver" 'BEGIN { split(a, x, "."); split(b, y, ".")
-    for (i = 1; i <= 3; i++) if (x[i] + 0 != y[i] + 0) exit !(x[i] + 0 > y[i] + 0); exit 1 }' \
-    || die "$ver isn't newer than $prev ($pver)."
+    for (i = 1; i <= 3; i++) if (x[i] + 0 != y[i] + 0) exit !(x[i] + 0 > y[i] + 0); exit 1 }' ||
+    die "$ver isn't newer than $prev ($pver)."
 
 pcode="$(gradle_value "$prev_sha" versionCode)"
-case "$pcode" in ''|*[!0-9]*) die "Can't read $prev's versionCode." ;; esac
+case "$pcode" in '' | *[!0-9]*) die "Can't read $prev's versionCode." ;; esac
 [ "$code" -gt "$pcode" ] || die "versionCode $code isn't higher than $prev's ($pcode)."
 section="$(git show "$sha:changelog.md" | awk -v v="$ver" '
     index($0, "## [" v "] - ") == 1 { f = 1; print; next }
@@ -368,18 +414,18 @@ section="$(git show "$sha:changelog.md" | awk -v v="$ver" '
     f')"
 [ -n "$section" ] || die "changelog.md at $(short "$sha") has no '## [$ver] - YYYY-MM-DD' section."
 # A filter in .gitattributes would run a program on checkout (step 6, sign-release.sh's clone).
-git ls-tree -r "$sha" > "$TMP/tree" || die "Can't list the files of $(short "$sha")."
+git ls-tree -r "$sha" >"$TMP/tree" || die "Can't list the files of $(short "$sha")."
 subs="$(awk -F'\t' '$1 ~ /^160000 / { print $2 }' "$TMP/tree" | clean)"
 [ -z "$subs" ] || die "$(short "$sha") contains submodule(s), whose content this review can't show:
 $(printf '%s\n' "$subs" | sed 's/^/  /')"
 # Any case, quoted or not, and ignoring non-ASCII characters, which some file systems drop from names.
 LC_ALL=C awk -F'\t' '{ p = tolower($2); sub(/^"/, "", p); sub(/"$/, "", p); gsub(/\\[0-7][0-7][0-7]/, "", p)
     gsub(/[\200-\377]/, "", p)
-    if (p ~ /(^|\/)\.gitattributes$/) { split($1, m, " "); print m[3] "\t" $2 } }' "$TMP/tree" > "$TMP/attrs"
+    if (p ~ /(^|\/)\.gitattributes$/) { split($1, m, " "); print m[3] "\t" $2 } }' "$TMP/tree" >"$TMP/attrs"
 while IFS="$(printf '\t')" read -r oid a; do
-    git cat-file blob "$oid" > "$TMP/attr" || die "Can't read $(printf '%s' "$a" | clean) at $(short "$sha")."
+    git cat-file blob "$oid" >"$TMP/attr" || die "Can't read $(printf '%s' "$a" | clean) at $(short "$sha")."
     # Comment lines don't count; git ignores them too.
-    grep -v '^[[:space:]]*#' "$TMP/attr" > "$TMP/attrc" || true
+    grep -v '^[[:space:]]*#' "$TMP/attr" >"$TMP/attrc" || true
     if grep -qiE '(^|[[:space:]])filter=' "$TMP/attrc"; then
         die "$(printf '%s' "$a" | clean) at $(short "$sha") sets a filter (filter=…): checking it out would run that filter's program."
     fi
@@ -387,7 +433,7 @@ while IFS="$(printf '\t')" read -r oid a; do
         die "$(printf '%s' "$a" | clean) at $(short "$sha") sets a bare diff attribute: it forces files to be diffed as
   text, which would let a binary file pass the next release's review."
     fi
-done < "$TMP/attrs"
+done <"$TMP/attrs"
 ok "$TAG doesn't exist yet; $prev → $ver; versionCode $pcode → $code; changelog has [$ver]; no filters."
 ahead="$(git rev-list --count "$sha..$main_ref")"
 [ "$ahead" = 0 ] || warn "$REMOTE/main has $ahead commit(s) after $(short "$sha"); they won't be in $TAG."
@@ -401,7 +447,7 @@ fi
 step "3. Review $prev..$TAG"
 DIFF="--no-color --no-ext-diff --no-textconv"
 # shellcheck disable=SC2086
-git diff $DIFF --no-renames --numstat "$prev_sha" "$sha" > "$TMP/numstat"
+git diff $DIFF --no-renames --numstat "$prev_sha" "$sha" >"$TMP/numstat"
 bin="$(awk -F'\t' '$1 == "-" { print $3 }' "$TMP/numstat")"
 badbin="$(printf '%s\n' "$bin" | grep -vxE '(art/[^/]+\.png|gradle/wrapper/gradle-wrapper\.jar)?' | clean || true)"
 [ -z "$badbin" ] || die "No diff can show what changed in these files: they're binary, or marked so in
@@ -425,11 +471,11 @@ paste_sum() {
 }
 JAR=gradle/wrapper/gradle-wrapper.jar
 if printf '%s\n' "$bin" | grep -qxF "$JAR" && git cat-file -e "$sha:$JAR" 2>/dev/null; then
-    git cat-file blob "$sha:$JAR" > "$TMP/jar" || die "Can't read $JAR at $(short "$sha")."
-    jarsum="$(sha256 < "$TMP/jar")"
+    git cat-file blob "$sha:$JAR" >"$TMP/jar" || die "Can't read $JAR at $(short "$sha")."
+    jarsum="$(sha256 <"$TMP/jar")"
     printf '%s\n' "$jarsum" | grep -qxE '[0-9a-f]{64}' || die "Can't compute the SHA-256 of $JAR (sha256sum or shasum)."
-    gver="$(git show "$sha:gradle/wrapper/gradle-wrapper.properties" 2>/dev/null \
-        | sed -n 's#^distributionUrl=.*/gradle-\([0-9][0-9.]*\)-[a-z]*\.zip.*#\1#p' | clean)"
+    gver="$(git show "$sha:gradle/wrapper/gradle-wrapper.properties" 2>/dev/null |
+        sed -n 's#^distributionUrl=.*/gradle-\([0-9][0-9.]*\)-[a-z]*\.zip.*#\1#p' | clean)"
     warn "$JAR changed. It is code that runs in the CI build, and no diff can show it.
   Look up the \"Wrapper JAR Checksum\" for Gradle ${gver:-<version in gradle-wrapper.properties>} at
   https://gradle.org/release-checksums/ in a browser (not from this repository). If the jar was generated
@@ -441,9 +487,9 @@ fi
 # distributionSha256Sum must be the one gradle.org publishes for it.
 PROPS=gradle/wrapper/gradle-wrapper.properties
 if awk -F'\t' -v p="$PROPS" '$3 == p { f = 1 } END { exit !f }' "$TMP/numstat" && git cat-file -e "$sha:$PROPS" 2>/dev/null; then
-    git show "$sha:$PROPS" | tr -d '\r' > "$TMP/props" || die "Can't read $PROPS at $(short "$sha")."
-    [ "$(grep -c distributionUrl "$TMP/props")" = 1 ] && [ "$(grep -c distributionSha256Sum "$TMP/props")" = 1 ] \
-        || die "$PROPS at $(short "$sha") must have exactly one distributionUrl and one distributionSha256Sum line."
+    git show "$sha:$PROPS" | tr -d '\r' >"$TMP/props" || die "Can't read $PROPS at $(short "$sha")."
+    [ "$(grep -c distributionUrl "$TMP/props")" = 1 ] && [ "$(grep -c distributionSha256Sum "$TMP/props")" = 1 ] ||
+        die "$PROPS at $(short "$sha") must have exactly one distributionUrl and one distributionSha256Sum line."
     dver="$(sed -nE 's#^distributionUrl=https\\?://services\.gradle\.org/distributions/gradle-([0-9]+(\.[0-9]+)*)-(bin|all)\.zip$#\1 \3#p' "$TMP/props")"
     dsum="$(sed -nE 's#^distributionSha256Sum=([0-9a-f]{64})$#\1#p' "$TMP/props")"
     [ -n "$dver" ] || die "distributionUrl at $(short "$sha") isn't a Gradle release on https://services.gradle.org/distributions/:
@@ -460,20 +506,20 @@ if awk -F'\t' '$3 == "gradle/verification-metadata.xml" { f = 1 } END { exit !f 
   the build diff, check that each changed entry belongs to a dependency change you made (make deps-metadata)."
 fi
 # shellcheck disable=SC2086
-git diff $DIFF "$prev_sha" "$sha" > "$TMP/diff"
+git diff $DIFF "$prev_sha" "$sha" >"$TMP/diff"
 # A file diffed as text although it's binary ('diff' attribute in the checked-out .gitattributes): clean
 # would drop its NUL bytes, and numstat counted it as text above.
-nul="$(LC_ALL=C tr -cd '\000' < "$TMP/diff" | wc -c | tr -d ' ')"
+nul="$(LC_ALL=C tr -cd '\000' <"$TMP/diff" | wc -c | tr -d ' ')"
 if [ "$nul" != 0 ]; then
-    git -c core.quotePath=false diff --name-only --no-renames "$prev_sha" "$sha" > "$TMP/names"
+    git -c core.quotePath=false diff --name-only --no-renames "$prev_sha" "$sha" >"$TMP/names"
     while IFS= read -r f; do
         for r in "$prev_sha" "$sha"; do
             if git cat-file blob "$r:$f" 2>/dev/null | od -An -tx1 | grep -q ' 00'; then printf '%s %s\n' "$(short "$r")" "$f"; fi
         done
-    done < "$TMP/names" > "$TMP/nulfiles"
+    done <"$TMP/names" >"$TMP/nulfiles"
     die "The diff contains NUL bytes: a binary file is being shown as text (a 'diff' attribute in
   .gitattributes?). Files with NUL bytes (commit, file):
-$(clean < "$TMP/nulfiles" | sed 's/^/  /')"
+$(clean <"$TMP/nulfiles" | sed 's/^/  /')"
 fi
 # One pass over the added lines. File names come only from the diff headers (diff --git, then +++): an added
 # line can itself start with "++ b/…".
@@ -487,7 +533,7 @@ LC_ALL=C awk -v bidi="$BIDI_RE" -v inv="$INV_RE" -v look="$LOOK_RE" '
     { sub(/\r$/, "") }
     /[\001-\010\013\014\016-\037\177]|\r|\302[\200-\237]/ { print "ctl\t" f }
     $0 ~ look && f !~ /\.md"?$/ { print "look\t" f "\t" substr($0, 2, 150) }
-' "$TMP/diff" > "$TMP/scan"
+' "$TMP/diff" >"$TMP/scan"
 # found <kind>: the files with added lines of that kind, cleaned and indented.
 found() { awk -F'\t' -v k="$1" '$1 == k { print $2 }' "$TMP/scan" | sort -u | clean | sed 's/^/  /'; }
 bidi="$(found bidi)"
@@ -520,19 +566,23 @@ focus() {
 }
 unseen=""
 # shellcheck disable=SC2086
-if ask "Show the commits?"; then page git log $DIFF --stat --format='%n%h %s%n%an, %ad' --date=short "$prev_sha..$sha"
+if ask "Show the commits?"; then
+    page git log $DIFF --stat --format='%n%h %s%n%an, %ad' --date=short "$prev_sha..$sha"
 else unseen="$unseen, the commits"; fi
-if ask "Show the changelog section for $ver?"; then page printf '%s\n' "$section"
+if ask "Show the changelog section for $ver?"; then
+    page printf '%s\n' "$section"
 else unseen="$unseen, the changelog"; fi
 say "Changed since $prev, except the app's source code and most docs (app/src/main/java, core/src/main/kotlin, art/, README, changelog,
 TODO, FORMAT, SAFETY-LEVELS, THIRD-PARTY, reports/):"
 # shellcheck disable=SC2086
-focus git diff $DIFF --stat "$prev_sha" "$sha" > "$TMP/stat" || die "git diff --stat failed."
-clean < "$TMP/stat" | sed 's/^/  /'
+focus git diff $DIFF --stat "$prev_sha" "$sha" >"$TMP/stat" || die "git diff --stat failed."
+clean <"$TMP/stat" | sed 's/^/  /'
 # shellcheck disable=SC2086
-if ask "Show those diffs (what builds, checks, signs and configures the release)?"; then page focus git diff $DIFF "$prev_sha" "$sha"
+if ask "Show those diffs (what builds, checks, signs and configures the release)?"; then
+    page focus git diff $DIFF "$prev_sha" "$sha"
 else unseen="$unseen, the build and release diffs"; fi
-if ask "Show the whole diff?"; then page cat "$TMP/diff"
+if ask "Show the whole diff?"; then
+    page cat "$TMP/diff"
 else unseen="$unseen, the whole diff"; fi
 if [ -z "$unseen" ]; then
     must "Reviewed: is everything from $prev to $(short "$sha") what you meant to release?"
@@ -549,16 +599,24 @@ step "4. Create the signed tag"
 msg="SeedTag $ver"
 say "Will run:  git tag -s -m \"$msg\" $TAG $sha"
 say "Signed with $fp; git may ask for the key's passphrase."
-if [ "$DRY" = 1 ]; then ok "--dry-run: stopping here. Nothing was changed (only $REMOTE/main was fetched)."; exit 0; fi
+if [ "$DRY" = 1 ]; then
+    ok "--dry-run: stopping here. Nothing was changed (only $REMOTE/main was fetched)."; exit 0
+fi
 printf '%sType %s to create it (anything else stops):%s ' "$B" "$TAG" "$N"
 read -r typed || typed=""
 [ "$typed" = "$TAG" ] || die "Stopped. Nothing was changed."
 state="$TAG may exist in this clone: check with git tag -l $TAG, delete it with git tag -d $TAG."
 git tag -s -m "$msg" "$TAG" "$sha" || die "git tag failed (see above); no tag was created."
 vt="$(git verify-tag "refs/tags/$TAG" 2>&1 | clean)" || true
-signed_release "$TAG" || { git tag -d "$TAG" >/dev/null; die "$TAG doesn't verify with $fp (deleted it again):
-$vt"; }
-[ "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$sha" ] || { git tag -d "$TAG" >/dev/null; die "$TAG doesn't point at $sha (deleted it again)."; }
+signed_release "$TAG" || {
+    git tag -d "$TAG" >/dev/null
+    die "$TAG doesn't verify with $fp (deleted it again):
+$vt"
+}
+[ "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$sha" ] || {
+    git tag -d "$TAG" >/dev/null
+    die "$TAG doesn't point at $sha (deleted it again)."
+}
 ok "$(printf '%s\n' "$vt" | grep -m1 '^Good' || echo "$TAG verifies with $fp")"
 say "  $TAG → $(subject "$sha")"
 state="$TAG exists in this clone, not pushed. Push it (git push $REMOTE refs/tags/$TAG) or delete it (git tag -d $TAG)."
@@ -571,11 +629,11 @@ if ! ask "Push $TAG to $REMOTE ($purl)?"; then
     exit 0
 fi
 state="$TAG exists in this clone and may have been pushed: check with git ls-remote --tags $REMOTE refs/tags/$TAG."
-git push "$REMOTE" "refs/tags/$TAG:refs/tags/$TAG" \
-    || die "The push failed; $TAG is still in this clone. Retry: git push $REMOTE refs/tags/$TAG, or delete it: git tag -d $TAG"
+git push "$REMOTE" "refs/tags/$TAG:refs/tags/$TAG" ||
+    die "The push failed; $TAG is still in this clone. Retry: git push $REMOTE refs/tags/$TAG, or delete it: git tag -d $TAG"
 there="$(remote_tag "$TAG")"
-[ "$there" = "$(git rev-parse "refs/tags/$TAG")" ] \
-    || die "$REMOTE doesn't show $TAG as pushed. Check with: git ls-remote --tags $REMOTE"
+[ "$there" = "$(git rev-parse "refs/tags/$TAG")" ] ||
+    die "$REMOTE doesn't show $TAG as pushed. Check with: git ls-remote --tags $REMOTE"
 ok "$TAG is on $REMOTE."
 state="$TAG is signed and pushed."
 

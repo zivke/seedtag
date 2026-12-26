@@ -27,7 +27,9 @@ class KeyboardLayoutTest {
         // ß has no one-character upper case, so Shift leaves it as it is; ÿ becomes Ÿ (U+0178), outside Latin-1.
         assertTrue('ß' in KeyboardLayout.typeable && 'ẞ' !in KeyboardLayout.typeable)
         assertTrue('Ÿ' in KeyboardLayout.typeable && 'Ž' in KeyboardLayout.typeable && 'Q' in KeyboardLayout.typeable)
-        assertTrue('€' in KeyboardLayout.typeable && '\t' !in KeyboardLayout.typeable && 'ж' !in KeyboardLayout.typeable)
+        assertTrue(
+            '€' in KeyboardLayout.typeable && '\t' !in KeyboardLayout.typeable && 'ж' !in KeyboardLayout.typeable,
+        )
     }
 
     @Test

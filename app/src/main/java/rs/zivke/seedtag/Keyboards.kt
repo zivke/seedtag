@@ -32,8 +32,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -58,7 +58,18 @@ internal fun Keypad(onLetter: (Char) -> Boolean, onBackspace: () -> Unit, onBack
                 if (i == 2) Spacer(Modifier.weight(1.5f))
                 r.forEach { c -> Key(c.toString(), Modifier.weight(1f), accepts = { onLetter(c) }) {} }
                 if (i == 1) Spacer(Modifier.weight(0.5f))
-                if (i == 2) Key("⌫", Modifier.weight(1.5f), kind = KeyKind.Function, spoken = "Delete", onHold = onBackspaceHeld, onClick = onBackspace)
+                if (i ==
+                    2
+                ) {
+                    Key(
+                        "⌫",
+                        Modifier.weight(1.5f),
+                        kind = KeyKind.Function,
+                        spoken = "Delete",
+                        onHold = onBackspaceHeld,
+                        onClick = onBackspace,
+                    )
+                }
             }
         }
     }
@@ -168,7 +179,11 @@ internal fun SecretField(
             Modifier.fillMaxWidth()
                 .clip(MaterialTheme.shapes.small)
                 .background(c.surfaceContainer)
-                .border(if (active) 1.5.dp else 1.dp, if (active) c.primary else c.outlineVariant, MaterialTheme.shapes.small)
+                .border(
+                    if (active) 1.5.dp else 1.dp,
+                    if (active) c.primary else c.outlineVariant,
+                    MaterialTheme.shapes.small,
+                )
                 .semantics { if (active) stateDescription = "typing here" }
                 .clickable(onClickLabel = "type here", onClick = onSelect)
                 .padding(start = 14.dp, end = 4.dp),
@@ -182,7 +197,15 @@ internal fun SecretField(
                 fontSize = 16.sp,
                 modifier = Modifier.weight(1f).padding(vertical = 12.dp)
                     // A screen reader hears what the screen shows: while it's hidden, only how long it is (board B28).
-                    .then(if (reveal) Modifier else Modifier.clearAndSetSemantics { contentDescription = hiddenLength(vm.passwordLength(field)) }),
+                    .then(
+                        if (reveal) {
+                            Modifier
+                        } else {
+                            Modifier.clearAndSetSemantics {
+                                contentDescription = hiddenLength(vm.passwordLength(field))
+                            }
+                        },
+                    ),
             )
             if (canReveal) TextButton(onClick = { chosen = !chosen }) { Text(if (reveal) "Hide" else "Show") }
         }
@@ -249,11 +272,13 @@ private fun TextKeyboard(onChar: (Char) -> Unit, onBackspace: () -> Unit, onBack
             onChar(c)
         }
     }
+
     @Composable
     fun CharKey(c: Char, modifier: Modifier) {
         val label = if (shiftable && shift != Shift.Off && c.isLetter()) c.uppercaseChar() else c
         Key(label.toString(), modifier) { type(c) }
     }
+
     @Composable
     fun ShiftKey(modifier: Modifier) {
         Key(
@@ -261,11 +286,20 @@ private fun TextKeyboard(onChar: (Char) -> Unit, onBackspace: () -> Unit, onBack
             modifier,
             kind = if (shift != Shift.Off) KeyKind.Active else KeyKind.Function,
             spoken = "Shift",
-            state = when (shift) { Shift.Off -> "off"; Shift.Once -> "on, for the next letter"; Shift.Locked -> "caps lock" },
+            state = when (shift) {
+                Shift.Off -> "off";
+                Shift.Once -> "on, for the next letter";
+                Shift.Locked -> "caps lock"
+            },
         ) {
-            shift = when (shift) { Shift.Off -> Shift.Once; Shift.Once -> Shift.Locked; Shift.Locked -> Shift.Off }
+            shift = when (shift) {
+                Shift.Off -> Shift.Once;
+                Shift.Once -> Shift.Locked;
+                Shift.Locked -> Shift.Off
+            }
         }
     }
+
     @Composable
     fun LayerKey(label: String, target: KeyLayer, modifier: Modifier) {
         val spoken = when (target) {
@@ -287,10 +321,12 @@ private fun TextKeyboard(onChar: (Char) -> Unit, onBackspace: () -> Unit, onBack
         rows.forEachIndexed { i, r ->
             val lastRow = i == rows.lastIndex
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                if (lastRow) when (layer) {
-                    KeyLayer.Letters, KeyLayer.Accents -> ShiftKey(Modifier.weight(1.5f))
-                    KeyLayer.Symbols -> LayerKey("=\\<", KeyLayer.More, Modifier.weight(1.5f))
-                    KeyLayer.More -> LayerKey("?123", KeyLayer.Symbols, Modifier.weight(1.5f))
+                if (lastRow) {
+                    when (layer) {
+                        KeyLayer.Letters, KeyLayer.Accents -> ShiftKey(Modifier.weight(1.5f))
+                        KeyLayer.Symbols -> LayerKey("=\\<", KeyLayer.More, Modifier.weight(1.5f))
+                        KeyLayer.More -> LayerKey("?123", KeyLayer.Symbols, Modifier.weight(1.5f))
+                    }
                 }
                 if (r.length < 10 && !lastRow) Spacer(Modifier.weight((10 - r.length) / 2f))
                 r.forEach { c -> CharKey(c, Modifier.weight(1f)) }
@@ -298,12 +334,25 @@ private fun TextKeyboard(onChar: (Char) -> Unit, onBackspace: () -> Unit, onBack
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            if (layer == KeyLayer.Letters) LayerKey("?123", KeyLayer.Symbols, Modifier.weight(1.5f))
-            else LayerKey("ABC", KeyLayer.Letters, Modifier.weight(1.5f))
-            if (layer == KeyLayer.Accents) LayerKey("?123", KeyLayer.Symbols, Modifier.weight(1.5f))
-            else LayerKey("àé", KeyLayer.Accents, Modifier.weight(1.5f))
+            if (layer == KeyLayer.Letters) {
+                LayerKey("?123", KeyLayer.Symbols, Modifier.weight(1.5f))
+            } else {
+                LayerKey("ABC", KeyLayer.Letters, Modifier.weight(1.5f))
+            }
+            if (layer == KeyLayer.Accents) {
+                LayerKey("?123", KeyLayer.Symbols, Modifier.weight(1.5f))
+            } else {
+                LayerKey("àé", KeyLayer.Accents, Modifier.weight(1.5f))
+            }
             Key("space", Modifier.weight(5f), kind = KeyKind.Function, spoken = "Space") { onChar(' ') }
-            Key("⌫", Modifier.weight(1.5f), kind = KeyKind.Function, spoken = "Delete", onHold = onBackspaceHeld, onClick = onBackspace)
+            Key(
+                "⌫",
+                Modifier.weight(1.5f),
+                kind = KeyKind.Function,
+                spoken = "Delete",
+                onHold = onBackspaceHeld,
+                onClick = onBackspace,
+            )
         }
     }
 }

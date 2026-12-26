@@ -47,7 +47,14 @@ class WordEntryTest {
         type("card")
         assertEquals(listOf("car", "card"), entry.words)
         // All of them say so, and no other word does.
-        val marked = Bip39.wordlist.count { w -> WordEntry(mutableListOf()).let { e -> w.dropLast(1).forEach(e::type); e.type(w.last()); e.needsTap } }
+        val marked =
+            Bip39.wordlist.count { w ->
+                WordEntry(mutableListOf()).let { e ->
+                    w.dropLast(1).forEach(e::type)
+                    e.type(w.last())
+                    e.needsTap
+                }
+            }
         assertEquals(49, marked)
     }
 

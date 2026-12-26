@@ -8,11 +8,11 @@ import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.nfc.TagLostException
 import android.nfc.tech.NfcA
-import java.io.IOException
 import rs.zivke.seedtag.core.NtagConfig
 import rs.zivke.seedtag.core.NtagIdentity
 import rs.zivke.seedtag.core.Protection
 import rs.zivke.seedtag.core.Type2Memory
+import java.io.IOException
 
 /**
  * Debug builds only (the release source set has a stub): device test DT-11 of the fourth board. Does Android restart a
@@ -32,9 +32,16 @@ object RestartTest {
     fun run(context: Context, tag: Tag): String {
         val nfcA = NfcA.get(tag)?.takeIf { it.sak.toInt() == 0 } ?: return "not a Type 2 tag. Nothing was written."
         return try {
-            val on = nfcA.use { it.connect(); step(it) }
-            if (on == null) return "AUTH0 02h is on; page 2 without the password, same session: $last. Don't move the tag."
-                .also { NfcAdapter.getDefaultAdapter(context)?.ignore(tag, 0, null, null) }
+            val on = nfcA.use {
+                it.connect()
+                step(it)
+            }
+            if (on ==
+                null
+            ) {
+                return "AUTH0 02h is on; page 2 without the password, same session: $last. Don't move the tag."
+                    .also { NfcAdapter.getDefaultAdapter(context)?.ignore(tag, 0, null, null) }
+            }
             on
         } catch (e: TagLostException) {
             "the tag left. Hold it again: if the test had switched its protection on, that switches it off."
@@ -48,9 +55,13 @@ object RestartTest {
 
     /** Null if AUTH0 was switched on now, else what to show. */
     private fun step(nfcA: NfcA): String? {
-        fun read(page: Int) = nfcA.transceive(Type2Memory.readCommand(page)).also { if (it.size < 16) throw IOException("READ $page") }
+        fun read(page: Int) =
+            nfcA.transceive(Type2Memory.readCommand(page)).also { if (it.size < 16) throw IOException("READ $page") }
         fun write(page: Int, data: ByteArray) = nfcA.transceive(Type2Memory.writeCommand(page, data))
-        fun reselect() { nfcA.close(); nfcA.connect() }
+        fun reselect() {
+            nfcA.close()
+            nfcA.connect()
+        }
         fun auth() = nfcA.transceive(byteArrayOf(0x1B) + PWD)
         val head = read(0)
         val id = NtagIdentity.byLayout(head, ::read) ?: return "not an NTAG21x or a chip like one. Nothing was written."

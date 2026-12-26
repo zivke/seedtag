@@ -13,9 +13,6 @@ import android.nfc.tech.Ndef
 import android.nfc.tech.NdefFormatable
 import android.nfc.tech.NfcA
 import android.nfc.tech.NfcV
-import java.io.Closeable
-import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
 import rs.zivke.seedtag.core.AfterWrite
 import rs.zivke.seedtag.core.ChipCheck
 import rs.zivke.seedtag.core.ChipLink
@@ -28,8 +25,8 @@ import rs.zivke.seedtag.core.MifareMad
 import rs.zivke.seedtag.core.NdefText
 import rs.zivke.seedtag.core.NtagChip
 import rs.zivke.seedtag.core.NtagConfig
-import rs.zivke.seedtag.core.NtagState
 import rs.zivke.seedtag.core.NtagLock
+import rs.zivke.seedtag.core.NtagState
 import rs.zivke.seedtag.core.OverwriteTarget
 import rs.zivke.seedtag.core.Protection
 import rs.zivke.seedtag.core.Protector
@@ -46,6 +43,9 @@ import rs.zivke.seedtag.core.TagUid
 import rs.zivke.seedtag.core.Type2Memory
 import rs.zivke.seedtag.core.Type2Tlv
 import rs.zivke.seedtag.core.guarded
+import java.io.Closeable
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
 /** Blocking tag I/O. Call only from the NFC reader-mode callback thread. */
 object TagIo {
@@ -54,8 +54,9 @@ object TagIo {
     private const val NOT_CHECKED =
         "The tag moved before SeedTag could check the chip. Nothing was changed. Hold the tag still against the phone, or " +
             "try another spot. If the check keeps failing, use another tag."
-    private const val NOT_READ = "Couldn't read the tag properly (the tag may have moved away too soon). Hold the tag still " +
-        "against the phone and try again."
+    private const val NOT_READ =
+        "Couldn't read the tag properly (the tag may have moved away too soon). Hold the tag still " +
+            "against the phone and try again."
 
     /**
      * Does [request] with [tag]. [report] is called with each [TagStep], the first one before any I/O
@@ -75,9 +76,12 @@ object TagIo {
         }
         if (!TagUid.admits(bound, TagUid.hex(tag.id))) {
             return TagResult.Failed(
-                if (request is TagRequest.Finish) "This is another tag, not the tag just written. Hold the tag just written " +
-                    "to the phone. Nothing was changed."
-                else "This isn't the tag you last wrote or checked. Nothing was changed.",
+                if (request is TagRequest.Finish) {
+                    "This is another tag, not the tag just written. Hold the tag just written " +
+                        "to the phone. Nothing was changed."
+                } else {
+                    "This isn't the tag you last wrote or checked. Nothing was changed."
+                },
                 detail = "Another UID",
             )
         }
@@ -95,15 +99,25 @@ object TagIo {
             is TagRequest.Unprotect -> unprotect(tag, request, report)
         }
     } catch (e: TagLostException) {
-        TagResult.Failed("The tag moved away too early. Hold the tag still against the phone and try again.", detail = "TagLostException")
+        TagResult.Failed(
+            "The tag moved away too early. Hold the tag still against the phone and try again.",
+            detail = "TagLostException",
+        )
     } catch (e: IOException) {
-        TagResult.Failed("Talking to the tag didn't work. Hold the tag still and try again.", detail = e.javaClass.simpleName)
+        TagResult.Failed(
+            "Talking to the tag didn't work. Hold the tag still and try again.",
+            detail = e.javaClass.simpleName,
+        )
     } catch (e: FormatException) {
         TagResult.Failed(
-            "The data on this tag is damaged or in a form SeedTag can't read.", detail = "Malformed NDEF data (FormatException)",
+            "The data on this tag is damaged or in a form SeedTag can't read.",
+            detail = "Malformed NDEF data (FormatException)",
         )
     } catch (e: SecurityException) {
-        TagResult.Failed("The tag is no longer in range. Try again.", detail = "SecurityException: the Tag object is out of date")
+        TagResult.Failed(
+            "The tag is no longer in range. Try again.",
+            detail = "SecurityException: the Tag object is out of date",
+        )
     } catch (e: rs.zivke.seedtag.core.SeedTagException) {
         TagResult.Failed(e.message ?: "Unreadable tag data.", detail = e.detail)
     } catch (e: Exception) {
@@ -115,13 +129,31 @@ object TagIo {
     /** No I/O: what [perform] starts with, and how many steps the request takes on this tag. */
     private fun firstStep(tag: Tag, request: TagRequest): TagStep = when (request) {
         TagRequest.Check, TagRequest.Inspect, is TagRequest.Read -> TagStep("Reading the tag")
-        is TagRequest.Finish -> TagStep("Reading and checking the backup", 1, if (request.guard == null) 1 else PROTECT_STEPS, writes = request.guard != null)
-        is TagRequest.Write -> TagStep(CHECKING, 1, if (Ndef.get(tag) == null) WRITE_BLANK_STEPS else WRITE_STEPS, writes = true)
+
+        is TagRequest.Finish -> TagStep(
+            "Reading and checking the backup",
+            1,
+            if (request.guard == null) 1 else PROTECT_STEPS,
+            writes = request.guard != null,
+        )
+
+        is TagRequest.Write -> TagStep(
+            CHECKING,
+            1,
+            if (Ndef.get(tag) == null) WRITE_BLANK_STEPS else WRITE_STEPS,
+            writes = true,
+        )
+
         is TagRequest.Lock -> TagStep(CHECKING, 1, LOCK_STEPS, writes = true)
+
         is TagRequest.Erase -> TagStep(CHECKING, 1, ERASE_STEPS, writes = true)
+
         is TagRequest.ClearRest -> TagStep(CLEARING, writes = true)
+
         is TagRequest.Prepare -> TagStep("Preparing the tag", writes = true)
+
         is TagRequest.Protect -> TagStep(CHECKING, 1, PROTECT_STEPS, writes = true)
+
         is TagRequest.Unprotect -> TagStep(CHECKING, 1, PROTECT_STEPS, writes = true)
     }
 
@@ -143,7 +175,10 @@ object TagIo {
         val ndef = Ndef.get(tag)
         if (ndef == null) {
             val formatable = NdefFormatable.get(tag)
-                ?: return TagResult.Failed("SeedTag can't use this kind of tag. Use another tag.", detail = "No NDEF support")
+                ?: return TagResult.Failed(
+                    "SeedTag can't use this kind of tag. Use another tag.",
+                    detail = "No NDEF support",
+                )
             // Never format a tag that may already hold a backup.
             if (looksNdefFormatted(tag)) return TagResult.Failed(NOT_READ)
             val needed = message.byteArrayLength
@@ -151,7 +186,10 @@ object TagIo {
             if (capacity != null && needed > capacity) return tooSmall(req.text, needed, capacity, estimated = true)
             report(TagStep("Formatting the tag and writing the backup", 2, WRITE_BLANK_STEPS, writes = true))
             try {
-                formatable.use { it.connect(); it.format(message) }
+                formatable.use {
+                    it.connect()
+                    it.format(message)
+                }
             } catch (e: TagLostException) {
                 throw e
             } catch (e: IOException) {
@@ -172,7 +210,11 @@ object TagIo {
             val protected = isProtected(tag, it)
             if (protected && req.unlock == null) return TagResult.Failed(PROTECTED_BACKUP)
             val room = roomOn(tag, it)
-            if (message.byteArrayLength > room) return tooSmall(req.text, message.byteArrayLength, room, estimated = false)
+            if (message.byteArrayLength >
+                room
+            ) {
+                return tooSmall(req.text, message.byteArrayLength, room, estimated = false)
+            }
             // Overwriting without asking is only OK if every read says the tag is empty, and with the
             // user's OK only on the very tag, with the very content, that they were asked about.
             val existing = readMessage(it)
@@ -191,9 +233,22 @@ object TagIo {
             try {
                 it.writeNdefMessage(message)
             } catch (e: IOException) {
-                when (afterFailedWrite(it, existing?.toByteArray()) { m -> m?.toByteArray()?.contentEquals(wanted) == true }) {
+                when (
+                    afterFailedWrite(it, existing?.toByteArray()) { m ->
+                        m?.toByteArray()?.contentEquals(wanted) == true
+                    }
+                ) {
                     AfterWrite.Written -> Unit // it went through after all: read it back as usual
-                    AfterWrite.Unchanged -> return if (protected) TagResult.Failed(JUST_OFF, changedTag = true) else refused(tag, "the backup")
+
+                    AfterWrite.Unchanged -> return if (protected) {
+                        TagResult.Failed(JUST_OFF, changedTag = true)
+                    } else {
+                        refused(
+                            tag,
+                            "the backup",
+                        )
+                    }
+
                     AfterWrite.Changed, AfterWrite.Unknown -> {
                         if (!overwriting) throw e
                         // A Type 2 write goes page by page: the old content may already be partly overwritten.
@@ -227,19 +282,27 @@ object TagIo {
     private sealed interface Probe {
         /** The read failed, though the tag may hold data: don't call it empty or blank. */
         data object NotRead : Probe
+
         /** Neither NDEF data nor formattable: SeedTag can't use it. */
         data object Unsupported : Probe
+
         /** Never formatted. */
         data object Blank : Probe
+
         /** A Type 2 tag set up for NDEF (capability container E1h) with no NDEF message in its data area (board B20e). */
         data object NoNdefData : Probe
         /**
          * [chip]: which chip it is and its write protection ([chipInfo]).
          * [protected]: it has a write password in force (an NTAG21x's AUTH0 on).
          */
+
         /** [malformed]: its NDEF data couldn't be parsed ([msg] is null then); only when [probe] was asked to say so. */
         class Formatted(
-            val msg: NdefMessage?, val writable: Boolean, val maxSize: Int, val canMakeReadOnly: Boolean, val chip: TagInfo,
+            val msg: NdefMessage?,
+            val writable: Boolean,
+            val maxSize: Int,
+            val canMakeReadOnly: Boolean,
+            val chip: TagInfo,
             val malformed: Boolean = false,
         ) : Probe {
             val protected: Boolean get() = chip.identity != null && chip.protection != Protection.Off
@@ -253,9 +316,17 @@ object TagIo {
             // whose NDEF check at discovery failed may come without both). A failed check counts as unsupported here.
             NdefFormatable.get(tag) == null ->
                 if (runCatching { looksNdefFormatted(tag) }.getOrDefault(false)) Probe.NotRead else Probe.Unsupported
+
             // Android offers no Ndef for a formatted tag read too quickly: not blank, just not read. Unless its
             // memory shows why: set up for NDEF, but without an NDEF message, which Android never takes as NDEF.
-            looksNdefFormatted(tag) -> if (runCatching { type2PreparePosition(tag) }.getOrNull() != null) Probe.NoNdefData else Probe.NotRead
+            looksNdefFormatted(tag) -> if (runCatching { type2PreparePosition(tag) }.getOrNull() !=
+                null
+            ) {
+                Probe.NoNdefData
+            } else {
+                Probe.NotRead
+            }
+
             else -> Probe.Blank
         }
         ndef.use {
@@ -284,13 +355,20 @@ object TagIo {
         val classic = MifareClassic::class.java.name in tag.techList
         return when (val p = probe(tag)) {
             Probe.NotRead -> TagResult.Failed(NOT_READ)
+
             is Probe.Formatted if !p.chip.checked -> TagResult.Failed(NOT_CHECKED)
+
             Probe.NoNdefData -> TagResult.NoNdefData(tag.id ?: ByteArray(0))
+
             Probe.Unsupported -> TagResult.Checked(TagCheck(supported = false, ndef = false, capacity = null))
+
             Probe.Blank -> {
                 val capacity = blankCapacity(tag)
-                TagResult.Checked(TagCheck(true, ndef = false, capacity = capacity, estimated = capacity != null, classic = classic))
+                TagResult.Checked(
+                    TagCheck(true, ndef = false, capacity = capacity, estimated = capacity != null, classic = classic),
+                )
             }
+
             is Probe.Formatted -> TagResult.Checked(
                 TagCheck(
                     true, ndef = true, capacity = p.maxSize, writable = p.writable, content = contentOf(p.msg), classic = classic,
@@ -308,11 +386,15 @@ object TagIo {
 
     private fun inspect(tag: Tag): TagResult = when (val p = probe(tag, tolerateMalformed = true)) {
         Probe.NotRead -> TagResult.Failed(NOT_READ)
+
         is Probe.Formatted if !p.chip.checked -> TagResult.Failed(NOT_CHECKED)
+
         Probe.NoNdefData -> TagResult.NoNdefData(tag.id ?: ByteArray(0))
+
         Probe.Unsupported, Probe.Blank -> TagResult.Inspected(
             EraseCheck(p == Probe.Blank, ndef = false, writable = false, TagContent.Empty, null, null, null),
         )
+
         is Probe.Formatted -> {
             val target = OverwriteTarget(tag.id ?: ByteArray(0), p.msg?.toByteArray() ?: ByteArray(0))
             val content = if (p.malformed) TagContent.Other else contentOf(p.msg)
@@ -358,7 +440,9 @@ object TagIo {
             // fill was cut short after its length was set to 0, board B20), or malformed data: on a tag
             // whose raw memory SeedTag can't read (MIFARE Classic), that's all an interrupted erase shows.
             val interrupted = current == null && (rawLength ?: 0) == 0 && target.isSameTag(tag.id)
-            if (!target.matches(tag.id, current?.toByteArray()) && !(current != null && isFiller(current)) && !interrupted) {
+            if (!target.matches(tag.id, current?.toByteArray()) && !(current != null && isFiller(current)) &&
+                !interrupted
+            ) {
                 return TagResult.Failed(
                     "This isn't the tag you scanned, or the tag's content has changed since. Nothing was changed. Tap " +
                         "**Cancel** and scan the tag again.",
@@ -376,9 +460,22 @@ object TagIo {
             try {
                 it.writeNdefMessage(filler)
             } catch (e: IOException) {
-                when (afterFailedWrite(it, current?.toByteArray()) { m -> m?.toByteArray()?.contentEquals(zeros) == true }) {
+                when (
+                    afterFailedWrite(it, current?.toByteArray()) { m ->
+                        m?.toByteArray()?.contentEquals(zeros) == true
+                    }
+                ) {
                     AfterWrite.Written -> Unit
-                    AfterWrite.Unchanged -> return if (protected) TagResult.Failed(JUST_OFF, changedTag = true) else refused(tag, "the erase")
+
+                    AfterWrite.Unchanged -> return if (protected) {
+                        TagResult.Failed(JUST_OFF, changedTag = true)
+                    } else {
+                        refused(
+                            tag,
+                            "the erase",
+                        )
+                    }
+
                     AfterWrite.Changed, AfterWrite.Unknown -> return TagResult.Failed(
                         "The tag moved away while SeedTag was erasing, so part of the tag's data may already be gone. Hold " +
                             "the same tag to the phone again to finish. If SeedTag then says that this isn't the tag you " +
@@ -390,7 +487,9 @@ object TagIo {
             refusedOnce -= uidOf(tag)
             report(TagStep("Checking the erased tag", 3, ERASE_STEPS, writes = true))
             val back = readBack(it, fresh = false)
-            if ((back == null || !back.contentEquals(zeros)) && readBack(it, fresh = true)?.contentEquals(zeros) != true) {
+            if ((back == null || !back.contentEquals(zeros)) &&
+                readBack(it, fresh = true)?.contentEquals(zeros) != true
+            ) {
                 return TagResult.Failed(
                     "Couldn't confirm that the whole tag was overwritten. Hold the same tag to the phone again to finish.",
                     changedTag = true,
@@ -408,16 +507,21 @@ object TagIo {
                         changedTag = true,
                     )
                 }
-                if (now != AfterWrite.Written) return TagResult.Failed(
-                    "The old backup is already gone, but the tag moved away before SeedTag finished. Hold the same tag to " +
-                        "the phone again to finish. If SeedTag then says that this isn't the tag you scanned, tap " +
-                        "**Cancel**, scan the tag again and erase the tag again.",
-                    changedTag = true,
-                )
+                if (now != AfterWrite.Written) {
+                    return TagResult.Failed(
+                        "The old backup is already gone, but the tag moved away before SeedTag finished. Hold the same tag to " +
+                            "the phone again to finish. If SeedTag then says that this isn't the tag you scanned, tap " +
+                            "**Cancel**, scan the tag again and erase the tag again.",
+                        changedTag = true,
+                    )
+                }
             }
             report(TagStep("Checking that the tag is empty", 5, ERASE_STEPS, writes = true))
             fun empty(fresh: Boolean): Boolean = try {
-                if (fresh) { it.close(); it.connect() }
+                if (fresh) {
+                    it.close()
+                    it.connect()
+                }
                 it.ndefMessage.let { m -> m == null || isEmpty(m) }
             } catch (e: IOException) {
                 false
@@ -485,7 +589,10 @@ object TagIo {
      * had no message or a malformed one: never throws, since the write itself is done by then.
      */
     private fun readBack(ndef: Ndef, fresh: Boolean): ByteArray? = try {
-        if (fresh) { ndef.close(); ndef.connect() }
+        if (fresh) {
+            ndef.close()
+            ndef.connect()
+        }
         ndef.ndefMessage?.toByteArray()
     } catch (e: IOException) {
         null
@@ -505,8 +612,10 @@ object TagIo {
 
     private fun tooSmall(text: String, needed: Int, has: Int, estimated: Boolean): TagResult.Failed {
         val words = (runCatching { SeedBox.fromBase64(text).size }.getOrDefault(0) - SeedBox.OVERHEAD) * 3 / 4
-        val fits = SeedBox.maxWordsFor(has)?.let { "This tag can hold a backup of up to $it words." } ?: "This tag is too small " +
-            "for any backup."
+        val fits =
+            SeedBox.maxWordsFor(has)?.let { "This tag can hold a backup of up to $it words." }
+                ?: "This tag is too small " +
+                "for any backup."
         return TagResult.Failed(
             "This tag is too small for a $words-word backup. $fits Nothing was written. Cancel and use a bigger tag, or hold " +
                 "another tag to the phone.",
@@ -521,7 +630,9 @@ object TagIo {
             val msg = readMessage(it) ?: return TagResult.Failed(NOT_READ)
             val wanted = messageFor(expected).toByteArray()
             if (!msg.toByteArray().contentEquals(wanted) && readBack(it, fresh = true)?.contentEquals(wanted) != true) {
-                return TagResult.Failed("This tag doesn't hold what was just written. Hold the same tag to the phone again. If this keeps happening, the tag may be faulty.")
+                return TagResult.Failed(
+                    "This tag doesn't hold what was just written. Hold the same tag to the phone again. If this keeps happening, the tag may be faulty.",
+                )
             }
             if (!rawHoldsTwice(tag, it, wanted)) return TagResult.Failed(FAULTY, changedTag = true)
             return TagResult.Written(expected, clearRest(tag, it), TagUid.hex(tag.id))
@@ -677,7 +788,10 @@ object TagIo {
      * NTAG213-compatible chips from other makers would be left out (board finding B12). Type 2
      * chips answer with SAK 00h; [of] is null for any other tag.
      */
-    private class Type2Raw(private val nfcA: NfcA) : Closeable, ChipLink, ChipReader {
+    private class Type2Raw(private val nfcA: NfcA) :
+        Closeable,
+        ChipLink,
+        ChipReader {
         /** The tag's UID in hex (not secret), to remember what a chip answered. */
         val uid: String = TagUid.hex(nfcA.tag.id)
 
@@ -733,7 +847,8 @@ object TagIo {
          * GET_VERSION's 8 bytes, or null if the chip refused it (a MIFARE Ultralight or Ultralight C
          * does). A refused command ends the chip's session: send nothing after a null.
          */
-        override fun version(): ByteArray? = refusedAsNull { nfcA.transceive(NtagChip.GET_VERSION) }?.takeIf { it.size == 8 }
+        override fun version(): ByteArray? =
+            refusedAsNull { nfcA.transceive(NtagChip.GET_VERSION) }?.takeIf { it.size == 8 }
 
         /**
          * PWD_AUTH with [pwd]: the chip's PACK if it accepted it, null if it refused (the wrong password,
@@ -774,7 +889,10 @@ object TagIo {
             val read = differences(msg, text)
             val raw = if (read.isEmpty()) rawHolds(tag, it, messageFor(text).toByteArray()) else null // null: couldn't be compared
             return TagResult.Read(
-                text, if (raw == false) listOf(RAW_DIFFERS) else read, if (withInfo) chipInfo(tag, it) else null, TagUid.hex(tag.id),
+                text,
+                if (raw == false) listOf(RAW_DIFFERS) else read,
+                if (withInfo) chipInfo(tag, it) else null,
+                TagUid.hex(tag.id),
                 memoryCompared = raw != null,
             )
         }
@@ -797,7 +915,10 @@ object TagIo {
         val raw = Type2Raw.of(tag) ?: return TagInfo(null, readOnly = readOnly)
         return try {
             ndef.close()
-            raw.use { it.connect(); chips.check(it.uid, it).info }
+            raw.use {
+                it.connect()
+                chips.check(it.uid, it).info
+            }
         } catch (e: Exception) {
             ChipCheck.Found.Unsure.info
         }.copy(readOnly = readOnly)
@@ -812,7 +933,10 @@ object TagIo {
         val raw = Type2Raw.of(tag) ?: return false
         ndef.close()
         return try {
-            raw.use { it.connect(); ntagState(it)?.let { st -> st.config.protection != Protection.Off } ?: false }
+            raw.use {
+                it.connect()
+                ntagState(it)?.let { st -> st.config.protection != Protection.Off } ?: false
+            }
         } catch (e: TagLostException) {
             throw e
         } catch (e: IOException) {
@@ -827,16 +951,21 @@ object TagIo {
      * the exact Base64), each as the end of "This tag has …". Empty for a tag SeedTag wrote. Only the
      * message: what's on the tag outside it needs a raw read (TODO.md, H3 and H4).
      */
+
     /** As a [differences] line: the message reads like SeedTag's, but the tag's memory holds other bytes for it. */
     private const val RAW_DIFFERS = "the backup's record stored with other bytes in the tag's memory (Android reads both as the same)"
 
     private fun differences(msg: NdefMessage, text: String): List<String> {
         val out = mutableListOf<String>()
-        val record = msg.records.first { it.tnf == NdefRecord.TNF_WELL_KNOWN && it.type.contentEquals(NdefRecord.RTD_TEXT) }
+        val record =
+            msg.records.first { it.tnf == NdefRecord.TNF_WELL_KNOWN && it.type.contentEquals(NdefRecord.RTD_TEXT) }
         val others = msg.records.filter { it !== record }
         // Board C6: what makes any phone open something when it touches the tag, said on its own.
-        if (others.any(::opensSomething)) out += NdefText.OPENS_SOMETHING
-        else if (others.isNotEmpty()) out += "other records besides the backup"
+        if (others.any(::opensSomething)) {
+            out += NdefText.OPENS_SOMETHING
+        } else if (others.isNotEmpty()) {
+            out += "other records besides the backup"
+        }
         if (record.id.isNotEmpty()) out += "an ID on the backup's record"
         out += NdefText.differences(record.payload)
         if (out.isEmpty() && !msg.toByteArray().contentEquals(messageFor(text).toByteArray())) {
@@ -848,7 +977,10 @@ object TagIo {
     /** A link, a Smart Poster, an Android Application Record or a MIME record: Android acts on any of them. */
     private fun opensSomething(r: NdefRecord): Boolean = when (r.tnf) {
         NdefRecord.TNF_ABSOLUTE_URI, NdefRecord.TNF_MIME_MEDIA, NdefRecord.TNF_EXTERNAL_TYPE -> true
-        NdefRecord.TNF_WELL_KNOWN -> r.type.contentEquals(NdefRecord.RTD_URI) || r.type.contentEquals(NdefRecord.RTD_SMART_POSTER)
+
+        NdefRecord.TNF_WELL_KNOWN -> r.type.contentEquals(NdefRecord.RTD_URI) ||
+            r.type.contentEquals(NdefRecord.RTD_SMART_POSTER)
+
         else -> false
     }
 
@@ -862,7 +994,11 @@ object TagIo {
                 return TagResult.Failed("This isn't the tag you last wrote or checked. Nothing was changed.")
             }
             // Board C6: whatever else is on the tag would stay there for good.
-            if (!msg.toByteArray().contentEquals(messageFor(req.expected).toByteArray())) return TagResult.Failed(MORE_THAN_BACKUP)
+            if (!msg.toByteArray().contentEquals(messageFor(req.expected).toByteArray())) {
+                return TagResult.Failed(
+                    MORE_THAN_BACKUP,
+                )
+            }
             // An NTAG21x, or a lookalike with its layout: SeedTag writes the lock itself and reads it back.
             Type2Raw.of(tag)?.let { raw ->
                 it.close()
@@ -928,7 +1064,8 @@ object TagIo {
                 if (r.read(3).let { (it[0].toInt() and 0xFF) == 0xE1 && (it[3].toInt() and 0xFF) == 0 }) {
                     onlyTheBackup(r, chip, req.expected, report) { wrote = true }?.let { return it }
                 }
-                fun read() = NtagLock(chip, r.read(0), r.read(chip.dynLockPage), state.config.reread(r.read(chip.cfgPage)))
+                fun read() =
+                    NtagLock(chip, r.read(0), r.read(chip.dynLockPage), state.config.reread(r.read(chip.cfgPage)))
                 val before = read()
                 if (before.complete) return TagResult.AlreadyReadOnly(checked = true)
                 report(TagStep("Making the tag read-only", 2, LOCK_STEPS, writes = true))
@@ -949,7 +1086,8 @@ object TagIo {
                 val after = read()
                 if (after.complete) return TagResult.Locked(checked = true)
                 return TagResult.Failed(
-                    "Not every part of the tag stayed read-only (" + after.missing.map { LOCK_PARTS_PLAIN.getValue(it) }.distinct().joinToString() +
+                    "Not every part of the tag stayed read-only (" +
+                        after.missing.map { LOCK_PARTS_PLAIN.getValue(it) }.distinct().joinToString() +
                         "). What's done stays done – hold the same tag still to finish.",
                     detail = "Missing: " + after.missing.joinToString { LOCK_PARTS.getValue(it) } + ".",
                     changedTag = true,
@@ -972,7 +1110,13 @@ object TagIo {
      * an NTAG215 or 216 no other step reaches the last pages. Null if that's all there is. Not asked of a tag already marked
      * read-only, whose pages may be locked: only the rest of its lock is left to do. [wrote]: called before the first write.
      */
-    private fun onlyTheBackup(r: Type2Raw, chip: NtagChip, expected: String, report: (TagStep) -> Unit, wrote: () -> Unit): TagResult? {
+    private fun onlyTheBackup(
+        r: Type2Raw,
+        chip: NtagChip,
+        expected: String,
+        report: (TagStep) -> Unit,
+        wrote: () -> Unit,
+    ): TagResult? {
         val message = messageFor(expected).toByteArray()
         fun look() = Type2Memory.frozen(readDataArea(r, (chip.dynLockPage - Type2Memory.FIRST_DATA_PAGE) * 4), message)
         val before = look()
@@ -1018,6 +1162,7 @@ object TagIo {
             "Nothing was changed."
     private const val PROTECTED_ERASE =
         "This tag is protected against changes – type the backup's password first. Nothing was changed."
+
     /**
      * Its protection came off on this tap, and then the tag refused the write: like switching it on, that may count only
      * once the chip restarts (board F5). Not a tag that refuses writes.
@@ -1031,6 +1176,7 @@ object TagIo {
     private const val NOT_OURS =
         "This tag's protection has a password that doesn't belong to this backup, so SeedTag can't remove the protection. " +
             "Nothing was changed."
+
     /** The view model zeroed the secret (a wipe) after this scan was armed. */
     private const val CLEARED = "SeedTag cleared the opened backup in the meantime. Nothing was changed. Check the tag again."
     private const val CLEARED_SECRET = "SeedTag cleared the password in the meantime. Nothing was changed."
@@ -1052,7 +1198,11 @@ object TagIo {
             val msg = readMessage(it) ?: return TagResult.Failed(NOT_READ)
             if (firstText(msg) != expected) return TagResult.Failed(NOT_THIS_TAG)
             // Board C6: protecting a tag that holds more than the backup would protect that too.
-            if (exact && !msg.toByteArray().contentEquals(messageFor(expected).toByteArray())) return TagResult.Failed(MORE_THAN_BACKUP)
+            if (exact &&
+                !msg.toByteArray().contentEquals(messageFor(expected).toByteArray())
+            ) {
+                return TagResult.Failed(MORE_THAN_BACKUP)
+            }
             return null
         }
     }
@@ -1084,7 +1234,10 @@ object TagIo {
             val cfg0 = config.cfg0With(config.auth0)
             r.put(cfgPage, cfg0)
             if (!config.reread(r.read(cfgPage)).settingsAre(cfg0, config.cfg1)) {
-                return TagResult.Failed("Couldn't put the tag's settings right. Hold the tag still and try again.", changedTag = true)
+                return TagResult.Failed(
+                    "Couldn't put the tag's settings right. Hold the tag still and try again.",
+                    changedTag = true,
+                )
             }
         }
         return null
@@ -1134,11 +1287,19 @@ object TagIo {
     /** What Protect and Back up's last taps make of a [Protector] step that decided nothing; null for the others. */
     private fun undecided(step: Protector.Step): TagResult? = when (step) {
         Protector.Step.HoldAgain -> TagResult.ProbeTaken
+
         Protector.Step.OtherPassword ->
-            TagResult.Failed("This tag is already protected with another password. SeedTag can't change that password. " +
-                "Nothing was changed.")
+            TagResult.Failed(
+                "This tag is already protected with another password. SeedTag can't change that password. " +
+                    "Nothing was changed.",
+            )
+
         Protector.Step.NotStored ->
-            TagResult.Failed("The tag didn't accept the password just stored. Hold the tag still to store the password again.", changedTag = true)
+            TagResult.Failed(
+                "The tag didn't accept the password just stored. Hold the tag still to store the password again.",
+                changedTag = true,
+            )
+
         else -> null
     }
 
@@ -1162,7 +1323,12 @@ object TagIo {
                 // The whole check: a copy's tag wasn't scanned before, and NXP's chip or not decides the question.
                 val first = when (val found = chips.check(r.uid, r)) {
                     is ChipCheck.Found.Ntag -> found.state
-                    ChipCheck.Found.Other, ChipCheck.Found.Unreadable -> return TagResult.BackupChecked(Guarded.NotPossible, rest)
+
+                    ChipCheck.Found.Other, ChipCheck.Found.Unreadable -> return TagResult.BackupChecked(
+                        Guarded.NotPossible,
+                        rest,
+                    )
+
                     ChipCheck.Found.Unsure -> throw TagLostException()
                 }
                 val on = first.config.protection != Protection.Off
@@ -1170,8 +1336,16 @@ object TagIo {
                     // On although there's no password for it now: an earlier tap switched it on, and it was cleared since.
                     return TagResult.BackupChecked(if (on) Guarded.Untested else Guarded.Declined, rest)
                 }
-                if (pwd.all { it == 0.toByte() } && pack.all { it == 0.toByte() }) return TagResult.Failed(CLEARED_BACKUP)
-                if (!first.identity.genuine && !guard.otherMaker && !on) return TagResult.OtherMaker(first.identity.chip)
+                if (pwd.all { it == 0.toByte() } &&
+                    pack.all { it == 0.toByte() }
+                ) {
+                    return TagResult.Failed(CLEARED_BACKUP)
+                }
+                if (!first.identity.genuine && !guard.otherMaker &&
+                    !on
+                ) {
+                    return TagResult.OtherMaker(first.identity.chip)
+                }
                 // A protected tag refuses the clearing too, so none is protected while old data is left on it.
                 if (rest == Rest.Interrupted && !on) return TagResult.Failed(REST_LEFT)
                 r.reselect() // the check may have ended the session
@@ -1213,7 +1387,13 @@ object TagIo {
      * off (or was already); a failure, with nothing changed, if the password isn't this backup's or the settings are
      * frozen. [steps]: the tap's step count, for the progress line.
      */
-    private fun switchOff(r: Type2Raw, state: NtagState, secret: ByteArray, steps: Int, report: (TagStep) -> Unit): TagResult.Failed? {
+    private fun switchOff(
+        r: Type2Raw,
+        state: NtagState,
+        secret: ByteArray,
+        steps: Int,
+        report: (TagStep) -> Unit,
+    ): TagResult.Failed? {
         val chip = state.identity.chip
         val config = state.config
         val pwd = TagKey.ntagPwd(secret)
@@ -1225,8 +1405,10 @@ object TagIo {
                 return null
             }
             if (config.settingsLocked) {
-                return TagResult.Failed("This tag's settings are frozen for good, so the protection can't be removed. " +
-                    "Nothing was changed.")
+                return TagResult.Failed(
+                    "This tag's settings are frozen for good, so the protection can't be removed. " +
+                        "Nothing was changed.",
+                )
             }
             val answer = r.pwdAuth(pwd)
             if (answer == null || !answer.contentEquals(pack)) return TagResult.Failed(NOT_OURS)
@@ -1235,7 +1417,10 @@ object TagIo {
             r.put(chip.cfgPage, cfg0)
             val after = config.reread(r.read(chip.cfgPage))
             if (!after.settingsAre(cfg0, config.cfg1)) {
-                return TagResult.Failed("Removing the protection didn't go through. Hold the tag still and try again.", changedTag = true)
+                return TagResult.Failed(
+                    "Removing the protection didn't go through. Hold the tag still and try again.",
+                    changedTag = true,
+                )
             }
             clearOurPack(r, chip, after, pack)
             return null
@@ -1249,7 +1434,13 @@ object TagIo {
      * Before a write over Android's NDEF connection [ndef] to a protected tag: its protection switched off ([switchOff])
      * with [secret], so the write needs no password. [ndef] is closed for the raw I/O and connected again afterwards.
      */
-    private fun removeProtection(tag: Tag, ndef: Ndef, secret: ByteArray?, steps: Int, report: (TagStep) -> Unit): TagResult.Failed? {
+    private fun removeProtection(
+        tag: Tag,
+        ndef: Ndef,
+        secret: ByteArray?,
+        steps: Int,
+        report: (TagStep) -> Unit,
+    ): TagResult.Failed? {
         if (secret == null) return TagResult.Failed(PROTECTED_BACKUP)
         val raw = Type2Raw.of(tag) ?: return TagResult.Failed(CANT_PROTECT)
         ndef.close()
@@ -1285,8 +1476,7 @@ object TagIo {
      * still in range afterwards. So: read twice, then fall back to the message Android read at
      * discovery (same tap). Null only if all three say the tag is empty.
      */
-    private fun readMessage(ndef: Ndef): NdefMessage? =
-        ndef.ndefMessage ?: ndef.ndefMessage ?: ndef.cachedNdefMessage
+    private fun readMessage(ndef: Ndef): NdefMessage? = ndef.ndefMessage ?: ndef.ndefMessage ?: ndef.cachedNdefMessage
 
     /**
      * For a tag that every NDEF read called empty ([readMessage] null): on a Type 2 tag ([Type2Raw]),
@@ -1302,7 +1492,10 @@ object TagIo {
         val raw = Type2Raw.of(tag) ?: return null
         ndef.close()
         try {
-            val data = raw.use { it.connect(); it.read(4) + it.read(8) } // pages 4 to 11
+            val data = raw.use {
+                it.connect()
+                it.read(4) + it.read(8)
+            } // pages 4 to 11
             return Type2Tlv.ndefLength(data)
         } finally {
             ndef.connect()
@@ -1360,7 +1553,9 @@ object TagIo {
      */
     private fun prepare(tag: Tag, uid: ByteArray): TagResult {
         if (!(tag.id ?: ByteArray(0)).contentEquals(uid)) {
-            return TagResult.Failed("This isn't the tag you scanned. Nothing was changed. Tap **Cancel** and scan the tag again.")
+            return TagResult.Failed(
+                "This isn't the tag you scanned. Nothing was changed. Tap **Cancel** and scan the tag again.",
+            )
         }
         val raw = Type2Raw.of(tag) ?: return TagResult.Failed(NOT_READ)
         raw.use {
@@ -1378,9 +1573,14 @@ object TagIo {
                 it.put(Type2Memory.FIRST_DATA_PAGE + page, wanted.copyOfRange(page * 4, page * 4 + 4))
             }
             val back = readDataArea(it, size)
-            return if (back.contentEquals(wanted)) TagResult.Prepared
-            else TagResult.Failed("The tag didn't take the data – the tag's content isn't what SeedTag wrote. The tag may be " +
-                "read-only. Use another tag.")
+            return if (back.contentEquals(wanted)) {
+                TagResult.Prepared
+            } else {
+                TagResult.Failed(
+                    "The tag didn't take the data – the tag's content isn't what SeedTag wrote. The tag may be " +
+                        "read-only. Use another tag.",
+                )
+            }
         }
     }
 
@@ -1413,8 +1613,7 @@ object TagIo {
         }
     }
 
-    private fun firstText(msg: NdefMessage?): String? =
-        msg?.records?.firstOrNull {
-            it.tnf == NdefRecord.TNF_WELL_KNOWN && it.type.contentEquals(NdefRecord.RTD_TEXT)
-        }?.let { NdefText.decodePayload(it.payload) }
+    private fun firstText(msg: NdefMessage?): String? = msg?.records?.firstOrNull {
+        it.tnf == NdefRecord.TNF_WELL_KNOWN && it.type.contentEquals(NdefRecord.RTD_TEXT)
+    }?.let { NdefText.decodePayload(it.payload) }
 }
