@@ -216,9 +216,7 @@ class Protector(
         // page that takes no writes, or a phone that hides the replies.
         if (!authenticate()) return Step.OtherPassword
         val control = spare ?: LOCK_PAGE
-        if (!unclear &&
-            link.write(control, link.read(control).copyOf(4)) == ChipLink.Reply.Accepted
-        ) {
+        if (!unclear && link.write(control, link.read(control).copyOf(4)) == ChipLink.Reply.Accepted) {
             return Step.Protected
         }
         link.reselect()

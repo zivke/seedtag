@@ -39,7 +39,7 @@ REPOS = [  # the repositories in settings.gradle.kts
 
 
 def fetch(url):
-    for attempt in range(3):
+    for _ in range(3):
         try:
             return urllib.request.urlopen(url, timeout=60).read()
         except urllib.error.HTTPError as e:

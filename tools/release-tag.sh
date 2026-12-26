@@ -187,7 +187,9 @@ is_sha() { printf '%s\n' "$1" | grep -qxE '[0-9a-f]{40}'; }
 say "Clone:          $ROOT"
 say "Pager:          $PG"
 [ -z "$(git status --porcelain --untracked-files=no)" ] || die "Uncommitted changes (git status). The release clone must be clean."
+# shellcheck disable=SC2010 # hook names are plain, and git runs no others
 hooks="$(ls "$(git rev-parse --git-common-dir)/hooks" 2>/dev/null | grep -v '\.sample$' || true)"
+# shellcheck disable=SC2116,SC2086 # unquoted on purpose: one line, whatever hooks there are
 [ -z "$hooks" ] || warn "Hooks in .git/hooks: $(echo $hooks). They don't run here, but a fresh clone has none: check them."
 command git config --get-regexp '^(core\.hookspath|core\.sshcommand|gpg\.ssh\.program|gpg\.program|remote\..*\.pushurl|url\..*\.(push)?insteadof|core\.gitproxy|core\.askpass|core\.attributesfile|remote\..*\.(uploadpack|receivepack))$' \
     >"$TMP/cfg" || true
@@ -198,6 +200,7 @@ envset=""
 for v in GIT_SSH GIT_SSH_COMMAND GIT_PROXY_COMMAND GIT_ASKPASS SSH_ASKPASS SSH_ASKPASS_REQUIRE GIT_EXEC_PATH \
     GIT_CONFIG_GLOBAL GIT_CONFIG_SYSTEM; do
     eval "isset=\${$v+x} val=\${$v-}"
+    # shellcheck disable=SC2154 # eval sets val
     [ -z "$isset" ] || envset="$envset
   $v=$val"
 done

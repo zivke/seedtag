@@ -18,14 +18,6 @@ import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-/**
- * SeedTag blob format v1 (byte-compatible with tools/seedtag.py):
- *
- *   blob  = 0x01 | salt[16] | nonce[12] | AES-256-GCM(entropy)[entropy.size + 16]
- *   key   = Argon2id(UTF-8(NFKD(password)), salt, t=3, m=65536 KiB, p=1, len=32)
- *   AAD   = 0x01 (the header byte)
- *   tag   = NDEF Text record, lang "en", standard Base64 of blob
- */
 /** What [SeedBox.openForgiving] had to change in the typed password before it matched. */
 enum class PasswordFix { None, Spaces, Case, SpacesAndCase }
 
@@ -35,6 +27,14 @@ enum class PasswordFix { None, Spaces, Case, SpacesAndCase }
  */
 class Opened(val entropy: ByteArray, val fix: PasswordFix, val tagSecret: ByteArray? = null)
 
+/**
+ * SeedTag blob format v1 (byte-compatible with tools/seedtag.py):
+ *
+ *   blob  = 0x01 | salt[16] | nonce[12] | AES-256-GCM(entropy)[entropy.size + 16]
+ *   key   = Argon2id(UTF-8(NFKD(password)), salt, t=3, m=65536 KiB, p=1, len=32)
+ *   AAD   = 0x01 (the header byte)
+ *   tag   = NDEF Text record, lang "en", standard Base64 of blob
+ */
 object SeedBox {
     const val VERSION: Int = 0x01
     const val SALT_LEN = 16
@@ -197,7 +197,11 @@ object SeedBox {
         val key = deriveKey(password, salt)
         try {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding") // technical
-            cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_LEN * 8, nonce)) // technical
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                SecretKeySpec(key, "AES"), // technical
+                GCMParameterSpec(TAG_LEN * 8, nonce),
+            )
             cipher.updateAAD(blob, 0, 1)
             val offset = 1 + SALT_LEN + NONCE_LEN
             val entropy = cipher.doFinal(blob, offset, blob.size - offset)
@@ -269,7 +273,9 @@ object SeedBox {
      * differs (it leaves out U+0085).
      */
     fun isPasswordSpace(c: Char): Boolean = when (c.code) {
-        in 0x09..0x0D, in 0x1C..0x20, 0x85, 0xA0, 0x1680, in 0x2000..0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000 -> true
+        in 0x09..0x0D, in 0x1C..0x20, 0x85, 0xA0, 0x1680, in 0x2000..0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000,
+        -> true
+
         else -> false
     }
 
@@ -388,13 +394,6 @@ object SeedBox {
     private const val BASE64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
     /**
-     * The blob in a tag's text, as another tool may have written it: whitespace anywhere
-     * ([isPasswordSpace]), the record's language code "en" in front, URL-safe `-` and `_`, and
-     * missing or extra `=` at the end are all accepted. Same rules as blob_from_text() in
-     * seedtag.py, checked against blob-text.tsv.
-     */
-
-    /**
      * Whether [text] is exactly what SeedTag writes for its blob: standard Base64 with its `=` and
      * nothing else. Whatever [fromBase64] forgives makes it false, and so do unused bits in the last
      * character that aren't zero, which decoders ignore. Same as text_is_exact() in seedtag.py,
@@ -406,11 +405,19 @@ object SeedBox {
         false
     }
 
+    /**
+     * The blob in a tag's text, as another tool may have written it: whitespace anywhere
+     * ([isPasswordSpace]), the record's language code "en" in front, URL-safe `-` and `_`, and
+     * missing or extra `=` at the end are all accepted. Same rules as blob_from_text() in
+     * seedtag.py, checked against blob-text.tsv.
+     */
     fun fromBase64(text: String): ByteArray {
         var s = text.filterNot { isPasswordSpace(it) }
         if (s.startsWith("enA")) s = s.substring(2) // every SeedTag text starts with A
         s = s.replace('-', '+').replace('_', '/').trimEnd('=')
-        if (s.length % 4 == 1 || s.any { it !in BASE64_CHARS }) throw SeedTagException.Malformed("not Base64") // technical
+        if (s.length % 4 == 1 || s.any { it !in BASE64_CHARS }) {
+            throw SeedTagException.Malformed("not Base64") // technical
+        }
         return try {
             Base64.getDecoder().decode(s + "=".repeat((4 - s.length % 4) % 4))
         } catch (e: IllegalArgumentException) {

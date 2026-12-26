@@ -123,8 +123,8 @@ private fun TagWorking(step: TagStep, inStages: Boolean = false) {
 
 /** A scan that writes, while another app is on the screen too (boards C27, F23). */
 internal const val SHARED_SCREEN =
-    "Another app is on the screen too, and could reach the tag before SeedTag does, so SeedTag writes nothing. Close that " +
-        "app or make SeedTag fill the screen, then hold the tag to the phone."
+    "Another app is on the screen too, and could reach the tag before SeedTag does, so SeedTag writes nothing. Close " +
+        "that app or make SeedTag fill the screen, then hold the tag to the phone."
 
 /**
  * The parts of a job of several taps (a backup: Write, Protect, Test), one segment each: done ones
@@ -259,9 +259,9 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                         Text(p.title, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
                         Text(
                             // Not "until this window closes": it stays open between the scans of one job (board F3).
-                            "Hold the tag flat over the phone's NFC spot. When the phone finds the tag, the phone buzzes " +
-                                "once and this window says so – then keep the tag still until SeedTag says the scan is done, " +
-                                "or asks you to take the tag away.",
+                            "Hold the tag flat over the phone's NFC spot. When the phone finds the tag, the phone " +
+                                "buzzes once and this window says so – then keep the tag still until SeedTag says " +
+                                "the scan is done, or asks you to take the tag away.",
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -315,8 +315,8 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                     // Not secret, and what an heir compares: whether this is the right tag, read right (board F10).
                     if (d.checkCode != null && idsShown(vm)) {
                         Text(
-                            "Tag check code: ${d.checkCode}. If you noted a different code for this tag, you're holding " +
-                                "another tag, or a tag with another backup.",
+                            "Tag check code: ${d.checkCode}. If you noted a different code for this tag, you're " +
+                                "holding another tag, or a tag with another backup.",
                         )
                     }
                 }
@@ -362,9 +362,9 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             text = {
                 GuardDialogWindow()
                 Text(
-                    "This tag is set up for NFC, but the small marker phones need is missing, so no phone can read or write " +
-                        "the tag. Another app, or a write cut short, can leave a tag like that.\n\nSeedTag can add that " +
-                        "marker; nothing else changes. Then hold the same tag to the phone again.",
+                    "This tag is set up for NFC, but the small marker phones need is missing, so no phone can read " +
+                        "or write the tag. Another app, or a write cut short, can leave a tag like that.\n\nSeedTag " +
+                        "can add that marker; nothing else changes. Then hold the same tag to the phone again.",
                 )
             },
             confirmButton = { TextButton(onClick = vm::confirmPrepare) { Text("Prepare the tag") } },
@@ -380,35 +380,39 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 val parts = buildList {
                     if (d.sharesSeedWords) {
                         add(
-                            "The password uses words from the seed phrase itself. Anyone who sees the password learns part of your seed.",
+                            "The password uses words from the seed phrase itself. Anyone who sees the password " +
+                                "learns part of your seed.",
                         )
                     }
                     if (d.bits < Passphrase.MIN_BITS) {
                         add(
-                            "This password's strength is estimated at only about ${d.bits} bits. Anyone who gets hold of the " +
-                                "tag can try passwords offline without limit, and a password this weak could be guessed.",
+                            "This password's strength is estimated at only about ${d.bits} bits. Anyone who gets " +
+                                "hold of the tag can try passwords offline without limit, and a password this weak " +
+                                "could be guessed.",
                         )
                     } else {
                         add(
-                            "SeedTag can't tell how guessable a password you chose is – SeedTag's estimate (≈${d.bits} bits " +
-                                "at most) only looks at length and characters. Well-known phrases, quotes, lyrics, names and " +
-                                "dates are in every cracking list, whatever the length. Use your own password only if the " +
-                                "password is truly random, for example from a password manager or dice.",
+                            "SeedTag can't tell how guessable a password you chose is – SeedTag's estimate " +
+                                "(≈${d.bits} bits at most) only looks at length and characters. Well-known phrases, " +
+                                "quotes, lyrics, names and dates are in every cracking list, whatever the length. " +
+                                "Use your own password only if the password is truly random, for example from a " +
+                                "password manager or dice.",
                         )
                     }
                     add(
                         if (d.dice) {
                             // Paranoid and Maximum (SAFETY-LEVELS.md): BIP39 words only, rated as chosen with coins or dice.
-                            "At this level SeedTag counts a password of words from the list as chosen with coins or dice, as " +
-                                "the level asks. If you picked the words yourself, the password is far weaker, because " +
-                                "people pick common words and phrases."
+                            "At this level SeedTag counts a password of words from the list as chosen with coins or " +
+                                "dice, as the level asks. If you picked the words yourself, the password is far " +
+                                "weaker, because people pick common words and phrases."
                         } else if (d.words) {
-                            "If SeedTag generated these words for you earlier (for another tag of the same seed, say), the " +
-                                "words are as strong as before, and you can tap **Write anyway**. If you chose the words " +
-                                "yourself, the password is far weaker, because people pick common words and phrases."
+                            "If SeedTag generated these words for you earlier (for another tag of the same seed, " +
+                                "say), the words are as strong as before, and you can tap **Write anyway**. If you " +
+                                "chose the words yourself, the password is far weaker, because people pick common " +
+                                "words and phrases."
                         } else {
-                            "A generated 7-word passphrase is far stronger than words you choose yourself, because people " +
-                                "pick common words and phrases."
+                            "A generated 7-word passphrase is far stronger than words you choose yourself, because " +
+                                "people pick common words and phrases."
                         },
                     )
                 }
@@ -426,8 +430,9 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 GuardDialogWindow()
                 Text(
                     if (d.generated) {
-                        "This replaces the passphrase shown with a new one. If you've already written the old passphrase " +
-                            "down, cross that copy out so nobody mistakes the old passphrase for the new one."
+                        "This replaces the passphrase shown with a new one. If you've already written the old " +
+                            "passphrase down, cross that copy out so nobody mistakes the old passphrase for the new " +
+                            "one."
                     } else {
                         "This replaces the password you typed with a generated passphrase."
                     },
@@ -448,10 +453,11 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 GuardDialogWindow()
                 Text(
                     marked(
-                        "The copy was written and read back. Both tags now hold the same backup, and the same password opens " +
-                            "both. Keep the tags in different places.\n\n" +
+                        "The copy was written and read back. Both tags now hold the same backup, and the same " +
+                            "password opens both. Keep the tags in different places.\n\n" +
                             when (d.guarded) {
-                                Guarded.Protected -> "The copy was scanned again, checked and protected against changes."
+                                Guarded.Protected ->
+                                    "The copy was scanned again, checked and protected against changes."
 
                                 Guarded.Untested -> "The copy was scanned again and checked. $UNTESTED"
 
@@ -470,8 +476,9 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                                 Guarded.NotYet -> "The copy isn't protected against changes yet. $NOT_YET"
 
                                 null ->
-                                    "The scans ended before SeedTag could check and protect the copy. Open **Check a tag** " +
-                                        "and check the copy with your password. If the copy isn't protected, tap **$PROTECT_BUTTON**."
+                                    "The scans ended before SeedTag could check and protect the copy. Open " +
+                                        "**Check a tag** and check the copy with your password. If the copy isn't " +
+                                        "protected, tap **$PROTECT_BUTTON**."
                             } +
                             when (d.rest) {
                                 Rest.Cleared -> ""
@@ -481,9 +488,9 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                                         "data may still be on the copy. Tap **Clear old data** and hold the copy still."
 
                                 Rest.NotPossible ->
-                                    "\n\nOlder data may still be in the copy's memory – SeedTag can clear old " +
-                                        "data only on some kinds of tag, and not on this kind. If that tag ever held something " +
-                                        "nobody should read, use a new tag instead."
+                                    "\n\nOlder data may still be in the copy's memory – SeedTag can clear old data " +
+                                        "only on some kinds of tag, and not on this kind. If that tag ever held " +
+                                        "something nobody should read, use a new tag instead."
                             },
                     ),
                 )
@@ -503,10 +510,10 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             text = {
                 GuardDialogWindow()
                 Text(
-                    "This clears the generated passphrase. If you've already written the passphrase down, cross that copy " +
-                        "out – the crossed-out passphrase won't open this backup. A password you choose yourself is usually " +
-                        "much weaker than a generated passphrase, and SeedTag can't tell how strong your own password really " +
-                        "is.",
+                    "This clears the generated passphrase. If you've already written the passphrase down, cross that " +
+                        "copy out – the crossed-out passphrase won't open this backup. A password you choose " +
+                        "yourself is usually much weaker than a generated passphrase, and SeedTag can't tell how " +
+                        "strong your own password really is.",
                 )
             },
             confirmButton = { TextButton(onClick = vm::confirmOwnPassword) { DangerText("Clear the passphrase") } },
@@ -521,8 +528,8 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 GuardDialogWindow()
                 Text(
                     if (d.toReview) {
-                        "Going back to the words clears the password. If you've written a generated passphrase down, cross " +
-                            "that copy out – the next passphrase will be different."
+                        "Going back to the words clears the password. If you've written a generated passphrase down, " +
+                            "cross that copy out – the next passphrase will be different."
                     } else {
                         "Leaving SeedTag clears everything you entered or restored – SeedTag keeps nothing."
                     },
@@ -548,8 +555,9 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                     vm.backupFingerprint?.let {
                         add(
                             if (ids) {
-                                "the seed ID of the backup you just wrote ($it – note the seed ID first if you need to " +
-                                    "keep it), and **Check a tag** won't be able to say whether a tag holds that backup"
+                                "the seed ID of the backup you just wrote ($it – note the seed ID first if you need " +
+                                    "to keep it), and **Check a tag** won't be able to say whether a tag holds that " +
+                                    "backup"
                             } else {
                                 "what **Check a tag** needs to say whether a tag holds the backup you just wrote"
                             },
@@ -605,9 +613,9 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 text = {
                     GuardDialogWindow()
                     Text(
-                        "The page opens in your browser. Opening the page leaves SeedTag, which clears everything you " +
-                            "entered or restored. The page needs the internet – on a phone you keep offline, open " +
-                            "${d.url.removePrefix("https://")} on another device instead.",
+                        "The page opens in your browser. Opening the page leaves SeedTag, which clears everything " +
+                            "you entered or restored. The page needs the internet – on a phone you keep offline, " +
+                            "open ${d.url.removePrefix("https://")} on another device instead.",
                     )
                 },
                 confirmButton = {
@@ -630,9 +638,9 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 Text(
                     "Opening Settings leaves SeedTag, which clears everything you entered or restored." +
                         if (d.page == SettingsPage.Nfc) {
-                            " To turn NFC on without leaving, use the NFC button in quick settings instead, if your phone " +
-                                "has that button – swipe down from the top of the screen (twice, if the first swipe only " +
-                                "shows the status bar)."
+                            " To turn NFC on without leaving, use the NFC button in quick settings instead, if your " +
+                                "phone has that button – swipe down from the top of the screen (twice, if the first " +
+                                "swipe only shows the status bar)."
                         } else {
                             ""
                         },
@@ -655,9 +663,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 GuardDialogWindow()
                 Text(
                     (
-                        if (d.count ==
-                            1
-                        ) {
+                        if (d.count == 1) {
                             "This removes the word entered so far."
                         } else {
                             "This removes all ${d.count} words entered so far."
@@ -702,11 +708,12 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                                 "to see the words again, scan the tag once more."
 
                         d.words ->
-                            "$leaving hides the words. SeedTag keeps no words – to see the words again, scan the tag once more."
+                            "$leaving hides the words. SeedTag keeps no words – to see the words again, scan the tag " +
+                                "once more."
 
                         else ->
-                            "$leaving clears the password you typed. SeedTag keeps no password – you'll have to type the " +
-                                "password again."
+                            "$leaving clears the password you typed. SeedTag keeps no password – you'll have to type " +
+                                "the password again."
                     },
                 )
             },
@@ -721,9 +728,9 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 GuardDialogWindow()
                 Text(
                     marked(
-                        "Nothing was touched for ${IDLE_WARN_MS / 60_000} minutes. While words or a password are on the " +
-                            "phone, the screen stays on, so SeedTag clears the words and the password in a minute unless you tap " +
-                            "**Keep**.",
+                        "Nothing was touched for ${IDLE_WARN_MS / 60_000} minutes. While words or a password are on " +
+                            "the phone, the screen stays on, so SeedTag clears the words and the password in a " +
+                            "minute unless you tap **Keep**.",
                     ),
                 )
             },
@@ -736,9 +743,7 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             icon = { WarningIcon() },
             title = {
                 Text(
-                    if (d.content == TagContent.Backup ||
-                        d.content == TagContent.NewerBackup
-                    ) {
+                    if (d.content == TagContent.Backup || d.content == TagContent.NewerBackup) {
                         "Erase this backup?"
                     } else {
                         "Erase this tag?"
@@ -752,15 +757,17 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                         d.checked ->
                             "This destroys the backup you just checked" +
                                 (if (ids) " (seed ID ${d.fingerprint})" else "") +
-                                " for good. Make sure you have the seed saved somewhere else. If someone copied the backup from " +
-                                "the tag earlier, that copy isn't touched."
+                                " for good. Make sure you have the seed saved somewhere else. If someone copied the " +
+                                "backup from the tag earlier, that copy isn't touched."
 
                         d.content == TagContent.Backup || d.content == TagContent.NewerBackup ->
-                            "This tag holds a SeedTag backup, and the password wasn't checked, so this may not be the backup " +
-                                "you think. Erasing destroys the backup for good. Make sure you have the seed saved " +
-                                "somewhere else. If someone copied the backup from the tag earlier, that copy isn't touched."
+                            "This tag holds a SeedTag backup, and the password wasn't checked, so this may not be " +
+                                "the backup you think. Erasing destroys the backup for good. Make sure you have the " +
+                                "seed saved somewhere else. If someone copied the backup from the tag earlier, that " +
+                                "copy isn't touched."
 
-                        d.content == TagContent.Other -> "Everything the tag holds is overwritten and can't be recovered."
+                        d.content == TagContent.Other ->
+                            "Everything the tag holds is overwritten and can't be recovered."
 
                         else -> "Anything left over from earlier data is cleared."
                     },
@@ -779,10 +786,11 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 Text(
                     (
                         if (d.lookalike) {
-                            "This tag works like an original NXP chip, but the chip has another maker. SeedTag makes the tag " +
-                                "read-only the way an original chip expects and checks the result, but SeedTag can't know how " +
-                                "every such chip behaves – the tag could stay partly writable, or stop working. Go on only if " +
-                                "losing this tag wouldn't matter because you have other backups of the seed.\n\n"
+                            "This tag works like an original NXP chip, but the chip has another maker. SeedTag makes " +
+                                "the tag read-only the way an original chip expects and checks the result, but " +
+                                "SeedTag can't know how every such chip behaves – the tag could stay partly " +
+                                "writable, or stop working. Go on only if losing this tag wouldn't matter because " +
+                                "you have other backups of the seed.\n\n"
                         } else {
                             ""
                         }
@@ -797,14 +805,15 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                                         ""
                                     }
                                     ) +
-                                    "This is permanent – the tag's data becomes read-only and the tag's settings are frozen for " +
-                                    "good. Nobody can ever rewrite or erase the tag, or put a password on the tag, so destroying " +
-                                    "the tag is the only way to get rid of the backup. Reading stays open to any phone. "
+                                    "This is permanent – the tag's data becomes read-only and the tag's settings are " +
+                                    "frozen for good. Nobody can ever rewrite or erase the tag, or put a password on " +
+                                    "the tag, so destroying the tag is the only way to get rid of the backup. " +
+                                    "Reading stays open to any phone. "
                             } else {
-                                "This is permanent – the tag's data can never be rewritten or erased, so destroying the tag is " +
-                                    "the only way to get rid of the backup. On many chips, someone who gets hold of a read-only " +
-                                    "tag can still make the tag unreadable, so keep the tag out of strangers' reach and keep " +
-                                    "other backups. "
+                                "This is permanent – the tag's data can never be rewritten or erased, so destroying " +
+                                    "the tag is the only way to get rid of the backup. On many chips, someone who " +
+                                    "gets hold of a read-only tag can still make the tag unreadable, so keep the tag " +
+                                    "out of strangers' reach and keep other backups. "
                             }
                             ) +
                         "Make sure the password you just typed came from your written copy, not from memory.",
@@ -841,9 +850,9 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
             text = {
                 GuardDialogWindow()
                 Text(
-                    "SeedTag protects every suitable tag against changes while writing the backup. Without the protection, " +
-                        "${UNPROTECTED_MEANS.replaceFirstChar { it.lowercase() }}\n\nTurn the protection off only if you " +
-                        "know why you need to.",
+                    "SeedTag protects every suitable tag against changes while writing the backup. Without the " +
+                        "protection, ${UNPROTECTED_MEANS.replaceFirstChar { it.lowercase() }}\n\nTurn the protection " +
+                        "off only if you know why you need to.",
                 )
             },
             confirmButton = { TextButton(onClick = { vm.dialog = null }) { Text("Keep the protection") } },
@@ -859,17 +868,18 @@ internal fun Dialogs(vm: SeedTagViewModel, leave: () -> Unit, openSettings: (Set
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         (if (d.otherMaker) "$NOT_ORIGINAL_RISK\n\n" else "") +
-                            "Nobody can then change or erase the backup without your password. Reading stays open to any " +
-                            "phone, and nobody can make the tag read-only either. SeedTag removes the protection when you " +
-                            "erase the tag, write a new backup over the old backup or make the tag read-only.\n\nProtecting " +
-                            "a tag takes two scans – hold the tag to the phone, then take the tag a hand's width away and " +
-                            "hold the tag to the phone again when SeedTag asks.${vm.radioAdvice}",
+                            "Nobody can then change or erase the backup without your password. Reading stays open to " +
+                            "any phone, and nobody can make the tag read-only either. SeedTag removes the protection " +
+                            "when you erase the tag, write a new backup over the old backup or make the tag " +
+                            "read-only.\n\nProtecting a tag takes two scans – hold the tag to the phone, then take " +
+                            "the tag a hand's width away and hold the tag to the phone again when SeedTag " +
+                            "asks.${vm.radioAdvice}",
                     )
                     TechNote(
-                        "A write password (PWD, PACK) from an HMAC of the backup's AES key, so whoever can decrypt the tag " +
-                            "can remove the write password, in SeedTag or with seedtag.py tag-key. The write password goes " +
-                            "to the tag unencrypted, now and whenever SeedTag removes the protection – do this where nobody " +
-                            "could listen in with a radio receiver nearby.",
+                        "A write password (PWD, PACK) from an HMAC of the backup's AES key, so whoever can decrypt " +
+                            "the tag can remove the write password, in SeedTag or with seedtag.py tag-key. The write " +
+                            "password goes to the tag unencrypted, now and whenever SeedTag removes the protection – " +
+                            "do this where nobody could listen in with a radio receiver nearby.",
                     )
                 }
             },
@@ -887,10 +897,11 @@ internal val SeedTagViewModel.radioAdvice: String
     get() = if ((adviceLevel ?: SafetyLevel.Basic) < SafetyLevel.Paranoid) {
         ""
     } else {
-        "\n\nProtect, test and erase tags at home, not in public. To do that, the phone sends the tag a password by radio, and " +
-            "special radio equipment close by could record that password. SeedTag makes that password from yours, only for " +
-            "the tag and copies of the tag. Someone who recorded that password and later gets hold of the tag could change or " +
-            "erase your backup. Nobody can open your backup that way – your own password never leaves the phone."
+        "\n\nProtect, test and erase tags at home, not in public. To do that, the phone sends the tag a password by " +
+            "radio, and special radio equipment close by could record that password. SeedTag makes that password " +
+            "from yours, only for the tag and copies of the tag. Someone who recorded that password and later gets " +
+            "hold of the tag could change or erase your backup. Nobody can open your backup that way – your own " +
+            "password never leaves the phone."
     }
 
 /** The answer that leaves a tag without protection against changes: only once what that means was said. */
@@ -900,6 +911,6 @@ internal const val LEAVE_UNPROTECTED = "I understand, leave the tag unprotected"
 internal const val NOT_ORIGINAL = "This isn't an original chip"
 
 internal const val NOT_ORIGINAL_RISK =
-    "This tag works like an original NXP chip, but the chip has another maker. SeedTag can't be sure how such a chip takes " +
-        "the protection – protecting the tag may ruin the tag. Protect the tag only if you have another copy of your seed " +
-        "phrase, or use an original tag."
+    "This tag works like an original NXP chip, but the chip has another maker. SeedTag can't be sure how such a chip " +
+        "takes the protection – protecting the tag may ruin the tag. Protect the tag only if you have another copy " +
+        "of your seed phrase, or use an original tag."

@@ -26,9 +26,7 @@ object Marks {
         var i = 0
         var afterStar = false // the last character was a star that opened nothing
         while (i < text.length) {
-            if (text[i] == '\\' && i + 1 < text.length &&
-                text[i + 1] == '*'
-            ) {
+            if (text[i] == '\\' && i + 1 < text.length && text[i + 1] == '*') {
                 plain.append('*')
                 i += 2
                 afterStar = false

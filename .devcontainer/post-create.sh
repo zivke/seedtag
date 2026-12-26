@@ -39,6 +39,7 @@ fi
 
 # --- Android SDK + Gradle ----------------------------------------------------
 echo ">> Android SDK: $ANDROID_HOME"
+# shellcheck disable=SC2012 # for reading only, and the SDK's folder names are plain
 ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms" | sed 's/^/     /'
 adb version | head -n 1
 echo "sdk.dir=$ANDROID_HOME" >"$(dirname "$0")/../local.properties"

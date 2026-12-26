@@ -157,7 +157,14 @@ class TagModelTest {
         )
         assertEquals(
             BackAction.BackToWords,
-            BackAction.of(false, false, onReviewStep = true, onPasswordStep = false, onTask = true, holdsSecrets = true),
+            BackAction.of(
+                false,
+                false,
+                onReviewStep = true,
+                onPasswordStep = false,
+                onTask = true,
+                holdsSecrets = true,
+            ),
         )
         assertEquals(
             BackAction.BackToReview,

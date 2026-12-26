@@ -187,19 +187,20 @@ internal fun TagDiffersNotice(differences: List<String>) {
         return Notice(
             Tone.Caution,
             "Someone changed this tag",
-            "Besides the backup, this tag has $list. SeedTag never writes such a record. Don't follow anything the tag " +
-                "opens, and don't use this tag any more – write the backup to a new tag with a SeedTag you trust, then " +
-                "destroy this tag. If you didn't add the record yourself, whoever did may also have read the tag.",
+            "Besides the backup, this tag has $list. SeedTag never writes such a record. Don't follow anything the " +
+                "tag opens, and don't use this tag any more – write the backup to a new tag with a SeedTag you " +
+                "trust, then destroy this tag. If you didn't add the record yourself, whoever did may also have read " +
+                "the tag.",
         )
     }
     Notice(
         Tone.Caution,
         "This tag isn't exactly as SeedTag writes a tag",
-        "SeedTag writes one Text record with the backup's text and nothing else. This tag has $list. The backup opens " +
-            "anyway.\n\nThat's expected if the tag was written or changed with another app. If nobody did that, whatever " +
-            "wrote this tag wasn't a genuine SeedTag, and may have hidden your seed on the tag for someone to read later. " +
-            "Then treat the seed as exposed – move your funds to a new seed, and back up the new seed with a SeedTag you " +
-            "trust.",
+        "SeedTag writes one Text record with the backup's text and nothing else. This tag has $list. The backup " +
+            "opens anyway.\n\nThat's expected if the tag was written or changed with another app. If nobody did " +
+            "that, whatever wrote this tag wasn't a genuine SeedTag, and may have hidden your seed on the tag for " +
+            "someone to read later. Then treat the seed as exposed – move your funds to a new seed, and back up the " +
+            "new seed with a SeedTag you trust.",
     )
 }
 
@@ -210,11 +211,12 @@ internal fun TagDiffersNotice(differences: List<String>) {
 internal fun differsLine(differences: List<String>): String = when {
     differences.isEmpty() -> ""
 
-    NdefText.OPENS_SOMETHING in differences -> "\n\nThis tag also has ${NdefText.listed(differences)}. SeedTag never writes " +
-        "such a record – someone changed this tag. Don't follow anything the tag opens, and don't trust this tag."
+    NdefText.OPENS_SOMETHING in differences -> "\n\nThis tag also has ${NdefText.listed(differences)}. SeedTag never " +
+        "writes such a record – someone changed this tag. Don't follow anything the tag opens, and don't trust this " +
+        "tag."
 
-    else -> "\n\nThis tag also isn't exactly as SeedTag writes a tag – there's ${NdefText.listed(differences)}. If nobody " +
-        "changed the tag with another app, don't trust this tag."
+    else -> "\n\nThis tag also isn't exactly as SeedTag writes a tag – there's ${NdefText.listed(differences)}. If " +
+        "nobody changed the tag with another app, don't trust this tag."
 }
 
 /** What to check when a password doesn't open a tag, most likely cause first. */
@@ -230,29 +232,27 @@ internal fun wrongPasswordText(d: Dialog.WrongPassword, level: SafetyLevel?): St
                 "real word – compare each word."
 
         else -> {
-            val list = if (words.size ==
-                1
-            ) {
+            val list = if (words.size == 1) {
                 "${words[0]}"
             } else {
                 words.dropLast(1).joinToString(", ") + " and ${words.last()}"
             }
             if (words.size == 1) {
-                " Word $list isn't on the word list. A generated passphrase uses only words from the list, so if you use a " +
-                    "generated passphrase, check that word first."
+                " Word $list isn't on the word list. A generated passphrase uses only words from the list, so if you " +
+                    "use a generated passphrase, check that word first."
             } else {
-                " Words $list aren't on the word list. A generated passphrase uses only words from the list, so if you use a " +
-                    "generated passphrase, check those words first."
+                " Words $list aren't on the word list. A generated passphrase uses only words from the list, so if " +
+                    "you use a generated passphrase, check those words first."
             }
         }
     }
     val intro =
         "Either this backup was written with another password, or the tag's data is damaged. SeedTag already tried " +
-            "the password without extra spaces and in lower case.\n\n1. Tap **Show** and compare the password with your written " +
-            "copy, word by word and letter by letter.$hint\n\n"
+            "the password without extra spaces and in lower case.\n\n1. Tap **Show** and compare the password with " +
+            "your written copy, word by word and letter by letter.$hint\n\n"
     return intro + if (d.erase) {
-        "2. Maybe this backup was written with another password. If you're sure this is the backup you mean to erase, you " +
-            "can erase the backup without checking the password." +
+        "2. Maybe this backup was written with another password. If you're sure this is the backup you mean to " +
+            "erase, you can erase the backup without checking the password." +
             (
                 if (computer) {
                     "\n\n3. Not sure? Try the password with SeedTag on a computer before you erase anything " +
@@ -265,8 +265,9 @@ internal fun wrongPasswordText(d: Dialog.WrongPassword, level: SafetyLevel?): St
         "2. Check that this is the right tag – another tag may have another password." +
             (
                 if (computer) {
-                    "\n\n3. Still no luck? Try SeedTag on a computer (README, *Recovering on a computer*). If " +
-                        "the right password fails there too, this tag's data is damaged – restore from another backup of your seed."
+                    "\n\n3. Still no luck? Try SeedTag on a computer (README, *Recovering on a computer*). If the " +
+                        "right password fails there too, this tag's data is damaged – restore from another backup of " +
+                        "your seed."
                 } else {
                     "\n\n3. Still no luck? Then this tag's data may be damaged – use another backup of your seed."
                 }
@@ -371,9 +372,7 @@ internal fun StepHeader(
             repeat(total) { i ->
                 Box(
                     Modifier.weight(1f).height(4.dp).background(
-                        if (i <
-                            step
-                        ) {
+                        if (i < step) {
                             MaterialTheme.colorScheme.primary
                         } else {
                             MaterialTheme.colorScheme.surfaceContainerHighest
@@ -595,11 +594,6 @@ internal fun Hero(tone: Tone, title: String, subtitle: String) {
 }
 
 /**
- * Label / value lines in one quiet card. [Fact.tone] colors the value (null: plain). [Fact.technical]: shown only with
- * **Show technical details** on ([LocalTechnical]).
- */
-
-/**
  * Whether the seed ID and the tag check code are shown (board C10): from Careful on, where the level has you write
  * them down, or with technical details. At Basic they're left out, and so is any text that refers to them.
  */
@@ -616,9 +610,9 @@ internal val SCREEN_GUARD: String =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             ", and hides windows other apps draw over SeedTag."
         } else {
-            ". On this Android version SeedTag can't hide windows other apps draw over SeedTag, and notices such a window " +
-                "only when the window covers the spot you tap – turn off screen dimmers, blue-light filters and chat bubbles " +
-                "first."
+            ". On this Android version SeedTag can't hide windows other apps draw over SeedTag, and notices such a " +
+                "window only when the window covers the spot you tap – turn off screen dimmers, blue-light filters " +
+                "and chat bubbles first."
         }
 
 internal class Fact(
@@ -629,6 +623,10 @@ internal class Fact(
     val technical: Boolean = false,
 )
 
+/**
+ * Label / value lines in one quiet card. [Fact.tone] colors the value (null: plain). [Fact.technical]: shown only with
+ * **Show technical details** on ([LocalTechnical]).
+ */
 @Composable
 internal fun Facts(facts: List<Fact>) {
     val technical = LocalTechnical.current
@@ -649,7 +647,11 @@ internal fun Facts(facts: List<Fact>) {
                     )
                     Text(
                         if (f.mono) AnnotatedString(f.value) else marked(f.value),
-                        style = if (f.mono) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+                        style = if (f.mono) {
+                            MaterialTheme.typography.titleMedium
+                        } else {
+                            MaterialTheme.typography.bodyLarge
+                        },
                         fontFamily = if (f.mono) FontFamily.Monospace else null,
                         color = when (f.tone) {
                             Tone.Caution -> MaterialTheme.colorScheme.error
@@ -756,12 +758,10 @@ private fun SafetyLevelPicker(vm: SeedTagViewModel) {
             } else {
                 level.summary + " Each level includes the advice of every lower level. "
             } +
-                "The level only changes the advice – SeedTag backs up and checks tags the same way at every level and " +
-                "never blocks anything. " +
+                "The level only changes the advice – SeedTag backs up and checks tags the same way at every level " +
+                "and never blocks anything. " +
                 (
-                    if (level != null &&
-                        level >= SafetyLevel.Paranoid
-                    ) {
+                    if (level != null && level >= SafetyLevel.Paranoid) {
                         "At ${level.title}, SeedTag treats a password of words " +
                             "from the list as made with coins or dice. "
                     } else {
@@ -802,9 +802,9 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
                 Item(
                     Tone.Advice,
                     "Read every screen carefully",
-                    "Each screen says exactly what to do. Read the whole screen, including every **Learn more**, before you do " +
-                        "anything – the details matter. Some steps, such as overwriting a tag or making a tag read-only, can't " +
-                        "be undone.",
+                    "Each screen says exactly what to do. Read the whole screen, including every **Learn more**, " +
+                        "before you do anything – the details matter. Some steps, such as overwriting a tag or " +
+                        "making a tag read-only, can't be undone.",
                 ),
             )
         }
@@ -813,32 +813,31 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
             add(
                 Item(
                     Tone.Advice,
-                    if (level >=
-                        SafetyLevel.Careful
-                    ) {
+                    if (level >= SafetyLevel.Careful) {
                         "Make sure your SeedTag is genuine"
                     } else {
                         "Install SeedTag from the official page"
                     },
                     when {
                         level.has(SafetyStep.ReproduceBuild) ->
-                            "Build SeedTag yourself from the release tag, or compare the app file's SHA-256 with the SHA-256 " +
-                                "from the release's official build, and check the app's signing certificate."
+                            "Build SeedTag yourself from the release tag, or compare the app file's SHA-256 with the " +
+                                "SHA-256 from the release's official build, and check the app's signing certificate."
 
                         level.has(SafetyStep.CheckCertificate) ->
-                            "Install SeedTag only from the official release page, and check the app's signing certificate."
+                            "Install SeedTag only from the official release page, and check the app's signing " +
+                                "certificate."
 
-                        else -> "Install SeedTag only from the official release page, never from a link someone sent you."
+                        else ->
+                            "Install SeedTag only from the official release page, never from a link someone sent you."
                     },
-                    "A fake SeedTag can look exactly like the genuine SeedTag and send your seed to someone, and nothing inside " +
-                        "an app can tell you which SeedTag you have." +
+                    "A fake SeedTag can look exactly like the genuine SeedTag and send your seed to someone, and " +
+                        "nothing inside an app can tell you which SeedTag you have." +
                         (
-                            if (level >=
-                                SafetyLevel.Careful
-                            ) {
-                                " Android's apksigner tool must show the certificate's SHA-256 given " +
-                                    "in the README (*Signing a release*); the README's *Build integrity* says how to rebuild the app or " +
-                                    "compare the app with the official build. If you haven't done that yet, do so before a real backup."
+                            if (level >= SafetyLevel.Careful) {
+                                " Android's apksigner tool must show the certificate's SHA-256 given in the README " +
+                                    "(*Signing a release*); the README's *Build integrity* says how to rebuild the " +
+                                    "app or compare the app with the official build. If you haven't done that yet, " +
+                                    "do so before a real backup."
                             } else {
                                 ""
                             }
@@ -870,10 +869,10 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
                 Item(
                     Tone.Advice,
                     "Make your passphrase first",
-                    "Before a backup, make your 7-word passphrase with coins or dice and write the passphrase down twice. " +
-                        "Making a passphrase takes a while, and SeedTag asks for the passphrase only after the seed, " +
-                        "clearing everything if left untouched for a few minutes. Print the word list beforehand, so you " +
-                        "don't need a computer.",
+                    "Before a backup, make your 7-word passphrase with coins or dice and write the passphrase down " +
+                        "twice. Making a passphrase takes a while, and SeedTag asks for the passphrase only after " +
+                        "the seed, clearing everything if left untouched for a few minutes. Print the word list " +
+                        "beforehand, so you don't need a computer.",
                     DICE_PASSPHRASE,
                 ),
             )
@@ -887,8 +886,8 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
                     "When you type or show your seed phrase, make sure nobody – and no camera – can see the screen" +
                         (
                             if (level.has(SafetyStep.FewerApps)) {
-                                ", and turn off accessibility apps, screen dimmers, blue-light " +
-                                    "filters and chat bubbles you don't need – such apps can see or cover SeedTag's screen."
+                                ", and turn off accessibility apps, screen dimmers, blue-light filters and chat " +
+                                    "bubbles you don't need – such apps can see or cover SeedTag's screen."
                             } else {
                                 "."
                             }
@@ -901,13 +900,13 @@ internal fun HomeChecklist(vm: SeedTagViewModel) {
             Item(
                 Tone.Info,
                 "Hold the tag to the phone only when asked",
-                "You don't need to hold the tag while you read or type. When asked, hold the tag flat over the phone's NFC " +
-                    "spot and keep the tag still until SeedTag says the scan is done. SeedTag can only read or write the tag " +
-                    "while the tag is held there.",
-                "The spot is usually near the middle or the top of the back. A thick or metal case can block the signal. If " +
-                    "the tag moves away too early, nothing is lost – just hold the tag there again. Small tags and rings " +
-                    "usually have an NFC symbol; put the side with the symbol right against the spot. **$FIND_SPOT**, below, " +
-                    "shows where the spot is.",
+                "You don't need to hold the tag while you read or type. When asked, hold the tag flat over the " +
+                    "phone's NFC spot and keep the tag still until SeedTag says the scan is done. SeedTag can only " +
+                    "read or write the tag while the tag is held there.",
+                "The spot is usually near the middle or the top of the back. A thick or metal case can block the " +
+                    "signal. If the tag moves away too early, nothing is lost – just hold the tag there again. Small " +
+                    "tags and rings usually have an NFC symbol; put the side with the symbol right against the spot. " +
+                    "**$FIND_SPOT**, below, shows where the spot is.",
             ),
         )
         add(

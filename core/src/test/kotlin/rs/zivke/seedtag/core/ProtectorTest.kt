@@ -107,9 +107,7 @@ class ProtectorTest {
             // A tear can leave any byte that was changing; the others stay.
             val to = if (torn) {
                 ByteArray(4) {
-                    if (now[it] ==
-                        data[it]
-                    ) {
+                    if (now[it] == data[it]) {
                         now[it]
                     } else {
                         tear!!.byte.toByte()
@@ -118,9 +116,7 @@ class ProtectorTest {
             } else {
                 data.copyOf()
             }
-            if (page ==
-                2
-            ) {
+            if (page == 2) {
                 for (i in 0 until 4) to[i] = if (i < 2) now[i] else (now[i].toInt() or data[i].toInt()).toByte()
             }
             if (!(kind == Kind.RejectsAuth0 && page == 0x29 && to[3] == 0x02.toByte())) to.copyInto(memory, 4 * page)
@@ -317,7 +313,7 @@ class ProtectorTest {
             val chip = Chip(Kind.NeverEnforces)
             override fun read(page: Int) = chip.read(page)
             override fun write(page: Int, data: ByteArray) = if (page in 4..lastSpare || page == 2 ||
-                page == 0x29 && data[3] == 2.toByte() && chip.auth0 == 2
+                (page == 0x29 && data[3] == 2.toByte() && chip.auth0 == 2)
             ) {
                 ChipLink.Reply.Refused
             } else {

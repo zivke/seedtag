@@ -1087,7 +1087,7 @@ def parse_dump(text: str) -> "tuple[dict, dict]":
             try:
                 page = bytes.fromhex(value)
             except ValueError:
-                raise ValueError(f"{key} isn't 4 bytes of hex: {value!r}")
+                raise ValueError(f"{key} isn't 4 bytes of hex: {value!r}") from None
             if len(page) != 4:
                 raise ValueError(f"{key} isn't 4 bytes of hex: {value!r}")
             if int(key[5:]) in pages:  # the second would hide the first (board F30)
@@ -1184,8 +1184,9 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
     past = [n for n in pages if n >= total]
     if past:
         fail(
-            f"The dump has {len(past)} more page{'s' if past[1:] else ''} than the {total} it says the tag has (page {min(past)}"
-            f"{' on' if past[1:] else ''}): it isn't as the tag was read, or the chip is an unknown one."
+            f"The dump has {len(past)} more page{'s' if past[1:] else ''} than the {total} it says the tag has "
+            f"(page {min(past)}{' on' if past[1:] else ''}): it isn't as the tag was read, or the chip is an "
+            "unknown one."
         )
     ok(f"{chip}{' lookalike' if lookalike else ''}: all {total} pages read.")
     if fields.get("Format") == "NFC Tools text" and not lookalike:
@@ -1291,8 +1292,8 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
         ok("Settings at the factory defaults: no page is behind a password (AUTH0 FF), and the settings aren't frozen.")
     elif write_password:
         ok(
-            "A write password is on, as SeedTag sets it to protect a tag against changes: from page 2 on, writing needs "
-            "it (AUTH0 02), reading doesn't (PROT 0), and wrong tries are never counted (AUTHLIM 0). So "
+            "A write password is on, as SeedTag sets it to protect a tag against changes: from page 2 on, writing "
+            "needs it (AUTH0 02), reading doesn't (PROT 0), and wrong tries are never counted (AUTHLIM 0). So "
             "this dump shows all of the tag."
         )
     elif rest_ok and cfg0[3] == 0x03 and cfg1[0] == 0x00:
@@ -1330,8 +1331,8 @@ def check_dump(text: str) -> "tuple[list[tuple[str, str]], str | None]":
     elif any(pack[:2]):
         note(
             f"Page {cfg + 3} shows the reply to the tag's password (PACK {pack[:2].hex(' ').upper()}). SeedTag's "
-            "protection against changes stores it there, and this chip, unlike NXP's, lets anyone read it back. It isn't "
-            f"the password (page {cfg + 2} reads as zero, as it should) and reveals nothing about the backup: "
+            "protection against changes stores it there, and this chip, unlike NXP's, lets anyone read it back. It "
+            f"isn't the password (page {cfg + 2} reads as zero, as it should) and reveals nothing about the backup: "
             "seedtag.py tag-key shows the PACK this backup's password gives. "
             + (
                 "SeedTag's Remove write password clears it."
@@ -1489,8 +1490,9 @@ def _say_if_exact(text: str) -> None:
         print("The text is exactly what SeedTag writes.", file=sys.stderr)
         return
     changes = text_changes(text)
+    listed = (", ".join(changes[:-1]) + " and " if changes[1:] else "") + changes[-1]
     print(
-        f"note: the text isn't exactly what SeedTag writes: it has {', '.join(changes[:-1]) + ' and ' if changes[1:] else ''}{changes[-1]}. That's expected "
+        f"note: the text isn't exactly what SeedTag writes: it has {listed}. That's expected "
         "if you typed it, or if the program you copied it with changed it, and the backup still opens. "
         "But if you copied it unchanged from the tag, the tag holds something SeedTag doesn't write: "
         "whatever wrote it may have hidden data in it.",
@@ -1842,7 +1844,8 @@ def main(argv):
                     print(f"OK (derived)  {words} words  seed ID: {fingerprint(entropy)}")
                 elif old_tag:
                     print(
-                        f"OPENS (old tag: salt and nonce can't be checked)  {words} words  seed ID: {fingerprint(entropy)}"
+                        f"OPENS (old tag: salt and nonce can't be checked)  {words} words  "
+                        f"seed ID: {fingerprint(entropy)}"
                     )
                 else:
                     print(f"NOT VERIFIED: salt and nonce are random  {words} words  seed ID: {fingerprint(entropy)}")
@@ -1878,8 +1881,9 @@ def main(argv):
                 if bad:
                     which = " and ".join(str(p) for p in bad)
                     print(
-                        f"Word{'s' if len(bad) > 1 else ''} {which} of the password {'aren' if len(bad) > 1 else 'isn'}'t "
-                        "on the word list: compare it with the written copy first.",
+                        f"Word{'s' if len(bad) > 1 else ''} {which} of the password "
+                        f"{'aren' if len(bad) > 1 else 'isn'}'t on the word list: compare it with the "
+                        "written copy first.",
                         file=sys.stderr,
                     )
                 print(

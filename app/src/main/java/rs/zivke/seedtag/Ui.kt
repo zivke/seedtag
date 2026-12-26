@@ -77,18 +77,14 @@ private val Haptic.constant: Int
         Haptic.Tick -> HapticFeedbackConstants.KEYBOARD_TAP
 
         Haptic.Success ->
-            if (Build.VERSION.SDK_INT >=
-                Build.VERSION_CODES.R
-            ) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 HapticFeedbackConstants.CONFIRM
             } else {
                 HapticFeedbackConstants.LONG_PRESS
             }
 
         Haptic.Failure ->
-            if (Build.VERSION.SDK_INT >=
-                Build.VERSION_CODES.R
-            ) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 HapticFeedbackConstants.REJECT
             } else {
                 HapticFeedbackConstants.LONG_PRESS
@@ -185,7 +181,13 @@ fun SeedTagApp(
         }
     val blurs = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     // Veiled, it's out of a screen reader's reach as well: only the question in front of it is read (board B28).
-    Box(if (veiled) Modifier.clearAndSetSemantics {}.then(if (blurs) Modifier.blur(20.dp) else Modifier) else Modifier) {
+    Box(
+        if (veiled) {
+            Modifier.clearAndSetSemantics {}.then(if (blurs) Modifier.blur(20.dp) else Modifier)
+        } else {
+            Modifier
+        },
+    ) {
         CompositionLocalProvider(
             LocalRadios provides radios,
             LocalActionsDone provides actionsDone,
@@ -227,9 +229,7 @@ fun SeedTagApp(
                         }
                         )
                     Banners(
-                        if (page ==
-                            Page.Antenna
-                        ) {
+                        if (page == Page.Antenna) {
                             NfcState.Ready
                         } else {
                             nfcState
@@ -270,8 +270,8 @@ fun SeedTagApp(
             Notice(
                 Tone.Info,
                 "SeedTag is in the background",
-                "Another window is in front of SeedTag, so SeedTag hides the screen and doesn't read tags. Go back to " +
-                    "SeedTag to continue. If nothing is touched, what you entered is cleared after a few minutes.",
+                "Another window is in front of SeedTag, so SeedTag hides the screen and doesn't read tags. Go back " +
+                    "to SeedTag to continue. If nothing is touched, what you entered is cleared after a few minutes.",
             )
         }
     }
@@ -416,9 +416,7 @@ private fun Banners(
             Banner(
                 Tone.Caution,
                 if (nfcState == NfcState.Missing) "This device has no NFC" else "NFC is turned off",
-                if (nfcState ==
-                    NfcState.Missing
-                ) {
+                if (nfcState == NfcState.Missing) {
                     "SeedTag can't read or write tags on this phone."
                 } else {
                     "SeedTag needs NFC to read " +
@@ -433,8 +431,8 @@ private fun Banners(
                 "Another app is covering SeedTag",
                 // All of it always visible: a tap on Learn more would be ignored too (board F7).
                 "Close that app before you go on. If you don't know which app that is, don't enter your seed.",
-                "SeedTag ignores your taps while another app covers SeedTag. Screen dimmers, blue-light filters and chat " +
-                    "bubbles cover SeedTag too – turn off all of those.",
+                "SeedTag ignores your taps while another app covers SeedTag. Screen dimmers, blue-light filters and " +
+                    "chat bubbles cover SeedTag too – turn off all of those.",
             )
         }
         // Board C27: the other app may get a tag held to the phone; SeedTag writes nothing until it has the screen.
@@ -443,8 +441,8 @@ private fun Banners(
                 Tone.Caution,
                 "SeedTag shares the screen",
                 "Make SeedTag fill the screen. Until then SeedTag only checks tags.",
-                "Another app on screen could also get a tag you hold to the phone, so SeedTag doesn't write, erase or " +
-                    "protect tags here.",
+                "Another app on screen could also get a tag you hold to the phone, so SeedTag doesn't write, erase " +
+                    "or protect tags here.",
             )
         }
         if (debugging) {
@@ -453,12 +451,10 @@ private fun Banners(
                 "USB or wireless debugging is on",
                 "Don't use this phone for a real seed while debugging is on.",
                 "A computer this phone was ever allowed to debug can silently replace SeedTag with a look-alike, " +
-                    "read everything on the screen as text (the words included), tap for you, or turn on an accessibility " +
-                    "service" +
+                    "read everything on the screen as text (the words included), tap for you, or turn on an " +
+                    "accessibility service" +
                     (
-                        if (Build.VERSION.SDK_INT <=
-                            Build.VERSION_CODES.R
-                        ) {
+                        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) {
                             ", and on this Android version that computer can " +
                                 "also mirror the screen, SeedTag's included"
                         } else {
@@ -493,10 +489,11 @@ private fun Banners(
             Banner(
                 Tone.Info,
                 "Accessibility is on",
-                "If you don't need the accessibility feature now, turn the feature off before you enter or restore a seed.",
-                "A screen reader or another accessibility feature of this phone is on (TalkBack or Select to Speak, say). A " +
-                    "screen reader may read aloud the words, or each key of a password, and passes everything on to a " +
-                    "text-to-speech app.",
+                "If you don't need the accessibility feature now, turn the feature off before you enter or restore a " +
+                    "seed.",
+                "A screen reader or another accessibility feature of this phone is on (TalkBack or Select to Speak, " +
+                    "say). A screen reader may read aloud the words, or each key of a password, and passes " +
+                    "everything on to a text-to-speech app.",
                 links = listOf("Open settings" to openAccessibilitySettings, "Hide" to hideSpeaking),
             )
         }
@@ -521,7 +518,10 @@ private fun Banner(
     var open by remember { mutableStateOf(false) }
     val link = if (tone == Tone.Info) MaterialTheme.colorScheme.primary else t.accent
     Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = t.container) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             Icon(iconOf(tone), null, tint = t.accent, modifier = Modifier.size(20.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, color = t.content)
@@ -538,9 +538,7 @@ private fun Banner(
                 }
                 if (details != null || extra != null || links.isNotEmpty()) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                        if (details != null ||
-                            extra != null
-                        ) {
+                        if (details != null || extra != null) {
                             Link(if (open) "Show less" else "Learn more", color = link) { open = !open }
                         }
                         for ((label, onClick) in links) Link(label, color = link, onClick = onClick)
@@ -579,8 +577,8 @@ private fun AccessibilityBanner(apps: List<AccessApp>, openSettings: () -> Unit,
         " installed on this phone, and malware often names itself after " +
         "TalkBack or Google." +
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            " SeedTag hides the screen from apps that aren't accessibility tools, but a malicious app can pretend to be an " +
-                "accessibility tool."
+            " SeedTag hides the screen from apps that aren't accessibility tools, but a malicious app can pretend to " +
+                "be an accessibility tool."
         } else {
             " On this Android version, SeedTag can't hide the screen from such apps."
         }
@@ -593,10 +591,10 @@ private fun AccessibilityBanner(apps: List<AccessApp>, openSettings: () -> Unit,
         extra = if (LocalTechnical.current) {
             {
                 TechNote(
-                    "Enabled accessibility services without FLAG_SYSTEM: " +
+                    "Enabled accessibility services without FLAG_SYSTEM: " + // technical
                         Marks.escape(apps.joinToString(", ") { "${it.name} (${it.pkg})" }),
                 )
-            } // technical
+            }
         } else {
             null
         },

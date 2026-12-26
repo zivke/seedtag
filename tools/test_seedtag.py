@@ -964,7 +964,7 @@ class ApkCert(unittest.TestCase):
         self.refused(bytes(damaged), "damaged")
 
     def test_damage_never_crashes_or_passes(self):
-        """Every byte of the signing block's headers and lengths flipped: refused, or only padding; never a traceback."""
+        """Every byte of the signing block's headers and lengths flipped: refused, or only padding; no traceback."""
         good = self.apk(self.genuine())
         start = len(self.zip_parts()[0])
         for i in list(range(start, start + 120)) + list(range(len(good) - 22, len(good))):

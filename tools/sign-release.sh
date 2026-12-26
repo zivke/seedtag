@@ -87,6 +87,7 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OB
 git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
 
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+# shellcheck disable=SC2012 # the SDK's folder names are version numbers
 BUILD_TOOLS="${BUILD_TOOLS:-$(ls -d "$SDK"/build-tools/*/ 2>/dev/null | sort -V | tail -n 1)}"
 BUILD_TOOLS="${BUILD_TOOLS%/}"
 if [ -x "$BUILD_TOOLS/apksigner" ]; then

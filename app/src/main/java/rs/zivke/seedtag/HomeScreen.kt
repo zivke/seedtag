@@ -53,8 +53,8 @@ internal fun HomeScreen(vm: SeedTagViewModel) {
                 textAlign = TextAlign.Center,
             )
             Text(
-                "SeedTag puts your seed phrase on an NFC tag, locked with a password only you know. Later, SeedTag on " +
-                    "any phone can check the tag or show the words again.",
+                "SeedTag puts your seed phrase on an NFC tag, locked with a password only you know. Later, SeedTag " +
+                    "on any phone can check the tag or show the words again.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -112,10 +112,11 @@ private fun Promises(radios: Radios, level: SafetyLevel?) {
                 "Never opens by itself",
                 "Open SeedTag first, then hold the tag to the phone. If SeedTag ever opens by itself, DO NOT use it!",
                 (
-                    "SeedTag reads tags only while you have SeedTag open on the screen, and never asks Android to open SeedTag for a " +
-                        "tag. Any other app may ask to open when a tag touches the phone, and a fake app could look just like " +
-                        "SeedTag to catch your password. The password plus the tag is the seed, so never type your password into " +
-                        "an app that opened by itself. Close that app, find out which app opened, and uninstall that app."
+                    "SeedTag reads tags only while you have SeedTag open on the screen, and never asks Android to " +
+                        "open SeedTag for a tag. Any other app may ask to open when a tag touches the phone, and a " +
+                        "fake app could look just like SeedTag to catch your password. The password plus the tag is " +
+                        "the seed, so never type your password into an app that opened by itself. Close that app, " +
+                        "find out which app opened, and uninstall that app."
                     )
                     .takeIf { level != null && level >= SafetyLevel.Paranoid },
             )
@@ -123,8 +124,8 @@ private fun Promises(radios: Radios, level: SafetyLevel?) {
             Promise(
                 Tone.Success,
                 "Nothing saved",
-                "Nothing is ever saved on the phone. What you type or see is cleared when you leave SeedTag; if you leave " +
-                    "halfway through, you'll have to start again. $CLOSE_ADVICE",
+                "Nothing is ever saved on the phone. What you type or see is cleared when you leave SeedTag; if you " +
+                    "leave halfway through, you'll have to start again. $CLOSE_ADVICE",
                 technical = CLOSE_DETAILS,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -135,31 +136,31 @@ private fun Promises(radios: Radios, level: SafetyLevel?) {
                 Promise(
                     Tone.Success,
                     "Airplane mode is on",
-                    "Good – Wi-Fi and Bluetooth are off too, so the phone has no connection SeedTag can see, and other " +
-                        "apps can't send out what you type or see here.",
+                    "Good – Wi-Fi and Bluetooth are off too, so the phone has no connection SeedTag can see, and " +
+                        "other apps can't send out what you type or see here.",
                     restart,
                 )
             } else if (radios.airplane) {
                 Promise(
                     Tone.Caution,
                     "Airplane mode is on, but ${radios.stillOn} on",
-                    "Airplane mode doesn't always switch off Wi-Fi and Bluetooth, and the phone remembers if you turned " +
-                        "either back on. Another app could send out what you type or see here that way. Turn off " +
-                        "${radios.names} in the quick settings; NFC keeps working.",
+                    "Airplane mode doesn't always switch off Wi-Fi and Bluetooth, and the phone remembers if you " +
+                        "turned either back on. Another app could send out what you type or see here that way. Turn " +
+                        "off ${radios.names} in the quick settings; NFC keeps working.",
                     restart,
                 )
             } else {
                 Promise(
                     Tone.Caution,
                     "Airplane mode is off",
-                    "SeedTag itself can't go online, but other apps on this phone can. Malware among those apps could send " +
-                        "your seed phrase or password to someone the moment you type. With airplane mode on, nothing on the " +
-                        "phone can send anything out while you work. Turn airplane mode on before you start, and check that " +
-                        "Wi-Fi and Bluetooth go off too; NFC keeps working.",
-                    "Malware can still keep your words or password and send everything later, once the phone is back online. " +
-                        "That's why you close SeedTag (**✕**) and restart the phone before going online again – some malware " +
-                        "doesn't survive a restart and loses everything. Only a spare phone that never goes online rules " +
-                        "this out completely.",
+                    "SeedTag itself can't go online, but other apps on this phone can. Malware among those apps " +
+                        "could send your seed phrase or password to someone the moment you type. With airplane mode " +
+                        "on, nothing on the phone can send anything out while you work. Turn airplane mode on before " +
+                        "you start, and check that Wi-Fi and Bluetooth go off too; NFC keeps working.",
+                    "Malware can still keep your words or password and send everything later, once the phone is back " +
+                        "online. That's why you close SeedTag (**✕**) and restart the phone before going online " +
+                        "again – some malware doesn't survive a restart and loses everything. Only a spare phone " +
+                        "that never goes online rules this out completely.",
                 )
             }
         }
@@ -267,7 +268,8 @@ private fun FinderCard(vm: SeedTagViewModel) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(FIND_SPOT, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Every phone reads tags at one small spot on the back. Find the spot with any tag or contactless card.",
+                    "Every phone reads tags at one small spot on the back. Find the spot with any tag or contactless " +
+                        "card.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = c.onSurfaceVariant,
                 )

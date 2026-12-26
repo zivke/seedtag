@@ -164,12 +164,19 @@ enum class Guarded {
 val Protector.Step.guarded: Guarded?
     get() = when (this) {
         Protector.Step.Protected -> Guarded.Protected
+
         Protector.Step.Untested -> Guarded.Untested
+
         Protector.Step.Partly -> Guarded.Partly
+
         Protector.Step.NotEnforced -> Guarded.NotEnforced
+
         Protector.Step.NotEnforcedOn -> Guarded.NotEnforcedOn
+
         Protector.Step.NotPossible -> Guarded.NotPossible
-        Protector.Step.SwitchedOn, Protector.Step.HoldAgain, Protector.Step.OtherPassword, Protector.Step.NotStored -> null
+
+        Protector.Step.SwitchedOn, Protector.Step.HoldAgain, Protector.Step.OtherPassword, Protector.Step.NotStored,
+        -> null
     }
 
 /**
@@ -290,8 +297,8 @@ data class TagCheck(
      * Protected, but by SeedTag, for the backup it holds ([text]): its password removes the protection as the new
      * backup is written over it.
      */
-    val replaceable: Boolean get() = protected && chip?.protection == Protection.Write && content == TagContent.Backup &&
-        text != null
+    val replaceable: Boolean
+        get() = protected && chip?.protection == Protection.Write && content == TagContent.Backup && text != null
 
     /** Longest backup that fits, null if none does or the size is unknown. */
     val maxWords: Int? get() = capacity?.let(SeedBox::maxWordsFor)

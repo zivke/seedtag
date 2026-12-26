@@ -41,9 +41,9 @@ enum class NtagChip(val label: String, val ccSize: Int, val versionSize: Int, va
         fun forCcSize(cc: Int): NtagChip? = entries.firstOrNull { it.ccSize == cc }
 
         /** Whether [reply] to GET_VERSION is what an NTAG21x of [chip]'s size answers, from any maker. */
-        fun versionMatches(chip: NtagChip, reply: ByteArray): Boolean =
-            reply.size == 8 && reply[0] == 0.toByte() && reply.copyOfRange(2, 6).contentEquals(byteArrayOf(4, 2, 1, 0)) &&
-                (reply[6].toInt() and 0xFF) == chip.versionSize && reply[7] == 3.toByte()
+        fun versionMatches(chip: NtagChip, reply: ByteArray): Boolean = reply.size == 8 && reply[0] == 0.toByte() &&
+            reply.copyOfRange(2, 6).contentEquals(byteArrayOf(4, 2, 1, 0)) &&
+            (reply[6].toInt() and 0xFF) == chip.versionSize && reply[7] == 3.toByte()
 
         /** NXP's manufacturer code, the first byte of every NXP serial number (ISO/IEC 7816-6). */
         const val NXP = 0x04

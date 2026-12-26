@@ -58,9 +58,7 @@ internal fun Keypad(onLetter: (Char) -> Boolean, onBackspace: () -> Unit, onBack
                 if (i == 2) Spacer(Modifier.weight(1.5f))
                 r.forEach { c -> Key(c.toString(), Modifier.weight(1f), accepts = { onLetter(c) }) {} }
                 if (i == 1) Spacer(Modifier.weight(0.5f))
-                if (i ==
-                    2
-                ) {
+                if (i == 2) {
                     Key(
                         "⌫",
                         Modifier.weight(1.5f),

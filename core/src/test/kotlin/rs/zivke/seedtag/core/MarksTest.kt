@@ -30,7 +30,9 @@ class MarksTest {
 
     @Test
     fun unmatchedStarsStayAsTheyAre() {
-        for (s in listOf("", "plain", "a * b", "2 ** 3", "**open", "*open", "**", "****", "*", "a *\nb*", "**a*", "*a**")) {
+        val unmatched =
+            listOf("", "plain", "a * b", "2 ** 3", "**open", "*open", "**", "****", "*", "a *\nb*", "**a*", "*a**")
+        for (s in unmatched) {
             assertEquals(s, Marks.strip(s))
             assertEquals(emptyList<Span>(), Marks.names(s))
         }

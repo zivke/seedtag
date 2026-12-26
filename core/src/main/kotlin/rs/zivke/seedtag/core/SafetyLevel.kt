@@ -12,24 +12,24 @@ package rs.zivke.seedtag.core
 enum class SafetyLevel(val title: String, val summary: String) {
     Basic(
         "Basic",
-        "The Basic advice guards against a lost or found tag, a tag someone rewrote, a forgotten password and a dead phone. " +
-            "Basic assumes that this phone and SeedTag are trustworthy.",
+        "The Basic advice guards against a lost or found tag, a tag someone rewrote, a forgotten password and a dead " +
+            "phone. Basic assumes that this phone and SeedTag are trustworthy.",
     ),
     Careful(
         "Careful",
-        "The Careful advice also guards against snooping apps on this phone and people around you. Careful assumes that " +
-            "SeedTag is genuine.",
+        "The Careful advice also guards against snooping apps on this phone and people around you. Careful assumes " +
+            "that SeedTag is genuine.",
     ),
     Paranoid(
         "Paranoid",
-        "The Paranoid advice also guards against a fake or tampered SeedTag build, data hidden on the tag and a radio " +
-            "receiver nearby picking up the password that protects the tag. Paranoid assumes that your computer can be kept " +
-            "offline.",
+        "The Paranoid advice also guards against a fake or tampered SeedTag build, data hidden on the tag and a " +
+            "radio receiver nearby picking up the password that protects the tag. Paranoid assumes that your " +
+            "computer can be kept offline.",
     ),
     Maximum(
         "Maximum",
-        "The Maximum advice also guards against losing a whole place (fire, flood), SeedTag or Android disappearing, and " +
-            "mistakes noticed only years later. Maximum assumes that you'll rehearse the recovery.",
+        "The Maximum advice also guards against losing a whole place (fire, flood), SeedTag or Android disappearing, " +
+            "and mistakes noticed only years later. Maximum assumes that you'll rehearse the recovery.",
     ),
     ;
 

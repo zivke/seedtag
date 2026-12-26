@@ -222,9 +222,7 @@ class MainActivity : ComponentActivity() {
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
         val action = ev.actionMasked
         // Any pointer: a mouse or a stylus moved over the screen is someone there too.
-        if ((action == MotionEvent.ACTION_HOVER_ENTER || action == MotionEvent.ACTION_HOVER_EXIT) &&
-            !ev.isObscured()
-        ) {
+        if ((action == MotionEvent.ACTION_HOVER_ENTER || action == MotionEvent.ACTION_HOVER_EXIT) && !ev.isObscured()) {
             vm.touched()
         }
         return super.dispatchGenericMotionEvent(ev)

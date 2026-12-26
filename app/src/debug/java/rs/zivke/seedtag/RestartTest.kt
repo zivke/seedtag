@@ -36,9 +36,7 @@ object RestartTest {
                 it.connect()
                 step(it)
             }
-            if (on ==
-                null
-            ) {
+            if (on == null) {
                 return "AUTH0 02h is on; page 2 without the password, same session: $last. Don't move the tag."
                     .also { NfcAdapter.getDefaultAdapter(context)?.ignore(tag, 0, null, null) }
             }

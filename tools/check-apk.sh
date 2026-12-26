@@ -41,6 +41,7 @@ SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 if [ -z "$SDK" ] && [ -f local.properties ]; then
     SDK="$(sed -n 's/^sdk.dir=//p' local.properties)"
 fi
+# shellcheck disable=SC2012 # the SDK's folder names are version numbers
 BUILD_TOOLS="${BUILD_TOOLS:-$(ls -d "$SDK"/build-tools/*/ 2>/dev/null | sort -V | tail -n 1)}"
 BUILD_TOOLS="${BUILD_TOOLS%/}"
 # Outside the dev container (e.g. on the signing machine) the tools may only be on PATH.

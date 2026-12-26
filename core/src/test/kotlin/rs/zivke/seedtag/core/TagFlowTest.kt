@@ -144,7 +144,8 @@ class TagFlowTest {
             assertNull(backupGuarded) // not checked yet
             assertEquals(Purpose.BackupCheck, pending!!.purpose)
             assertEquals(
-                "Written. Take the tag away, then hold the tag to the phone again. SeedTag checks the backup and protects the tag.",
+                "Written. Take the tag away, then hold the tag to the phone again. SeedTag checks the backup and " +
+                    "protects the tag.",
                 prompt!!.title,
             )
             assertEquals(Stage(listOf("Write", "Protect", "Test"), 1), prompt!!.stage)
@@ -183,7 +184,9 @@ class TagFlowTest {
         assertTrue(protectedBackup.replaceable)
         assertTrue(!protectedBackup.copy(content = TagContent.Other).replaceable)
         assertTrue(
-            !protectedBackup.copy(chip = TagInfo(NtagIdentity(NtagChip.Ntag213, genuine = true), Protection.ReadWrite)).replaceable,
+            !protectedBackup.copy(
+                chip = TagInfo(NtagIdentity(NtagChip.Ntag213, genuine = true), Protection.ReadWrite),
+            ).replaceable,
         )
         val unlock = ByteArray(32) { 7 }
         val checked = TagFlow().scanToCheck().tap(TagResult.Checked(protectedBackup)).flow
@@ -271,7 +274,8 @@ class TagFlowTest {
         val (f, finishing) = TagFlow().write(sealed, guard).tap(TagResult.Written(text, Rest.Cleared)).claim()
         assertEquals(
             Guarded.Protected,
-            finishing.cancel().flow.handle(f, TagResult.BackupChecked(Guarded.Protected, Rest.Cleared)).flow.backupGuarded,
+            finishing.cancel().flow
+                .handle(f, TagResult.BackupChecked(Guarded.Protected, Rest.Cleared)).flow.backupGuarded,
         )
         // Nothing written: nothing to check.
         assertNull(TagFlow().checkBackup().flow.pending)
@@ -291,7 +295,8 @@ class TagFlowTest {
         )
         // The same after leaving Back up, which forgets it: for the backup and for a copy.
         val left =
-            TagFlow().write(sealed, guard).tap(TagResult.Written(text, Rest.Cleared)).flow.cancel().flow.forgetGuard().flow
+            TagFlow().write(sealed, guard).tap(TagResult.Written(text, Rest.Cleared)).flow
+                .cancel().flow.forgetGuard().flow
         assertEquals(
             Guarded.NotYet,
             left.checkBackup().tap(TagResult.BackupChecked(Guarded.Declined, Rest.Cleared)).flow.backupGuarded,
@@ -893,7 +898,15 @@ class TagFlowTest {
         assertEquals(text, copyErased.flow.lockTarget)
         val itself =
             eraseTagWith(
-                byteArrayOf(4, 0xA1.toByte(), 0xB2.toByte(), 0xC3.toByte(), 0xD4.toByte(), 0xE5.toByte(), 0xF6.toByte()),
+                byteArrayOf(
+                    4,
+                    0xA1.toByte(),
+                    0xB2.toByte(),
+                    0xC3.toByte(),
+                    0xD4.toByte(),
+                    0xE5.toByte(),
+                    0xF6.toByte(),
+                ),
             )
         assertTrue(TagEffect.Emptied(text, wasBackup = true, wasOpened = true) in itself.effects)
         // Another tag's erase leaves the backup alone (and says which text went, for Verify).

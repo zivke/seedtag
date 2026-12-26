@@ -194,12 +194,11 @@ sealed interface Dialog {
 
     /** The Words step's Clear would drop the [count] words entered so far. */
     data class ConfirmClearWords(val count: Int) : Question
-    /**
-     * Switching to tab [to] would hide the restored [words] and/or clear a typed [password]; from Back up
-     * ([backup]), [words] are the seed words typed for the backup.
-     */
 
-    /** Leaving a task for [to] (null: the start page) clears what's listed. */
+    /**
+     * Leaving a task for [to] (null: the start page) would hide the restored [words] and/or clear a typed [password];
+     * from Back up ([backup]), [words] are the seed words typed for the backup.
+     */
     data class ConfirmLeaveTask(
         val to: Screen?,
         val words: Boolean,
@@ -209,13 +208,13 @@ sealed interface Dialog {
 
     /** Nothing was touched for [IDLE_WARN_MS] while secrets are in memory: they're wiped [IDLE_GRACE_MS] later. */
     data object StillThere : Dialog
+
     /**
      * A password the user typed (not the generated passphrase): the app can't rate it, so writing
      * always needs a confirmation. [bits] is the estimate, an upper bound; [sharesSeedWords] if it
-     * reuses words of the seed.
+     * reuses words of the seed. [dice]: rated as a passphrase made with coins or dice, as the Paranoid
+     * and Maximum levels ask.
      */
-
-    /** [dice]: rated as a passphrase made with coins or dice, as the Paranoid and Maximum levels ask. */
     data class ConfirmWeakPassword(
         val bits: Int,
         val sharesSeedWords: Boolean,
@@ -227,8 +226,9 @@ sealed interface Dialog {
 }
 
 const val STRAY_SPACES =
-    "The password starts or ends with a space, or has two spaces in a row. A written copy rarely shows such spaces, and the " +
-        "tag could only be opened with exactly those spaces. Put one space between words, and none at the start or end."
+    "The password starts or ends with a space, or has two spaces in a row. A written copy rarely shows such spaces, " +
+        "and the tag could only be opened with exactly those spaces. Put one space between words, and none at the " +
+        "start or end."
 
 /** Argon2id needs 64 MiB of heap at once; a low-memory phone may not have it. */
 private const val OUT_OF_MEMORY =
@@ -278,9 +278,7 @@ class SeedTagViewModel : ViewModel() {
             Screen.Erase -> !erasePassword.isEmpty()
             Screen.Backup -> !this.password.isEmpty() || !passwordRepeat.isEmpty() || !oldPassword.isEmpty()
         }
-        if (words ||
-            password
-        ) {
+        if (words || password) {
             dialog = Dialog.ConfirmLeaveTask(to, words, password, backup = from == Screen.Backup)
         } else {
             switchTask(to)
@@ -307,9 +305,7 @@ class SeedTagViewModel : ViewModel() {
 
             Screen.Backup -> {
                 wipeBackup()
-                if (step == BackupStep.Words || step == BackupStep.Review ||
-                    step == BackupStep.Password
-                ) {
+                if (step == BackupStep.Words || step == BackupStep.Review || step == BackupStep.Password) {
                     step = BackupStep.Length
                 }
                 apply(flow.forgetGuard())
@@ -474,8 +470,8 @@ class SeedTagViewModel : ViewModel() {
         return b.use { chars, n ->
             if (start == n || (start until n).any { chars[it] !in 'a'..'z' }) {
                 emptyList()
-            } // The typed word too: tapping it puts the space after it ([SecretChars.completeWord]).
-            else {
+            } else {
+                // The typed word too: tapping it puts the space after it ([SecretChars.completeWord]).
                 Bip39.suggestShortestFirst(chars, start, n, 6)
             }
         }
@@ -555,9 +551,7 @@ class SeedTagViewModel : ViewModel() {
         set(
             value,
         ) {
-            if (value ==
-                Dialog.StillThere
-            ) {
+            if (value == Dialog.StillThere) {
                 idle = true
             } else {
                 below = value ?: afterwards
@@ -655,9 +649,7 @@ class SeedTagViewModel : ViewModel() {
 
                 is TagEffect.Emptied -> {
                     if (effect.wasBackup && step == BackupStep.Done) step = BackupStep.Tag
-                    if (effect.wasOpened &&
-                        verifyResult?.tagText == effect.text
-                    ) {
+                    if (effect.wasOpened && verifyResult?.tagText == effect.text) {
                         verifyResult = null
                         restoredWords = null
                     }
@@ -908,9 +900,7 @@ class SeedTagViewModel : ViewModel() {
      * and still pass the checksum (1 in 16 for 12 words), so only comparing them catches it.
      */
     fun toPasswordStep() {
-        if (step == BackupStep.Review && !hideWords &&
-            mnemonicStatus is MnemonicStatus.Valid
-        ) {
+        if (step == BackupStep.Review && !hideWords && mnemonicStatus is MnemonicStatus.Valid) {
             step = BackupStep.Password
         }
     }
@@ -929,9 +919,7 @@ class SeedTagViewModel : ViewModel() {
 
     /** The Password step's Back: asks first if that would clear a password. */
     fun requestBackToReview() {
-        if (password.isEmpty() &&
-            passwordRepeat.isEmpty()
-        ) {
+        if (password.isEmpty() && passwordRepeat.isEmpty()) {
             backToReview()
         } else {
             dialog = Dialog.ConfirmBack(toReview = true)
@@ -1084,8 +1072,8 @@ class SeedTagViewModel : ViewModel() {
         ) { encrypted ->
             if (encrypted == null) {
                 showError(
-                    "Self-check failed – the encrypted backup didn't open again. Nothing was written to the tag. Try again, " +
-                        "and if the self-check keeps failing, don't make backups on this phone.",
+                    "Self-check failed – the encrypted backup didn't open again. Nothing was written to the tag. Try " +
+                        "again, and if the self-check keeps failing, don't make backups on this phone.",
                 )
             } else {
                 setGuardSecret(encrypted.secret)
@@ -1543,38 +1531,39 @@ class SeedTagViewModel : ViewModel() {
         is TagNotice.LateFailure -> Dialog.Info(
             "The tag may have changed",
             n.message +
-                "\n\nThis happened after the scan had ended (you left SeedTag, or tapped **Cancel**). Holding the tag " +
-                "to the phone does nothing until you start that step again.",
+                "\n\nThis happened after the scan had ended (you left SeedTag, or tapped **Cancel**). Holding the " +
+                "tag to the phone does nothing until you start that step again.",
             n.detail,
         )
 
         is TagNotice.Locked -> if (n.checked) {
             Dialog.Info(
                 "Tag is now read-only",
-                "SeedTag made the tag's data read-only, froze the tag's settings, and checked both – nobody can ever rewrite " +
-                    "or erase the tag, or put a password on the tag. Reading stays open to any phone. Keep your other " +
-                    "backups – a chip can still fail.",
+                "SeedTag made the tag's data read-only, froze the tag's settings, and checked both – nobody can ever " +
+                    "rewrite or erase the tag, or put a password on the tag. Reading stays open to any phone. Keep " +
+                    "your other backups – a chip can still fail.",
             )
         } else {
             Dialog.Info(
                 "Tag is now read-only",
-                "Android made the tag's data read-only, so the data can't be rewritten or erased. SeedTag can't check the " +
-                    "result on this chip. Keep the tag where strangers can't reach the tag – on many chips, someone holding " +
-                    "the tag could still lock the tag against reading.",
+                "Android made the tag's data read-only, so the data can't be rewritten or erased. SeedTag can't " +
+                    "check the result on this chip. Keep the tag where strangers can't reach the tag – on many " +
+                    "chips, someone holding the tag could still lock the tag against reading.",
             )
         }
 
         is TagNotice.AlreadyReadOnly -> if (n.checked) {
             Dialog.Info(
                 "Already read-only",
-                "This tag was already read-only for good – SeedTag checked the tag, and nothing was left to do. SeedTag " +
-                    "didn't change anything.",
+                "This tag was already read-only for good – SeedTag checked the tag, and nothing was left to do. " +
+                    "SeedTag didn't change anything.",
             )
         } else {
             Dialog.Info(
                 "Already read-only",
-                "This tag was already read-only, so SeedTag didn't change the tag. SeedTag can't tell whether the tag is " +
-                    "read-only for good – some tags are only marked read-only and can still be rewritten with other tools.",
+                "This tag was already read-only, so SeedTag didn't change the tag. SeedTag can't tell whether the " +
+                    "tag is read-only for good – some tags are only marked read-only and can still be rewritten with " +
+                    "other tools.",
             )
         }
 
@@ -1589,12 +1578,13 @@ class SeedTagViewModel : ViewModel() {
         is TagNotice.ProtectChecked -> when (n.guarded) {
             Guarded.Protected -> Dialog.Info(
                 "Protected against changes",
-                "The tag now refuses every change without your password, and SeedTag tested the protection. Reading the tag " +
-                    "works as before, on any phone. SeedTag removes the protection when you erase the tag, write a new " +
-                    "backup over the old backup or make the tag read-only.",
+                "The tag now refuses every change without your password, and SeedTag tested the protection. Reading " +
+                    "the tag works as before, on any phone. SeedTag removes the protection when you erase the tag, " +
+                    "write a new backup over the old backup or make the tag read-only.",
                 detail =
                 "The write password comes from the backup's key – seedtag.py tag-key works out the write password " +
-                    "from your password, and **Remove write password** in **Check a tag** switches the write password off.",
+                    "from your password, and **Remove write password** in **Check a tag** switches the write " +
+                    "password off.",
             )
 
             Guarded.NotEnforced -> Dialog.Info(PROTECTION_FAILED, NOT_ENFORCED)
@@ -1626,22 +1616,23 @@ class SeedTagViewModel : ViewModel() {
 
         TagNotice.Unprotected -> Dialog.Info(
             "Write password removed",
-            "Any phone can write to the tag, erase the tag or make the tag read-only again. The backup on the tag is unchanged.",
+            "Any phone can write to the tag, erase the tag or make the tag read-only again. The backup on the tag is " +
+                "unchanged.",
         )
 
         is TagNotice.Erased -> Dialog.Info(
             "Tag erased",
             when (n.rest) {
                 Rest.Interrupted ->
-                    "The tag is empty, but moved away before SeedTag finished checking – to be sure nothing is left, scan " +
-                        "the tag and erase the tag once more."
+                    "The tag is empty, but moved away before SeedTag finished checking – to be sure nothing is left, " +
+                        "scan the tag and erase the tag once more."
 
                 else -> "The tag is empty and can take a new backup."
             } +
-                "\n\nErasing clears only this tag. Someone who copied the backup earlier (any phone can do that in a second) " +
-                "still has that copy, and can open the copy with a known or guessed password. So if you think the tag may " +
-                "have been copied and your password may be known or isn't strong, erasing doesn't protect you – move your " +
-                "funds to a new seed.",
+                "\n\nErasing clears only this tag. Someone who copied the backup earlier (any phone can do that in a " +
+                "second) still has that copy, and can open the copy with a known or guessed password. So if you " +
+                "think the tag may have been copied and your password may be known or isn't strong, erasing doesn't " +
+                "protect you – move your funds to a new seed.",
             detail = when (n.rest) {
                 Rest.Cleared -> "The whole data area was overwritten with zeros, read back, and checked page by page."
 
@@ -1728,7 +1719,8 @@ class SeedTagViewModel : ViewModel() {
             entryEdits
             passwordEdits
             return words.isNotEmpty() || prefixLength > 0 || !password.isEmpty() || !passwordRepeat.isEmpty() ||
-                !readPassword.isEmpty() || !erasePassword.isEmpty() || !oldPassword.isEmpty() || restoredWords != null ||
+                !readPassword.isEmpty() || !erasePassword.isEmpty() || !oldPassword.isEmpty() ||
+                restoredWords != null ||
                 flow.guard != null || flow.unlock != null
         }
 
